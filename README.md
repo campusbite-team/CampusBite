@@ -50,6 +50,7 @@ Tài liệu dự án được quản lý trong GitHub Wiki.
 
 - [Project Wiki](https://github.com/campusbite-team/CampusBite/wiki): tài liệu Product Discovery, nghiên cứu người dùng, quyết định sản phẩm, Business Canvas, MVP Scope, User Stories, User Flows và Project Plan.
 - [Source Code Repository](https://github.com/campusbite-team/CampusBite): mã nguồn và các tài liệu liên quan của dự án.
+- [Design System](design/design-system.md): token màu/typography, quy ước shape & spacing, danh mục component kế thừa Cook UI Kit và component bổ sung. Bản máy đọc được: [tokens.json](design/tokens.json).
 
 ## 6. Project Management
 
