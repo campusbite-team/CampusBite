@@ -1,0 +1,11 @@
+.git
+.github
+backend
+design
+assets
+dist
+node_modules
+.env
+.env.local
+.env.*.local
+*.md

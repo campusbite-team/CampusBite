@@ -98,6 +98,24 @@ python3 -m http.server 8099 -d dist   # xem tại http://127.0.0.1:8099
 - Deploy: workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) build rồi deploy lên GitHub Pages khi push `main`. Cần đặt biến `FIGMA_URL`, `BEHANCE_URL` ở **Settings → Secrets and variables → Actions → Variables**, và chọn **Settings → Pages → Source: GitHub Actions** (bước này phải làm trong UI, token hiện tại không có quyền admin để bật).
 - Trang sống tại: `https://campusbite-team.github.io/CampusBite/` (sau lần deploy đầu tiên).
 
+### Chạy bằng Docker
+
+```bash
+docker build -t <dockerhub-user>/campusbite-landing:latest \
+  --build-arg FIGMA_URL="https://www.figma.com/design/..." \
+  --build-arg BEHANCE_URL="https://www.behance.net/..." .
+docker run -p 8080:8080 <dockerhub-user>/campusbite-landing:latest
+```
+
+- Multi-stage: `node:22-alpine` build → `nginx:1.27-alpine` phục vụ file tĩnh ở cổng `8080`, có `/healthz`.
+- Link Behance/Figma là **build-time args** (không phải env runtime) vì trang là file tĩnh; muốn đổi link thì build lại ảnh.
+- `docker/nginx.conf`: gzip, `Cache-Control: no-cache` cho HTML, `immutable` 1 năm cho `/assets/` và `/vendor/`, kèm `nosniff`, `SAMEORIGIN` và `strict-origin-when-cross-origin`.
+
+### Deploy lên Vercel
+
+Vercel không chạy Docker image — nó build từ repo. Cấu hình đã có trong [`vercel.json`](vercel.json): build command `node scripts/build-site.mjs`, output `dist`. Chỉ cần import repo và đặt env `FIGMA_URL`, `BEHANCE_URL` (Production + Preview), không cần build step nào khác.
+
+
 ## 10. Team
 
 CampusBite là dự án nhóm được thực hiện trong khuôn khổ học phần. Thành viên, vai trò và phân công công việc được quản lý thông qua GitHub Organization và GitHub Projects.
