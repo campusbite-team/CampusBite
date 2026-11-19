@@ -8,8 +8,13 @@
   /* ── Nav chrome (works with or without motion) ──────────────── */
   const nav = document.getElementById("nav");
   const themed = Array.from(document.querySelectorAll("[data-nav]"));
+  let lastY = 0;
   const onScroll = () => {
-    nav.classList.toggle("is-scrolled", window.scrollY > 40);
+    const y = window.scrollY;
+    if (y > 360 && y > lastY + 3) nav.classList.add("is-hidden");
+    else if (y < lastY - 3 || y < 140) nav.classList.remove("is-hidden");
+    lastY = y;
+    nav.classList.toggle("is-scrolled", y > 40);
     let theme = "dark";
     for (const el of themed) {
       const r = el.getBoundingClientRect();
@@ -138,16 +143,76 @@
     });
   });
 
-  const swatches = document.querySelector(".swatches");
-  if (swatches) {
-    ScrollTrigger.create({
-      trigger: swatches,
-      start: "top 82%",
-      once: true,
-      onEnter: () => swatches.classList.add("is-in"),
-    });
+  /* ── Tuyến giao trong hero: vẽ rồi chạy lặp ─────────────────── */
+  const routeLive = document.querySelector(".route__live");
+  const routeDot = document.querySelector(".route__dot");
+  if (routeLive && routeDot) {
+    const len = routeLive.getTotalLength();
+    const proxy = { p: 0 };
+    const place = (p) => {
+      const pt = routeLive.getPointAtLength(len * p);
+      routeDot.setAttribute("cx", pt.x);
+      routeDot.setAttribute("cy", pt.y);
+    };
+    place(0);
+    gsap.timeline({ repeat: -1, repeatDelay: 1.6 })
+      .set(proxy, { p: 0 })
+      .set(routeLive, { strokeDasharray: len, strokeDashoffset: len })
+      .set(routeDot, { attr: { r: 5.5 } })
+      .to(routeLive, { strokeDashoffset: 0, duration: 4.4, ease: "power2.inOut" }, 0)
+      .to(proxy, { p: 1, duration: 4.4, ease: "power2.inOut", onUpdate: () => place(proxy.p) }, 0)
+      .to(routeDot, { attr: { r: 8 }, duration: 0.3, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.2);
   }
 
+  /* ── Số liệu hero đếm lên ───────────────────────────────────── */
+  gsap.utils.toArray(".hero__meta dt").forEach((dt) => {
+    const target = Number(dt.textContent.trim());
+    if (!Number.isFinite(target)) return;
+    const width = dt.textContent.trim().length;
+    const pad = (n) => String(n).padStart(width, "0");
+    const counter = { v: 0 };
+    gsap.to(counter, {
+      v: target,
+      duration: 1.5,
+      delay: 0.85,
+      ease: "power2.out",
+      onUpdate: () => { dt.textContent = pad(Math.round(counter.v)); },
+    });
+  });
+
+  /* ── Hero sống theo scroll: app tự cuộn trong phone ─────────── */
+  gsap.fromTo(
+    ".tile--phone img",
+    { objectPosition: "50% 0%" },
+    {
+      objectPosition: "50% 100%",
+      ease: "none",
+      scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.4 },
+    }
+  );
+  gsap.fromTo(
+    ".tile--photo img",
+    { yPercent: -3, scale: 1.08 },
+    {
+      yPercent: 3,
+      scale: 1.02,
+      ease: "none",
+      scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+    }
+  );
+
+  /* ── Chữ nghiêng theo vận tốc cuộn, marquee tăng tốc ───────── */
+  if (lenis) {
+    const heads = gsap.utils
+      .toArray(".h2")
+      .map((el) => gsap.quickTo(el, "skewY", { duration: 0.55, ease: "power3" }));
+    const mqTrack = document.querySelector(".marquee__track");
+    const mqAnim = mqTrack ? mqTrack.getAnimations()[0] : null;
+    lenis.on("scroll", ({ velocity }) => {
+      const skew = gsap.utils.clamp(-5, 5, velocity * 0.9);
+      heads.forEach((fn) => fn(skew));
+      if (mqAnim) mqAnim.playbackRate = gsap.utils.clamp(0.6, 3.2, 1 + Math.abs(velocity) * 0.16);
+    });
   /* Closing flow: curtain reveal driven by scroll */
   const flowFigure = document.querySelector(".closing__flow");
   if (flowFigure) {
@@ -161,6 +226,33 @@
         scrollTrigger: { trigger: flowFigure, start: "top 92%", end: "top 45%", scrub: true },
       }
     );
+  }
+
+  /* ── Nút hít theo con trỏ ───────────────────────────────────── */
+  if (fine) {
+    document.querySelectorAll(".btn").forEach((btn) => {
+      const xTo = gsap.quickTo(btn, "x", { duration: 0.4, ease: "power3" });
+      const yTo = gsap.quickTo(btn, "y", { duration: 0.4, ease: "power3" });
+      btn.addEventListener("pointermove", (e) => {
+        const r = btn.getBoundingClientRect();
+        xTo((e.clientX - r.left - r.width / 2) * 0.18);
+        yTo((e.clientY - r.top - r.height / 2) * 0.28);
+      });
+      btn.addEventListener("pointerleave", () => { xTo(0); yTo(0); });
+    });
+  }
+
+  /* ── Bảng component hiện dần theo scroll ─────────────────────── */
+  const board = document.querySelector(".details__board");
+  if (board) {
+    gsap.from(board.querySelectorAll(".dbox"), {
+      y: 26,
+      opacity: 0,
+      duration: 0.7,
+      ease: "power2.out",
+      stagger: 0.07,
+      scrollTrigger: { trigger: board, start: "top 84%", once: true },
+    });
   }
 
   /* Problem photo: slow drift inside its frame */
@@ -217,6 +309,20 @@
             },
           }
         );
+
+        gsap.from(card.querySelectorAll(".screen-card__body > *"), {
+          y: 22,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.07,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: card,
+            containerAnimation: tween,
+            start: "left 78%",
+            once: true,
+          },
+        });
       });
     });
   }

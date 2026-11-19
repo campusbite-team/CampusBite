@@ -6,7 +6,7 @@
 <title>CampusBite — Đặt đồ ăn siêu cục bộ tại Làng Đại học</title>
 <meta name="description" content="CampusBite gom quán ăn quanh Làng Đại học về một chỗ: chọn món, đặt, theo dõi đơn tới từng phút và cho chủ quán một màn hình duy nhất để xử lý đơn.">
 <meta property="og:title" content="CampusBite — Đặt đồ ăn siêu cục bộ tại Làng Đại học">
-<meta property="og:description" content="Case study UI/UX: 4 màn hình, 1 hệ thống thiết kế, 2 phía người dùng.">
+<meta property="og:description" content="Case study UI/UX: 41 màn hình cho sinh viên và cửa hàng, một hệ thống thiết kế dùng chung.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/img/com-tam.webp">
 <meta name="theme-color" content="#0B1226">
@@ -28,7 +28,7 @@
     <a href="#van-de">Vấn đề</a>
     <a href="#man-hinh">Bốn màn</a>
     <a href="#luong">Luồng</a>
-    <a href="#he-thong">Hệ thống</a>
+    <a href="#chi-tiet">Chi tiết</a>
   </nav>
   <div class="nav__actions">
     <a class="btn btn--sm btn--pink" href="{{FIGMA_URL}}" data-link="figma">Figma</a>
@@ -63,8 +63,8 @@
       </div>
 
       <dl class="hero__meta">
-        <div><dt>04</dt><dd>màn hình cho trọn vòng đặt món</dd></div>
-        <div><dt>02</dt><dd>phía: sinh viên và cửa hàng</dd></div>
+        <div><dt>04</dt><dd>màn lõi cho trọn vòng đặt món</dd></div>
+        <div><dt>41</dt><dd>màn hình trong file Figma</dd></div>
         <div><dt>01</dt><dd>bộ trạng thái đơn dùng chung</dd></div>
       </dl>
     </div>
@@ -83,9 +83,17 @@
         <figcaption>màn 04 · theo dõi đơn</figcaption>
       </figure>
 
-      <figure class="tile tile--map" data-depth="24">
-        <img src="assets/img/map.webp" alt="Mảnh bản đồ khu vực Làng Đại học với tuyến đường 800 mét." width="650" height="334">
-        <span class="chip">800 m · còn 15 phút</span>
+      <figure class="tile tile--route" data-depth="24" data-parallax="64">
+        <div class="route">
+          <svg class="route__svg" viewBox="0 0 320 208" role="img" aria-label="Tuyến giao 800 mét từ quán tới ký túc xá, còn 15 phút.">
+            <path class="route__base" d="M28 180H96c16 0 24-9 24-24v-28c0-14 9-22 24-22h68c15 0 23-9 23-23V60c0-13 8-20 22-20h45"/>
+            <path class="route__live" d="M28 180H96c16 0 24-9 24-24v-28c0-14 9-22 24-22h68c15 0 23-9 23-23V60c0-13 8-20 22-20h45"/>
+            <circle class="route__dot" cx="28" cy="180" r="5.5"/>
+          </svg>
+          <span class="route__pin route__pin--a" aria-hidden="true">quán</span>
+          <span class="route__pin route__pin--b" aria-hidden="true">KTX B</span>
+        </div>
+        <p class="route__eta"><b>12:45</b><span>còn 15 phút · 800 m</span></p>
       </figure>
     </div>
   </div>
@@ -146,9 +154,9 @@
 <!-- ─────────────────────────── BỐN MÀN ──────────────────────────── -->
 <section class="screens-intro" id="man-hinh">
   <div class="wrap">
-    <p class="kicker">MVP · 04 màn hình</p>
+    <p class="kicker">MVP · 04 màn lõi</p>
     <h2 class="h2 h2--on-night">Bốn màn, một vòng đặt món.</h2>
-    <p class="lede lede--on-night">Mỗi màn dùng chung một bộ token: màu, chữ, bán kính, khoảng cách. Không màn nào tự đặt ra luật riêng.</p>
+    <p class="lede lede--on-night">File Figma có 41 màn cho cả sinh viên và cửa hàng; bốn màn dưới đây là vòng lõi mà một sinh viên đi qua, và cả bốn dùng chung một bộ token: màu, chữ, bán kính, khoảng cách.</p>
   </div>
 </section>
 
@@ -236,48 +244,108 @@
   </div>
 </section>
 
-<!-- ────────────────────────── HỆ THỐNG ──────────────────────────── -->
-<section data-nav="light" class="system" id="he-thong">
-  <div class="wrap">
-    <p class="kicker kicker--ink">Design system</p>
-    <h2 class="h2" data-reveal>Bốn màu gốc, một thang chữ, không ngoại lệ.</h2>
-    <p class="lede">Palette lấy từ bảng màu gốc, các màu chữ phụ được suy ra để đạt WCAG AA. Mọi quyết định đã áp trực tiếp vào file Figma, không phải đề xuất.</p>
-
-    <ul class="swatches" aria-label="Bảng màu">
-      <li style="--c:#425B9A;--ink:#fff"><b>brand / primary</b><span>#425B9A</span><em>6.09:1 trên nền app</em></li>
-      <li style="--c:#76C0EC;--ink:#2F4372"><b>brand / sky</b><span>#76C0EC</span><em>4.86:1 với chữ navy</em></li>
-      <li style="--c:#FF95A5;--ink:#2C3A63"><b>brand / pink</b><span>#FF95A5</span><em>5.33:1 với chữ navy</em></li>
-      <li style="--c:#FFF6DC;--ink:#425B9A"><b>surface / app</b><span>#FFF6DC</span><em>nền toàn bộ màn hình</em></li>
-      <li style="--c:#FFFFFF;--ink:#425B9A"><b>surface / card</b><span>#FFFFFF</span><em>card, tab bar, bottom bar</em></li>
-      <li style="--c:#00875A;--ink:#fff"><b>state / success</b><span>#00875A</span><em>đã kiểm chứng, đơn xong</em></li>
-    </ul>
-
-    <div class="system__grid">
-      <div class="system__type">
-        <p class="system__label">Typography · thang chữ</p>
-        <p class="t-display">Cơm tấm</p>
-        <p class="t-h2">20/28 · tên màn</p>
-        <p class="t-item">14/20 · tên món, nhãn nút</p>
-        <p class="t-caption">12/18 · phụ chú, thời gian</p>
-        <p class="system__note">Kit gốc thiếu 6 cặp weight, đã bổ sung cùng thang. Không dùng cỡ ngoài thang.</p>
-      </div>
-      <div class="system__rules">
-        <p class="system__label">Shape &amp; spacing</p>
-        <ul>
-          <li><span>Bán kính</span><b>8 · 15 · 20 · 30 · 100</b></li>
-          <li><span>Lề nội dung</span><b>24 px</b></li>
-          <li><span>Chiều cao nút</span><b>44 px</b></li>
-          <li><span>Khoảng cách</span><b>8 / 12 / 16 / 24 / 32</b></li>
-        </ul>
-        <p class="system__note">Component kế thừa Cook UI Kit; phần bổ sung nằm trong frame <code>CampusBite · Components</code>.</p>
-      </div>
+<!-- ─────────────────────── CHI TIẾT THIẾT KẾ ─────────────────────── -->
+<section data-nav="light" class="details" id="chi-tiet">
+  <div class="wrap details__inner">
+    <div class="details__copy">
+      <p class="kicker kicker--ink">Chi tiết thiết kế</p>
+      <h2 class="h2" data-reveal>Cùng một bộ gạch, dùng lại khắp bốn màn.</h2>
+      <p class="lede">Chip, badge, thanh tab, dòng quán, dòng giỏ và timeline đều là một bộ component — màn mới chỉ việc ghép lại.</p>
+      <p class="details__fine">Màu, bán kính và nhịp khoảng cách lấy nguyên từ file; riêng bộ chữ đổi sang Be Vietnam Pro vì DM Sans trong Figma thiếu subset tiếng Việt.</p>
     </div>
+    <div class="details__board">
+      <article class="dbox">
+        <div class="drow">
+          <span class="dchip is-on">Cơm</span>
+          <span class="dchip">Bún phở</span>
+          <span class="dchip">Trà sữa</span>
+        </div>
+      </article>
 
-    <figure class="system__components" data-reveal>
-      <img src="assets/img/components.webp" alt="Bảng component: chip, badge, tab bar, shop row, cart row, summary row và timeline trạng thái." width="1280" height="2120" loading="lazy">
-      <figcaption>Component và variant trong frame <code>CampusBite · Components</code>.</figcaption>
-    </figure>
-  </div>
+      <article class="dbox">
+        <div class="drow">
+          <span class="dbadge">Freeship 0đ</span>
+          <span class="dbadge dbadge--trust">Đã kiểm chứng</span>
+        </div>
+      </article>
+
+      <article class="dbox dbox--wide">
+        <div class="dtabbar">
+          <span class="dtab is-on">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Trang chủ
+          </span>
+          <span class="dtab">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 8.6-2 5-4.8 1.8 2-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Khám phá
+          </span>
+          <span class="dtab">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            Đơn hàng
+          </span>
+          <span class="dtab">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c.9-3.4 3.6-5 7-5s6.1 1.6 7 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            Tài khoản
+          </span>
+        </div>
+      </article>
+
+      <article class="dbox dbox--wide">
+        <div class="dshop">
+          <img src="assets/img/com-tam.webp" alt="" width="900" height="1200" loading="lazy">
+          <div class="dshop__text">
+            <b>Cơm tấm sườn bì chả</b>
+            <span>Cơm tấm · 20 phút · cách 400 m</span>
+          </div>
+          <div class="dshop__meta">
+            <strong>42.000đ</strong>
+            <span class="drating">4.8</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="dbox dbox--wide">
+        <div class="dcart">
+          <img src="assets/img/com-tam.webp" alt="" width="900" height="1200" loading="lazy">
+          <div class="dcart__text">
+            <b>Cơm tấm sườn bì chả</b>
+            <strong>42.000đ</strong>
+          </div>
+          <span class="dstep" aria-hidden="true"><i>−</i><b>2</b><i>+</i></span>
+        </div>
+      </article>
+
+      <article class="dbox dbox--wide">
+        <div class="dmenu">
+          <img src="assets/img/com-tam.webp" alt="" width="900" height="1200" loading="lazy">
+          <div class="dmenu__text">
+            <div class="dmenu__head">
+              <b>Cơm tấm sườn bì chả</b>
+              <span class="dbadge dmenu__badge">Bán chạy</span>
+            </div>
+            <strong>42.000đ</strong>
+          </div>
+          <span class="dmenu__add" aria-hidden="true">+</span>
+        </div>
+      </article>
+
+      <article class="dbox">
+        <dl class="dsum">
+          <div><dt>Tạm tính</dt><dd>84.000đ</dd></div>
+          <div><dt>Phí giao</dt><dd>6.000đ</dd></div>
+          <div><dt>Giảm giá</dt><dd>−5.000đ</dd></div>
+          <div class="dsum__total"><dt>Tổng</dt><dd>85.000đ</dd></div>
+        </dl>
+      </article>
+
+      <article class="dbox">
+        <ol class="dtime">
+          <li class="is-done"><b>Đã đặt món</b><span>12:18</span></li>
+          <li class="is-now"><b>Đang chuẩn bị món</b><span>dự kiến xong 12:32</span></li>
+          <li><b>Tài xế đang giao</b><span>—</span></li>
+        </ol>
+      </article>
+    </div>  </div>
 </section>
 
 <!-- ─────────────────────────── CASE STUDY ────────────────────────── -->
@@ -285,7 +353,7 @@
   <div class="wrap">
     <p class="kicker">Deliverables</p>
     <h2 class="h2 h2--on-night">Toàn bộ luồng, một lần cuộn.</h2>
-    <p class="lede lede--on-night">Bốn màn hình, prototype đã nối, kèm bộ component và token. Case study chi tiết và file thiết kế nằm ở hai liên kết dưới.</p>
+    <p class="lede lede--on-night">Bốn màn lõi đã nối prototype; 41 màn cùng bộ component và token nằm trong file Figma. Case study chi tiết và file thiết kế ở hai liên kết dưới.</p>
 
     <figure class="closing__flow" data-reveal>
       <img src="assets/img/flow.webp" alt="Toàn bộ luồng CampusBite trên canvas Figma: bốn màn hình chính nối với nhau và các trạng thái phụ." width="2696" height="1554" loading="lazy">
