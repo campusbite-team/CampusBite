@@ -213,19 +213,6 @@
       heads.forEach((fn) => fn(skew));
       if (mqAnim) mqAnim.playbackRate = gsap.utils.clamp(0.6, 3.2, 1 + Math.abs(velocity) * 0.16);
     });
-  /* Closing flow: curtain reveal driven by scroll */
-  const flowFigure = document.querySelector(".closing__flow");
-  if (flowFigure) {
-    gsap.fromTo(
-      flowFigure,
-      { clipPath: "inset(16% 13% 16% 13% round 28px)", scale: 1.04 },
-      {
-        clipPath: "inset(0% 0% 0% 0% round 26px)",
-        scale: 1,
-        ease: "none",
-        scrollTrigger: { trigger: flowFigure, start: "top 92%", end: "top 45%", scrub: true },
-      }
-    );
   }
 
   /* ── Nút hít theo con trỏ ───────────────────────────────────── */
