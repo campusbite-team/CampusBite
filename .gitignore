@@ -1,0 +1,13 @@
+# Local env for the landing-page build (FIGMA_URL, BEHANCE_URL)
+.env
+
+# Build output
+dist/
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

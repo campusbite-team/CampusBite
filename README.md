@@ -80,6 +80,24 @@ Các quyết định sản phẩm cần được liên kết với bằng chứn
 
 Nhóm sẽ phân biệt kết quả đã quan sát được với giả thuyết chưa được xác thực, đồng thời cập nhật phạm vi MVP khi có bằng chứng mới.
 
-## 9. Team
+## 9. Landing page
+
+Trang giới thiệu dự án dùng cho Assignment 2 (tiêu chí G): trình bày vấn đề, người dùng mục tiêu, giá trị, tính năng MVP, các màn hình đã chọn và hai liên kết Behance / Figma.
+
+- Nguồn: `site/` (HTML/CSS/JS thuần, GSAP + ScrollTrigger + Lenis đặt trong `site/vendor/`, font self-host trong `site/assets/fonts/`).
+- Build ra `dist/` bằng script không phụ thuộc package ngoài:
+
+```bash
+# Link Behance/Figma lấy từ biến môi trường; .env chỉ dùng khi chạy local
+cp .env.example .env    # rồi điền FIGMA_URL, BEHANCE_URL
+node scripts/build-site.mjs
+python3 -m http.server 8099 -d dist   # xem tại http://127.0.0.1:8099
+```
+
+- Mọi href Behance/Figma trong `site/index.html` là placeholder `{{FIGMA_URL}}` / `{{BEHANCE_URL}}`. Khi build, giá trị được thay từ biến môi trường; biến trống thì nút vẫn hiện nhưng bấm vào sẽ báo "đang hoàn thiện" thay vì dẫn tới link chết.
+- Deploy: workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) build rồi deploy lên GitHub Pages khi push `main`. Cần đặt biến `FIGMA_URL`, `BEHANCE_URL` ở **Settings → Secrets and variables → Actions → Variables**, và chọn **Settings → Pages → Source: GitHub Actions** (bước này phải làm trong UI, token hiện tại không có quyền admin để bật).
+- Trang sống tại: `https://campusbite-team.github.io/CampusBite/` (sau lần deploy đầu tiên).
+
+## 10. Team
 
 CampusBite là dự án nhóm được thực hiện trong khuôn khổ học phần. Thành viên, vai trò và phân công công việc được quản lý thông qua GitHub Organization và GitHub Projects.
