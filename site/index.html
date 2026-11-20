@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0B1226">
 <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/bvp-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230B1226'/%3E%3Cpath d='M8 20c4-8 12-8 16 0' stroke='%23FF95A5' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='11' r='2.6' fill='%2376C0EC'/%3E%3C/svg%3E">
+<link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,11 +21,12 @@
 
 <header class="nav" id="nav">
   <a class="nav__brand" href="#top" aria-label="CampusBite, về đầu trang">
-    <span class="nav__mark" aria-hidden="true"></span>
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity="0.32"/><path d="M8 20.5c1.8 7 14.2 7 16 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/><circle cx="11.2" cy="12" r="2.5" fill="var(--sky)"/></svg>
     CampusBite
   </a>
   <nav class="nav__links" aria-label="Mục lục">
     <a href="#van-de">Vấn đề</a>
+    <a href="#tinh-nang">Tính năng</a>
     <a href="#man-hinh">Bốn màn</a>
     <a href="#luong">Luồng</a>
     <a href="#chi-tiet">Chi tiết</a>
@@ -44,7 +45,10 @@
   <div class="hero__inner">
 
     <div class="hero__copy">
-      <p class="kicker">Đặt đồ ăn siêu cục bộ · Làng Đại học, TP.HCM</p>
+      <div class="hero__top">
+        <p class="kicker">Đặt đồ ăn siêu cục bộ · Làng Đại học, TP.HCM</p>
+        <span class="status-pill"><i aria-hidden="true"></i>Đang phát triển</span>
+      </div>
       <h1 class="hero__title">
         <span class="ln"><span>Cơm nóng,</span></span>
         <span class="ln"><span>giao tới</span></span>
@@ -121,6 +125,11 @@
       Đặt được món rồi vẫn phải đoán đơn đang ở đâu.
     </h2>
 
+    <p class="problem__who" data-reveal>
+      <b>Dành cho</b> sinh viên ở ký túc xá và các dãy trọ quanh Làng Đại học, cùng những quán ăn nhỏ
+      bán cho họ trong bán kính đi bộ — nơi quyết định mua là “gần, nóng, kịp giờ nghỉ trưa”.
+    </p>
+
     <div class="problem__grid">
       <article class="card problem__card" data-reveal>
         <h3>Sinh viên</h3>
@@ -147,6 +156,62 @@
       <img src="assets/img/quan-dem.webp" alt="Quán ăn nhỏ ven đường lúc chạng vạng: tủ kính đựng món, ghế nhựa và xe máy đỗ trước cửa." width="1600" height="900" loading="lazy">
       <figcaption>Bối cảnh thiết kế: quán ăn trong bán kính đi bộ của ký túc xá, giờ cao điểm 11:30 sáng.</figcaption>
     </figure>
+  </div>
+</section>
+
+<!-- ────────────────────── TÍNH NĂNG & GIÁ TRỊ ───────────────────── -->
+<section data-nav="light" class="value" id="tinh-nang">
+  <div class="wrap">
+    <p class="kicker kicker--ink">Giá trị &amp; tính năng lõi</p>
+    <h2 class="h2" data-reveal>
+      Không phải app giao đồ ăn thứ tư.<br>
+      Là app biết quán nào cách bạn tám trăm mét.
+    </h2>
+
+    <ul class="value__list">
+      <li data-reveal>
+        <b>Siêu cục bộ</b>
+        <span>Chỉ quán trong bán kính đi bộ quanh khu ở. Không gợi ý quán cách năm cây số rồi báo phí giao bằng nửa suất ăn.</span>
+      </li>
+      <li data-reveal>
+        <b>Một bộ trạng thái, hai phía</b>
+        <span>Sinh viên và chủ quán nhìn cùng bốn trạng thái, nên không còn cảnh gọi điện hỏi “đơn em tới đâu rồi anh”.</span>
+      </li>
+      <li data-reveal>
+        <b>Biết trước tiền và giờ</b>
+        <span>Tổng tiền và thời gian chờ hiện trước khi bấm đặt, không đợi tới bước thanh toán mới thấy phát sinh.</span>
+      </li>
+    </ul>
+
+    <div class="features">
+      <p class="features__label">Sáu tính năng của MVP, mỗi cái trả lời một câu hỏi của người dùng</p>
+      <ol class="features__list">
+        <li data-reveal>
+          <b>Tìm quán theo bán kính đi bộ</b>
+          <span>Tìm theo tên món hoặc tên quán, kết quả xếp theo khoảng cách thật tới chỗ ở.</span>
+        </li>
+        <li data-reveal>
+          <b>Thực đơn có ảnh, giá, nhãn kiểm chứng</b>
+          <span>Mỗi dòng là món thật của quán, kèm dấu đã xác minh — bớt phải hỏi “quán còn món này không”.</span>
+        </li>
+        <li data-reveal>
+          <b>Giỏ hàng tính tiền trước</b>
+          <span>Tạm tính, phí giao, giảm giá và tổng hiện thành từng dòng ngay trong giỏ.</span>
+        </li>
+        <li data-reveal>
+          <b>ETA và timeline bốn bước</b>
+          <span>Biết quán đã nhận, đang nấu hay đang giao, kèm giờ dự kiến tới nơi.</span>
+        </li>
+        <li data-reveal>
+          <b>Hàng đợi đơn cho cửa hàng</b>
+          <span>Một màn hình cho cả ca trực: đơn mới, đang làm, đã giao — không sót đơn giờ cao điểm.</span>
+        </li>
+        <li data-reveal>
+          <b>Đánh giá sau khi nhận</b>
+          <span>Chấm món và quán sau khi giao xong, để lần đặt sau chọn nhanh hơn.</span>
+        </li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -347,6 +412,32 @@
     </div>  </div>
 </section>
 
+<!-- ───────────────────────── TRẠNG THÁI ────────────────────────── -->
+<section data-nav="light" class="status" id="trang-thai">
+  <div class="wrap">
+    <div class="status__panel">
+      <div class="status__head">
+        <span class="status-pill"><i aria-hidden="true"></i>Đang phát triển</span>
+        <p class="status__line">Bản công khai này là thiết kế và prototype của Assignment 2. Chưa có ứng dụng phát hành, chưa có trên App Store hay Google Play.</p>
+      </div>
+      <dl class="status__grid">
+        <div>
+          <dt>Đã có</dt>
+          <dd>41 màn hình Figma cho cả hai phía, prototype 4 màn lõi bấm được, design system và trang giới thiệu này.</dd>
+        </div>
+        <div>
+          <dt>Chưa có</dt>
+          <dd>Ứng dụng cài được, thanh toán, tài xế thật và dữ liệu quán thật. Mọi con số trên trang là dữ liệu mẫu của bản thiết kế.</dd>
+        </div>
+        <div>
+          <dt>Tiếp theo</dt>
+          <dd>Assignment 3: bản mobile chạy được. Trạng thái mới sẽ được cập nhật tại chính trang này.</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
 <!-- ─────────────────────────── CASE STUDY ────────────────────────── -->
 <section class="closing" id="case-study">
   <div class="wrap">
@@ -372,8 +463,8 @@
 <footer class="foot">
   <div class="wrap foot__inner">
     <div class="foot__brand">
-      <span class="nav__mark" aria-hidden="true"></span>
-      <p>CampusBite<br><span>Đặt đồ ăn siêu cục bộ tại Làng Đại học.</span></p>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity="0.32"/><path d="M8 20.5c1.8 7 14.2 7 16 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/><circle cx="11.2" cy="12" r="2.5" fill="var(--sky)"/></svg>
+      <p>CampusBite<br><span>Cơm nóng, giao tới phòng trọ — đặt đồ ăn siêu cục bộ tại Làng Đại học.</span></p>
     </div>
     <nav class="foot__col" aria-label="Dự án">
       <p class="foot__label">Dự án</p>
@@ -395,6 +486,7 @@
   </div>
   <div class="wrap foot__base">
     <span>© 2026 CampusBite team</span>
+    <span>Đang phát triển · cập nhật 20/11/2026</span>
     <span>Bricolage Grotesque &amp; Be Vietnam Pro</span>
   </div>
 </footer>
