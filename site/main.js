@@ -229,19 +229,6 @@
     });
   }
 
-  /* ── Bảng component hiện dần theo scroll ─────────────────────── */
-  const board = document.querySelector(".details__board");
-  if (board) {
-    gsap.from(board.querySelectorAll(".dbox"), {
-      y: 26,
-      opacity: 0,
-      duration: 0.7,
-      ease: "power2.out",
-      stagger: 0.07,
-      scrollTrigger: { trigger: board, start: "top 84%", once: true },
-    });
-  }
-
   /* Problem photo: slow drift inside its frame */
   gsap.fromTo(
     ".problem__photo img",
