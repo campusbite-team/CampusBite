@@ -4,106 +4,142 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CampusBite — Đặt đồ ăn siêu cục bộ tại Làng Đại học</title>
-<meta name="description" content="CampusBite gom quán ăn quanh Làng Đại học về một chỗ: chọn món, đặt, theo dõi đơn tới từng phút và cho chủ quán một màn hình duy nhất để xử lý đơn.">
+<meta name="description" content="CampusBite gom quán ăn trong bán kính đi bộ quanh Làng Đại học về một chỗ: chọn món, biết trước tổng tiền, theo dõi năm trạng thái đơn tới từng phút và giúp chủ quán xử lý đơn trên một màn hình duy nhất.">
 <meta property="og:title" content="CampusBite — Đặt đồ ăn siêu cục bộ tại Làng Đại học">
-<meta property="og:description" content="Case study UI/UX: 41 màn hình cho sinh viên và cửa hàng, một hệ thống thiết kế dùng chung.">
+<meta property="og:description" content="Cơm nóng, giao tới phòng trọ. Ứng dụng đặt đồ ăn siêu cục bộ cho sinh viên và quán ăn quanh Làng Đại học — xem prototype tương tác trên Figma và case study trên Behance.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/img/com-tam.webp">
-<meta name="theme-color" content="#0B1226">
+<meta name="theme-color" content="#FFF6DC">
 <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/bricolage-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/bvp-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/bvp-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#main">Tới nội dung chính</a>
-<div class="grain" aria-hidden="true"></div>
 
-<header class="nav" id="nav">
+<header class="nav" id="nav" data-theme="light">
   <a class="nav__brand" href="#top" aria-label="CampusBite, về đầu trang">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity="0.32"/><path d="M8 20.5c1.8 7 14.2 7 16 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/><circle cx="11.2" cy="12" r="2.5" fill="var(--sky)"/></svg>
-    CampusBite
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="2" opacity="0.28"/>
+      <path d="M8.5 20.2c1.8 6.8 13.2 6.8 15 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="11.5" cy="12" r="2.6" fill="var(--sky)"/>
+    </svg>
+    <span>CampusBite</span>
   </a>
+
   <nav class="nav__links" aria-label="Mục lục">
     <a href="#van-de">Vấn đề</a>
     <a href="#tinh-nang">Tính năng</a>
-    <a href="#man-hinh">Bốn màn</a>
-    <a href="#luong">Luồng</a>
+    <a href="#man-hinh">Giao diện</a>
+    <a href="#luong">Luồng đơn</a>
+    <a href="#trang-thai">Tiến độ</a>
   </nav>
+
   <div class="nav__actions">
-    <a class="btn btn--sm btn--pink" href="{{FIGMA_URL}}" data-link="figma">Figma</a>
-    <a class="btn btn--sm btn--ghost" href="{{BEHANCE_URL}}" data-link="behance">Behance</a>
+    <a class="btn btn--sm btn--primary" href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">Prototype</a>
+    <a class="btn btn--sm btn--ghost" href="{{BEHANCE_URL}}" data-link="behance" target="_blank" rel="noopener noreferrer">Behance</a>
+    <button class="nav__toggle" id="nav-toggle" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-menu">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
   </div>
 </header>
+
+<div class="drawer" id="mobile-menu" hidden>
+  <nav class="drawer__nav" aria-label="Điều hướng di động">
+    <a href="#van-de">Vấn đề</a>
+    <a href="#tinh-nang">Giá trị &amp; tính năng</a>
+    <a href="#man-hinh">Giao diện ứng dụng</a>
+    <a href="#luong">Luồng hai phía</a>
+    <a href="#trang-thai">Trạng thái phát triển</a>
+    <div class="drawer__cta">
+      <a class="btn btn--primary" href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">Thử Prototype trên Figma</a>
+      <a class="btn btn--ghost-light" href="{{BEHANCE_URL}}" data-link="behance" target="_blank" rel="noopener noreferrer">Xem Case Study (Behance)</a>
+    </div>
+  </nav>
+</div>
 
 <main id="main">
 
 <!-- ───────────────────────────── HERO ───────────────────────────── -->
-<section class="hero" id="top">
+<section data-nav="light" class="hero" id="top">
   <div class="hero__grid" aria-hidden="true"></div>
   <div class="hero__inner">
 
     <div class="hero__copy">
       <div class="hero__top">
-        <p class="kicker">Đặt đồ ăn siêu cục bộ · Làng Đại học, TP.HCM</p>
-        <span class="status-pill"><i aria-hidden="true"></i>Đang phát triển</span>
+        <p class="kicker kicker--ink">Đặt đồ ăn siêu cục bộ · Làng Đại học</p>
+        <span class="status-pill status-pill--light"><i aria-hidden="true"></i>Đang phát triển · Prototype</span>
       </div>
+
       <h1 class="hero__title">
         <span class="ln"><span>Cơm nóng,</span></span>
         <span class="ln"><span>giao tới</span></span>
         <span class="ln ln--accent"><span>phòng trọ.</span></span>
       </h1>
+
       <p class="hero__lede">
-        CampusBite gom quán ăn quanh Làng Đại học về một chỗ: chọn món, đặt, theo dõi đơn
-        tới từng phút — và cho chủ quán một màn hình duy nhất để xử lý đơn.
+        CampusBite gom quán ăn quanh Làng Đại học về một chỗ: chọn món gần khu ở, biết trước tổng tiền,
+        theo dõi đơn tới từng phút — và cho chủ quán một màn hình duy nhất để xử lý đơn.
       </p>
+
       <div class="hero__cta">
-        <a class="btn btn--pink" href="{{FIGMA_URL}}" data-link="figma">
-          Mở file Figma
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <a class="btn btn--primary btn--mag" href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">
+          Thử Prototype trên Figma
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a class="btn btn--ghost" href="{{BEHANCE_URL}}" data-link="behance">Xem case study</a>
+        <a class="btn btn--ghost-light btn--mag" href="{{BEHANCE_URL}}" data-link="behance" target="_blank" rel="noopener noreferrer">Xem Case Study</a>
       </div>
 
       <dl class="hero__meta">
-        <div><dt>04</dt><dd>màn lõi cho trọn vòng đặt món</dd></div>
-        <div><dt>41</dt><dd>màn hình trong file Figma</dd></div>
-        <div><dt>01</dt><dd>bộ trạng thái đơn dùng chung</dd></div>
+        <div><dt>800 m</dt><dd>bán kính quán quanh KTX &amp; dãy trọ</dd></div>
+        <div><dt>15–20′</dt><dd>giao kịp khung nghỉ trưa 30 phút</dd></div>
+        <div><dt>05</dt><dd>trạng thái đơn đồng bộ hai phía</dd></div>
       </dl>
     </div>
 
-    <div class="hero__stage" id="stage" aria-label="Ảnh minh hoạ món ăn và màn hình theo dõi đơn">
-
-      <figure class="tile tile--photo" data-depth="14">
-        <img src="assets/img/com-tam.webp" alt="Đĩa cơm tấm sườn nướng, bì, chả trứng, đồ chua và cà chua trên khay inox." width="900" height="1200" fetchpriority="high">
+    <div class="hero__stage" id="stage" aria-label="Ảnh minh họa món ăn và màn hình theo dõi đơn">
+      <figure class="tile tile--photo" data-depth="12">
+        <div class="tile__inner">
+          <img src="assets/img/com-tam.webp" alt="Đĩa cơm tấm sườn nướng, bì, chả trứng, đồ chua và cà chua trên khay inox." width="900" height="1200" fetchpriority="high">
+          <span class="tile__tag" aria-hidden="true">Cơm Tấm Cô Ba · 42.000đ</span>
+        </div>
       </figure>
 
-      <figure class="tile tile--phone" data-depth="-18">
-        <div class="phone">
-          <img src="assets/img/screens/tracking.webp" alt="Màn hình theo dõi đơn: bản đồ tuyến giao, ETA và timeline bốn bước trạng thái." width="750" height="1624">
+      <figure class="tile tile--phone" data-depth="-14">
+        <div class="tile__inner">
+          <div class="phone">
+            <img src="assets/img/screens/tracking.webp" alt="Màn hình theo dõi đơn: bản đồ tuyến giao, giờ dự kiến và tiến độ đơn hàng." width="750" height="1624">
+          </div>
+          <figcaption>Màn 04 · Theo dõi đơn trực tiếp</figcaption>
         </div>
-        <figcaption>màn 04 · theo dõi đơn</figcaption>
       </figure>
 
-      <figure class="tile tile--route" data-depth="24" data-parallax="64">
-        <div class="route">
-          <svg class="route__svg" viewBox="0 0 320 208" role="img" aria-label="Tuyến giao 800 mét từ quán tới ký túc xá, còn 15 phút.">
-            <path class="route__base" d="M28 180H96c16 0 24-9 24-24v-28c0-14 9-22 24-22h68c15 0 23-9 23-23V60c0-13 8-20 22-20h45"/>
-            <path class="route__live" d="M28 180H96c16 0 24-9 24-24v-28c0-14 9-22 24-22h68c15 0 23-9 23-23V60c0-13 8-20 22-20h45"/>
-            <circle class="route__dot" cx="28" cy="180" r="5.5"/>
-          </svg>
-          <span class="route__pin route__pin--a" aria-hidden="true">quán</span>
-          <span class="route__pin route__pin--b" aria-hidden="true">KTX B</span>
+      <figure class="tile tile--route" data-depth="18">
+        <div class="tile__inner">
+          <div class="route">
+            <svg class="route__svg" viewBox="0 0 320 192" role="img" aria-label="Tuyến giao 800 mét từ quán tới ký túc xá khu B, còn 15 phút.">
+              <path class="route__base" d="M28 164H96c16 0 24-9 24-24v-24c0-14 9-22 24-22h68c15 0 23-9 23-23V54c0-13 8-20 22-20h45"/>
+              <path class="route__live" d="M28 164H96c16 0 24-9 24-24v-24c0-14 9-22 24-22h68c15 0 23-9 23-23V54c0-13 8-20 22-20h45"/>
+              <circle class="route__dot" cx="28" cy="164" r="5.5"/>
+            </svg>
+            <span class="route__pin route__pin--a" aria-hidden="true">Quán</span>
+            <span class="route__pin route__pin--b" aria-hidden="true">KTX B</span>
+          </div>
+          <p class="route__eta"><b>12:45</b><span>còn 15 phút · 800 m</span></p>
         </div>
-        <p class="route__eta"><b>12:45</b><span>còn 15 phút · 800 m</span></p>
       </figure>
     </div>
+
   </div>
 
   <div class="hero__foot">
-    <span>Case study UI/UX · Assignment 2</span>
-    <span class="hero__scroll"><i aria-hidden="true"></i>cuộn để xem vòng đặt món</span>
-    <span>MVP · 2026</span>
+    <span>Làng Đại học Quốc gia TP.HCM</span>
+    <span class="hero__scroll"><i aria-hidden="true"></i>cuộn để khám phá</span>
+    <span>Sinh viên &amp; Cửa hàng</span>
   </div>
 </section>
 
@@ -126,27 +162,33 @@
 
     <p class="problem__who" data-reveal>
       <b>Dành cho</b> sinh viên ở ký túc xá và các dãy trọ quanh Làng Đại học, cùng những quán ăn nhỏ
-      bán cho họ trong bán kính đi bộ — nơi quyết định mua là “gần, nóng, kịp giờ nghỉ trưa”.
+      phục vụ trong bán kính đi bộ — nơi quyết định mua là “gần, nóng, kịp giờ vào lớp”.
     </p>
 
     <div class="problem__grid">
       <article class="card problem__card" data-reveal>
-        <h3>Sinh viên</h3>
+        <div class="card__head">
+          <span class="card__badge card__badge--navy" aria-hidden="true">01</span>
+          <h3>Sinh viên</h3>
+        </div>
         <p>Ba app, hai cuộc gọi, một nhóm chat — và vẫn không biết quán đã nhận đơn hay chưa.</p>
         <ul>
           <li>Không biết quán còn món hay đã hết</li>
-          <li>Không biết đơn đang chuẩn bị hay đang giao</li>
-          <li>Tổng tiền chỉ rõ khi trả tiền</li>
+          <li>Không biết đơn đang chuẩn bị, đang giao hay đã tới cổng</li>
+          <li>Tổng tiền và phí giao chỉ rõ ở bước trả tiền</li>
         </ul>
       </article>
 
       <article class="card problem__card" data-reveal>
-        <h3>Cửa hàng</h3>
+        <div class="card__head">
+          <span class="card__badge card__badge--pink" aria-hidden="true">02</span>
+          <h3>Cửa hàng</h3>
+        </div>
         <p>Đơn nằm rải rác trong tin nhắn, sổ tay và trí nhớ của người trực. Càng đông khách, càng dễ sót đơn.</p>
         <ul>
-          <li>Không có hàng đợi dùng chung cho cả ca</li>
+          <li>Không có hàng đợi dùng chung cho cả ca trực</li>
           <li>Mỗi kênh một định dạng đơn khác nhau</li>
-          <li>Khách hỏi trạng thái, người trực phải tra lại</li>
+          <li>Khách nhắn hỏi trạng thái, người trực phải dò lại từ đầu</li>
         </ul>
       </article>
     </div>
@@ -169,21 +211,24 @@
 
     <ul class="value__list">
       <li data-reveal>
-        <b>Siêu cục bộ</b>
-        <span>Chỉ quán trong bán kính đi bộ quanh khu ở. Không gợi ý quán cách năm cây số rồi báo phí giao bằng nửa suất ăn.</span>
+        <span class="value__pill value__pill--sky">Siêu cục bộ</span>
+        <b>Đúng quán quanh khu ở</b>
+        <span>Chỉ hiển thị quán trong bán kính đi bộ quanh KTX và khu trọ. Không gợi ý quán cách năm cây số rồi báo phí giao bằng nửa suất ăn.</span>
       </li>
       <li data-reveal>
-        <b>Một bộ trạng thái, hai phía</b>
-        <span>Sinh viên và chủ quán nhìn cùng năm trạng thái, nên không còn cảnh gọi điện hỏi “đơn em tới đâu rồi anh”.</span>
+        <span class="value__pill value__pill--pink">Đồng bộ hai phía</span>
+        <b>Một bộ năm trạng thái</b>
+        <span>Sinh viên và chủ quán nhìn cùng năm trạng thái đơn, nên không còn cảnh gọi điện hỏi “đơn em tới đâu rồi anh”.</span>
       </li>
       <li data-reveal>
+        <span class="value__pill value__pill--navy">Minh bạch</span>
         <b>Biết trước tiền và giờ</b>
-        <span>Tổng tiền và thời gian chờ hiện trước khi bấm đặt, không đợi tới bước thanh toán mới thấy phát sinh.</span>
+        <span>Tạm tính, phí giao, mã giảm giá và thời gian chờ hiện rõ ngay trong giỏ hàng trước khi bấm đặt.</span>
       </li>
     </ul>
 
     <div class="features">
-      <p class="features__label">Sáu tính năng của MVP, mỗi cái trả lời một câu hỏi của người dùng</p>
+      <p class="features__label">Sáu tính năng của MVP, mỗi tính năng trả lời một câu hỏi của người dùng</p>
       <ol class="features__list">
         <li data-reveal>
           <b>Tìm quán theo bán kính đi bộ</b>
@@ -191,117 +236,164 @@
         </li>
         <li data-reveal>
           <b>Thực đơn có ảnh, giá, nhãn kiểm chứng</b>
-          <span>Mỗi dòng là món thật của quán, kèm dấu đã xác minh — bớt phải hỏi “quán còn món này không”.</span>
+          <span>Mỗi dòng là món thật của quán kèm dấu đã xác minh — bớt phải hỏi “quán còn món này không”.</span>
         </li>
         <li data-reveal>
           <b>Giỏ hàng tính tiền trước</b>
-          <span>Tạm tính, phí giao, giảm giá và tổng hiện thành từng dòng ngay trong giỏ.</span>
+          <span>Tạm tính, phí giao, giảm giá và tổng cộng hiện thành từng dòng ngay trong giỏ.</span>
         </li>
         <li data-reveal>
-          <b>ETA và timeline bốn bước</b>
-          <span>Biết quán đã nhận, đang nấu hay đang giao, kèm giờ dự kiến tới nơi.</span>
+          <b>ETA và timeline năm trạng thái</b>
+          <span>Theo dõi từ lúc quán nhận, đang nấu, đang giao cho tới khi đã tới điểm hẹn, kèm giờ dự kiến tới nơi.</span>
         </li>
         <li data-reveal>
           <b>Hàng đợi đơn cho cửa hàng</b>
-          <span>Một màn hình cho cả ca trực: đơn mới, đang làm, đã giao — không sót đơn giờ cao điểm.</span>
+          <span>Một màn hình cho cả ca trực: đơn mới, đang chuẩn bị, đang giao, đã hoàn tất — không sót đơn giờ cao điểm.</span>
         </li>
         <li data-reveal>
           <b>Đánh giá sau khi nhận</b>
-          <span>Chấm món và quán sau khi giao xong, để lần đặt sau chọn nhanh hơn.</span>
+          <span>Chấm món và quán sau khi giao xong để sinh viên chọn nhanh hơn ở lần đặt sau.</span>
         </li>
       </ol>
     </div>
   </div>
 </section>
 
-<!-- ─────────────────────────── BỐN MÀN ──────────────────────────── -->
+<!-- ─────────────────────────── GIAO DIỆN ────────────────────────── -->
 <section class="screens-intro" id="man-hinh">
-  <div class="wrap">
-    <p class="kicker">MVP · 04 màn lõi</p>
-    <h2 class="h2 h2--on-night">Bốn màn, một vòng đặt món.</h2>
-    <p class="lede lede--on-night">File Figma có 41 màn cho cả sinh viên và cửa hàng; bốn màn dưới đây là vòng lõi mà một sinh viên đi qua, và cả bốn dùng chung một bộ token: màu, chữ, bán kính, khoảng cách.</p>
+  <div class="wrap screens-intro__grid">
+    <div>
+      <p class="kicker">Giao diện · 04 màn lõi sinh viên</p>
+      <h2 class="h2 h2--on-night">Bốn màn, một vòng đặt món.</h2>
+    </div>
+    <p class="lede lede--on-night">
+      Hệ thống thiết kế trên Figma gồm 41 màn hình cho cả sinh viên và cửa hàng.
+      Bốn màn dưới đây là vòng đặt món cốt lõi của sinh viên — bấm vào từng màn để xem phóng to chi tiết.
+    </p>
   </div>
 </section>
 
-<section class="screens" aria-label="Bốn màn hình chính">
+<section class="screens" aria-label="Bốn màn hình đặt món chính">
   <div class="screens__viewport">
     <div class="screens__track" id="track">
       <article class="screen-card">
-        <div class="screen-card__phone"><img src="assets/img/screens/home.webp" alt="Màn 01 Trang chủ: thanh tìm kiếm, chip danh mục, danh sách quán gần bạn." width="750" height="1624" loading="lazy"></div>
+        <button class="screen-card__phone" type="button" data-zoom="assets/img/screens/home.webp" data-caption="01 · Trang chủ — Tìm quán theo bán kính đi bộ và lọc nhanh theo danh mục">
+          <img src="assets/img/screens/home.webp" alt="Màn 01 Trang chủ: thanh tìm kiếm, chip danh mục, danh sách quán gần bạn." width="750" height="1624" decoding="async">
+          <span class="screen-card__zoom" aria-hidden="true">Phóng to</span>
+        </button>
         <div class="screen-card__body">
           <span class="screen-card__idx">01</span>
           <h3>Trang chủ</h3>
-          <p>Tìm quán trước, tìm món sau. Mỗi card chỉ giữ ba thứ cần trước khi bấm: món, giá, thời gian chờ.</p>
+          <p>Tìm quán theo bán kính quanh KTX, lọc nhanh theo nhóm món. Mỗi card giữ đúng thứ cần trước khi bấm: ảnh, giá, điểm đánh giá và thời gian chờ.</p>
         </div>
       </article>
 
       <article class="screen-card">
-        <div class="screen-card__phone"><img src="assets/img/screens/menu.webp" alt="Màn 02 Chi tiết quán: ảnh bìa quán, thực đơn nhóm theo món với ảnh, giá và nhãn đã kiểm chứng." width="750" height="1624" loading="lazy"></div>
+        <button class="screen-card__phone" type="button" data-zoom="assets/img/screens/menu.webp" data-caption="02 · Chi tiết quán — Thực đơn có ảnh thật, nhãn kiểm chứng và thanh tổng kết dưới đáy">
+          <img src="assets/img/screens/menu.webp" alt="Màn 02 Chi tiết quán: ảnh bìa quán, thực đơn nhóm theo món với ảnh, giá, nhãn đã kiểm chứng và thanh xem giỏ hàng ở đáy." width="750" height="1624" decoding="async">
+          <span class="screen-card__zoom" aria-hidden="true">Phóng to</span>
+        </button>
         <div class="screen-card__body">
           <span class="screen-card__idx">02</span>
           <h3>Chi tiết quán</h3>
-          <p>Thực đơn nhóm theo món, mỗi dòng có ảnh thật, giá và dấu đã kiểm chứng. Nút thêm nằm ngay hàng giá.</p>
+          <p>Thực đơn nhóm theo món, mỗi dòng có ảnh thật, giá và dấu đã kiểm chứng. Thanh đáy gom số món đã chọn cùng tổng tiền để mở giỏ ngay.</p>
         </div>
       </article>
 
       <article class="screen-card">
-        <div class="screen-card__phone"><img src="assets/img/screens/cart.webp" alt="Màn 03 Giỏ hàng: danh sách món với stepper số lượng và khối tổng kết đơn." width="750" height="1624" loading="lazy"></div>
+        <button class="screen-card__phone" type="button" data-zoom="assets/img/screens/cart.webp" data-caption="03 · Giỏ hàng — Stepper số lượng, ghi chú cho quán, mã giảm giá và tổng tiền minh bạch">
+          <img src="assets/img/screens/cart.webp" alt="Màn 03 Giỏ hàng: danh sách món với stepper số lượng, ghi chú cho quán, mã giảm giá và khối tổng kết đơn." width="750" height="1624" decoding="async">
+          <span class="screen-card__zoom" aria-hidden="true">Phóng to</span>
+        </button>
         <div class="screen-card__body">
           <span class="screen-card__idx">03</span>
           <h3>Giỏ hàng</h3>
-          <p>Stepper số lượng, tạm tính từng dòng, tổng kết đơn và đúng một CTA ở đáy màn.</p>
+          <p>Stepper chỉnh số lượng, ô ghi chú món, mã giảm giá, bảng tạm tính rõ từng dòng và đúng một nút đặt hàng ở đáy màn.</p>
         </div>
       </article>
 
       <article class="screen-card">
-        <div class="screen-card__phone"><img src="assets/img/screens/tracking.webp" alt="Màn 04 Theo dõi đơn: bản đồ tuyến giao, ETA và timeline trạng thái bốn bước." width="750" height="1624" loading="lazy"></div>
+        <button class="screen-card__phone" type="button" data-zoom="assets/img/screens/tracking.webp" data-caption="04 · Theo dõi đơn — Bản đồ tuyến giao, giờ dự kiến và timeline tiến độ đơn">
+          <img src="assets/img/screens/tracking.webp" alt="Màn 04 Theo dõi đơn: bản đồ tuyến giao, giờ dự kiến và timeline trạng thái." width="750" height="1624" decoding="async">
+          <span class="screen-card__zoom" aria-hidden="true">Phóng to</span>
+        </button>
         <div class="screen-card__body">
           <span class="screen-card__idx">04</span>
           <h3>Theo dõi đơn</h3>
-          <p>Bản đồ thật cộng timeline bốn bước. Trạng thái hiện tại là phần tử đậm nhất màn.</p>
+          <p>Bản đồ tuyến giao cộng timeline tiến độ đơn. Trạng thái hiện tại nổi bật nhất màn, kèm nút gọi hoặc nhắn trực tiếp cho quán.</p>
         </div>
       </article>
 
       <div class="screens__end">
-        <p>Vòng đặt món khép kín ở màn 04.<br>Phía cửa hàng dùng đúng bộ trạng thái đó.</p>
-        <a class="btn btn--pink" href="#luong">Xem luồng hai phía</a>
+        <p>Vòng đặt món khép kín ở màn 04.<br>Phía cửa hàng dùng chung đúng bộ năm trạng thái đó.</p>
+        <div class="screens__end-actions">
+          <a class="btn btn--pink" href="#luong">Xem luồng hai phía</a>
+          <a class="btn btn--ghost" href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">Xem đủ 41 màn trên Figma</a>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="screens__progress" aria-hidden="true"><i id="track-progress"></i></div>
+  <div class="screens__bar" aria-hidden="true">
+    <div class="screens__progress"><i id="track-progress"></i></div>
+    <span class="screens__hint" id="track-step">01 / 04</span>
+  </div>
 </section>
 
 <!-- ──────────────────────────── LUỒNG ───────────────────────────── -->
 <section data-nav="light" class="flow" id="luong">
   <div class="wrap">
-    <p class="kicker kicker--ink">Luồng tương tác</p>
-    <h2 class="h2" data-reveal>Một đơn hàng, hai phía, năm trạng thái.</h2>
+    <div class="flow__head">
+      <div>
+        <p class="kicker kicker--ink">Luồng tương tác</p>
+        <h2 class="h2" data-reveal>Một đơn hàng, hai phía, năm trạng thái.</h2>
+      </div>
+      <p class="flow__tip" data-reveal>Chọn một trạng thái bên dưới để xem sinh viên và cửa hàng cùng nhìn thấy gì ở thời điểm đó.</p>
+    </div>
+
+    <div class="status-tabs" role="tablist" aria-label="Bộ năm trạng thái đơn dùng chung" id="flow-tabs">
+      <button class="status-tab is-active" type="button" role="tab" aria-selected="true" data-step="0">
+        <b>01</b><span>Chờ xác nhận</span>
+      </button>
+      <button class="status-tab" type="button" role="tab" aria-selected="false" data-step="1">
+        <b>02</b><span>Đang chuẩn bị</span>
+      </button>
+      <button class="status-tab" type="button" role="tab" aria-selected="false" data-step="2">
+        <b>03</b><span>Đang giao</span>
+      </button>
+      <button class="status-tab" type="button" role="tab" aria-selected="false" data-step="3">
+        <b>04</b><span>Đã tới điểm hẹn</span>
+      </button>
+      <button class="status-tab" type="button" role="tab" aria-selected="false" data-step="4">
+        <b>05</b><span>Đã giao</span>
+      </button>
+    </div>
+
+    <p class="flow__live" id="flow-live" role="status" aria-live="polite">
+      <strong>Chờ xác nhận:</strong> Sinh viên vừa bấm đặt và thấy thời gian dự kiến — đơn lập tức vào đầu hàng đợi của cửa hàng.
+    </p>
 
     <div class="lanes">
       <div class="lane" data-lane="student">
         <h3><span aria-hidden="true">S</span>Sinh viên</h3>
         <ol>
-          <li>Tìm quán quanh khu ở</li>
-          <li>Chọn món, thêm vào giỏ</li>
-          <li>Đặt đơn, xem ETA</li>
-          <li>Theo dõi trạng thái và nhận hàng</li>
+          <li data-steps="">Tìm quán quanh khu ở</li>
+          <li data-steps="">Chọn món, thêm vào giỏ</li>
+          <li data-steps="0" class="is-active">Đặt đơn, xem giờ dự kiến (ETA)</li>
+          <li data-steps="1,2,3">Theo dõi tiến độ tới lúc món tới điểm hẹn</li>
+          <li data-steps="4">Nhận món, hoàn tất và đánh giá</li>
         </ol>
       </div>
 
       <div class="lane lane--store" data-lane="store">
         <h3><span aria-hidden="true">C</span>Cửa hàng</h3>
         <ol>
-          <li>Đơn mới vào hàng đợi</li>
-          <li>Xác nhận, báo thời gian</li>
-          <li>Cập nhật đang chuẩn bị / đang giao / đã tới điểm hẹn</li>
-          <li>Đóng đơn, ghi nhận hoàn tất</li>
+          <li data-steps="0" class="is-active">Đơn mới vào hàng đợi dùng chung</li>
+          <li data-steps="1">Xác nhận đơn, báo thời gian chuẩn bị</li>
+          <li data-steps="2">Chuyển trạng thái sang đang giao</li>
+          <li data-steps="3">Báo đã tới điểm hẹn (cổng KTX / dãy trọ)</li>
+          <li data-steps="4">Đóng đơn, ghi nhận hoàn tất</li>
         </ol>
-      </div>
-
-
-      <div class="lanes__status" aria-label="Bộ trạng thái dùng chung">
-        <span>chờ xác nhận</span><span>đang chuẩn bị</span><span>đang giao</span><span>đã tới điểm hẹn</span><span>đã giao</span>
       </div>
     </div>
   </div>
@@ -310,45 +402,51 @@
 <!-- ───────────────────────── TRẠNG THÁI ────────────────────────── -->
 <section data-nav="light" class="status" id="trang-thai">
   <div class="wrap">
-    <div class="status__panel">
+    <div class="status__panel" data-reveal>
       <div class="status__head">
-        <span class="status-pill"><i aria-hidden="true"></i>Đang phát triển</span>
-        <p class="status__line">Bản công khai này là thiết kế và prototype của Assignment 2. Chưa có ứng dụng phát hành, chưa có trên App Store hay Google Play.</p>
+        <span class="status-pill status-pill--light"><i aria-hidden="true"></i>Đang phát triển</span>
+        <p class="status__line">Trang công khai này giới thiệu bản thiết kế và prototype tương tác ở giai đoạn <strong>Assignment 2</strong>. Ứng dụng chưa phát hành trên App Store hay Google Play.</p>
       </div>
       <dl class="status__grid">
         <div>
-          <dt>Đã có</dt>
-          <dd>41 màn hình Figma cho cả hai phía, prototype 4 màn lõi bấm được, design system và trang giới thiệu này.</dd>
+          <dt>Đã hoàn thành</dt>
+          <dd>41 màn hình Figma cho sinh viên và cửa hàng, prototype tương tác các luồng MVP chính, hệ thống thiết kế dùng chung và trang giới thiệu này.</dd>
         </div>
         <div>
-          <dt>Chưa có</dt>
-          <dd>Ứng dụng cài được, thanh toán, tài xế thật và dữ liệu quán thật. Mọi con số trên trang là dữ liệu mẫu của bản thiết kế.</dd>
+          <dt>Chưa có ở bản này</dt>
+          <dd>Bản cài đặt trên điện thoại, thanh toán thật, tài xế thật và dữ liệu quán trực tiếp. Các con số minh họa trên trang là dữ liệu mẫu.</dd>
         </div>
         <div>
-          <dt>Tiếp theo</dt>
-          <dd>Assignment 3: bản mobile chạy được. Trạng thái mới sẽ được cập nhật tại chính trang này.</dd>
+          <dt>Giai đoạn tiếp theo</dt>
+          <dd>Assignment 3: xây dựng và phát hành ứng dụng di động chạy thực tế. Thông tin bản thử nghiệm và phản hồi người dùng sẽ được cập nhật ngay tại trang này.</dd>
         </div>
       </dl>
     </div>
   </div>
 </section>
 
-<!-- ─────────────────────────── CASE STUDY ────────────────────────── -->
+<!-- ─────────────────────────── DELIVERABLES ─────────────────────── -->
 <section class="closing" id="case-study">
   <div class="wrap">
-    <p class="kicker">Deliverables</p>
-    <h2 class="h2 h2--on-night">Một vòng đặt món, hai liên kết.</h2>
-    <p class="lede lede--on-night">Bốn màn lõi đã nối prototype; 41 màn cùng bộ component và token nằm trong file Figma. Case study chi tiết và file thiết kế ở hai liên kết dưới.</p>
+    <p class="kicker">Trải nghiệm &amp; tài liệu thiết kế</p>
+    <h2 class="h2 h2--on-night">Dùng thử prototype, đọc trọn quá trình thiết kế.</h2>
+    <p class="lede lede--on-night">
+      Toàn bộ hệ thống thiết kế, 41 màn hình hai phía và prototype tương tác nằm trong file Figma;
+      quyết định thiết kế và kết quả kiểm thử người dùng được trình bày chi tiết trên Behance.
+    </p>
 
     <dl class="closing__facts" data-reveal>
-      <div><dt>41</dt><dd>màn hình trong file Figma, đủ hai phía</dd></div>
-      <div><dt>04</dt><dd>màn lõi nối thành một prototype chạy được</dd></div>
-      <div><dt>01</dt><dd>bộ token và component dùng chung cho mọi màn</dd></div>
+      <div><dt>41</dt><dd>màn hình thiết kế đầy đủ cho sinh viên &amp; cửa hàng</dd></div>
+      <div><dt>05</dt><dd>trạng thái đơn đồng bộ từ lúc đặt đến khi nhận</dd></div>
+      <div><dt>01</dt><dd>hệ thống token &amp; component dùng chung toàn app</dd></div>
     </dl>
 
     <div class="closing__cta">
-      <a class="btn btn--pink btn--lg" href="{{FIGMA_URL}}" data-link="figma">Mở file Figma</a>
-      <a class="btn btn--ghost btn--lg" href="{{BEHANCE_URL}}" data-link="behance">Đọc case study trên Behance</a>
+      <a class="btn btn--pink btn--lg btn--mag" href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">
+        Mở Prototype &amp; file Figma
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn--ghost btn--lg btn--mag" href="{{BEHANCE_URL}}" data-link="behance" target="_blank" rel="noopener noreferrer">Đọc Case Study trên Behance</a>
     </div>
   </div>
 </section>
@@ -358,33 +456,50 @@
 <footer class="foot">
   <div class="wrap foot__inner">
     <div class="foot__brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity="0.32"/><path d="M8 20.5c1.8 7 14.2 7 16 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/><circle cx="11.2" cy="12" r="2.5" fill="var(--sky)"/></svg>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="2" opacity="0.28"/>
+        <path d="M8.5 20.2c1.8 6.8 13.2 6.8 15 0" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="11.5" cy="12" r="2.6" fill="var(--sky)"/>
+      </svg>
       <p>CampusBite<br><span>Cơm nóng, giao tới phòng trọ — đặt đồ ăn siêu cục bộ tại Làng Đại học.</span></p>
     </div>
     <nav class="foot__col" aria-label="Dự án">
       <p class="foot__label">Dự án</p>
-      <a href="https://github.com/campusbite-team/CampusBite">Source code</a>
-      <a href="https://github.com/campusbite-team/CampusBite/wiki">Wiki</a>
-      <a href="https://github.com/campusbite-team/CampusBite/issues">Issues</a>
+      <a href="https://github.com/campusbite-team/CampusBite" target="_blank" rel="noopener noreferrer">Source code</a>
+      <a href="https://github.com/campusbite-team/CampusBite/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+      <a href="https://github.com/campusbite-team/CampusBite/issues" target="_blank" rel="noopener noreferrer">Issues</a>
     </nav>
     <nav class="foot__col" aria-label="Thiết kế">
       <p class="foot__label">Thiết kế</p>
-      <a href="https://github.com/campusbite-team/CampusBite/blob/main/design/design-system.md">Design system</a>
-      <a href="https://github.com/campusbite-team/CampusBite/blob/main/design/tokens.json">Tokens</a>
-      <a href="{{BEHANCE_URL}}" data-link="behance">Behance</a>
+      <a href="{{FIGMA_URL}}" data-link="figma" target="_blank" rel="noopener noreferrer">Figma Prototype</a>
+      <a href="{{BEHANCE_URL}}" data-link="behance" target="_blank" rel="noopener noreferrer">Behance Case Study</a>
+      <a href="https://github.com/campusbite-team/CampusBite/blob/main/design/design-system.md" target="_blank" rel="noopener noreferrer">Design system</a>
+      <a href="https://github.com/campusbite-team/CampusBite/blob/main/design/tokens.json" target="_blank" rel="noopener noreferrer">Tokens</a>
     </nav>
-    <nav class="foot__col" aria-label="Liên kết">
+    <nav class="foot__col" aria-label="Nhóm">
       <p class="foot__label">Nhóm</p>
-      <a href="https://github.com/campusbite-team">GitHub org</a>
-      <a href="https://github.com/orgs/campusbite-team/projects/5">Project board</a>
+      <a href="https://github.com/campusbite-team" target="_blank" rel="noopener noreferrer">GitHub org</a>
+      <a href="https://github.com/orgs/campusbite-team/projects/5" target="_blank" rel="noopener noreferrer">Project board</a>
     </nav>
   </div>
   <div class="wrap foot__base">
     <span>© 2026 CampusBite team</span>
-    <span>Đang phát triển · cập nhật 20/11/2026</span>
-    <span>Bricolage Grotesque &amp; Be Vietnam Pro</span>
+    <span>Đang phát triển · cập nhật 23/11/2026</span>
+    <span>Làng Đại học Quốc gia TP.HCM</span>
   </div>
 </footer>
+
+<!-- Lightbox xem phóng to ảnh màn hình app -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem phóng to màn hình ứng dụng" hidden>
+  <div class="lightbox__backdrop" data-close></div>
+  <figure class="lightbox__dialog">
+    <button class="lightbox__close" type="button" aria-label="Đóng xem phóng to" data-close>✕</button>
+    <div class="lightbox__frame">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+    <figcaption id="lightbox-cap"></figcaption>
+  </figure>
+</div>
 
 <script src="vendor/lenis.min.js" defer></script>
 <script src="vendor/gsap.min.js" defer></script>

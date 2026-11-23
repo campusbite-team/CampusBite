@@ -82,7 +82,7 @@ Nhóm sẽ phân biệt kết quả đã quan sát được với giả thuyết
 
 ## 9. Landing page
 
-Trang giới thiệu dự án dùng cho Assignment 2 (tiêu chí G): trình bày vấn đề, người dùng mục tiêu, giá trị, tính năng MVP, các màn hình đã chọn và hai liên kết Behance / Figma.
+Trang giới thiệu dự án dùng cho Assignment 2 (tiêu chí H): trình bày vấn đề, người dùng mục tiêu, giá trị, tính năng MVP, các màn hình đã chọn và hai liên kết Behance / Figma.
 
 - Nguồn: `site/` (HTML/CSS/JS thuần, GSAP + ScrollTrigger + Lenis đặt trong `site/vendor/`, font self-host trong `site/assets/fonts/`).
 - Build ra `dist/` bằng script không phụ thuộc package ngoài:
