@@ -1,0 +1,13 @@
+packages:
+  - backend
+  - mobile
+
+overrides:
+  react-dom: 19.2.0
+
+onlyBuiltDependencies:
+  - '@nestjs/core'
+  - '@prisma/client'
+  - '@prisma/engines'
+  - esbuild
+  - prisma

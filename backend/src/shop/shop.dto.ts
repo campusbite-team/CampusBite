@@ -20,9 +20,12 @@ export class UpdateShopOrderStatusDto {
     description: 'Cửa hàng được đặt ACCEPTED, REJECTED, READY, COMPLETED',
   })
   @IsEnum(ORDER_STATUSES, { message: `status phải là một trong: ${ORDER_STATUSES.join(', ')}` })
-  status: string;
+  status: (typeof ORDER_STATUSES)[number];
 
-  @ApiPropertyOptional({ example: 'Hết nguyên liệu sườn', description: 'Bắt buộc khi status = REJECTED' })
+  @ApiPropertyOptional({
+    example: 'Hết nguyên liệu sườn',
+    description: 'Bắt buộc khi status = REJECTED',
+  })
   @ValidateIf((o) => o.status === 'REJECTED')
   @IsString()
   @Length(3, 200)

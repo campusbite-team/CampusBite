@@ -4,7 +4,38 @@
 
 CampusBite là dự án ứng dụng đặt đồ ăn hướng đến sinh viên và các cửa hàng ăn uống tại khu vực Làng Đại học. Dự án tập trung vào việc hỗ trợ sinh viên đặt món thuận tiện hơn, đồng thời chuẩn hóa quy trình tiếp nhận và xử lý đơn hàng của cửa hàng.
 
-> **Project status:** Product Discovery & MVP Preparation
+> Nhóm đang phát triển ứng dụng. Backend hiện tại là bản demo, chưa hỗ trợ đầy đủ các chức năng bên dưới.
+>
+> Dành cho thành viên nhóm: [Công nghệ và quy ước viết code](CONTRIBUTING.md) · [Đặc tả API và ví dụ](docs/api/openapi.yaml) · [Khai báo sử dụng AI](AI_ASSISTANCE.md)
+
+## Chạy ứng dụng từ bản clone mới
+
+Cần Node 22.13 trở lên, pnpm 10.28.2 và Docker Compose. Chạy từ thư mục gốc. Chỉ sao chép file mẫu nếu chưa có `.env` riêng.
+
+```sh
+pnpm install --frozen-lockfile
+cp -n backend/.env.example backend/.env
+cp -n mobile/.env.example mobile/.env
+docker compose up -d --wait postgres
+pnpm db:push
+pnpm dev:backend
+```
+
+`db:push` dùng cho DB local mới, **không chạy trên DB dùng chung**. Mở `http://localhost:3000/docs` để xem API đang chạy. Chỉ danh sách điểm nhận đọc PostgreSQL; các endpoint demo cũ vẫn lưu trong RAM, chưa có xác thực. Không đưa bản demo lên Internet.
+
+Để có dữ liệu xem thử trên máy cá nhân:
+
+```sh
+docker compose exec postgres psql -U campusbite -c "INSERT INTO pickup_points (id, name) VALUES (gen_random_uuid(), 'Cổng B2 · KTX khu B') ON CONFLICT DO NOTHING"
+```
+
+Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
+
+- `pnpm dev:mobile` mở Metro cho thiết bị đã cài Development APK của nhóm. Không dùng Expo Go. Khi cần tạo APK dev mới, người phụ trách đăng nhập Expo, liên kết project rồi chạy `pnpm dlx eas-cli build --platform android --profile development` từ `mobile/`. Lệnh build thủ công có dùng quota.
+- `pnpm --dir mobile exec expo start --web` để thử màn chọn điểm nhận không cần APK. Bản web không kiểm tra được push hay Firebase native.
+- Firebase cần đường dẫn `GOOGLE_SERVICES_JSON` khi build Android cho `vn.campusbite.app`. Không commit file cấu hình. Cài thư viện không đồng nghĩa đã thu thập được số liệu.
+
+Kiểm tra trước khi mở PR: `pnpm check`. Xem [hướng dẫn test tích hợp](CONTRIBUTING.md#4-kiểm-tra-trước-pr).
 
 ## 1. Problem Statement
 
@@ -33,16 +64,13 @@ Các chức năng cụ thể sẽ được xác định và điều chỉnh dự
 
 ## 4. Current Scope
 
-Dự án đang trong giai đoạn Product Discovery và chuẩn bị MVP.
+**Sinh viên** đăng ký tài khoản, xem thực đơn, chọn món và điểm nhận. Trước khi đặt, sinh viên thấy tiền món, phí giao và tổng tiền. Sau khi đặt, sinh viên có thể hủy khi quán chưa nhận, theo dõi giờ giao dự kiến, nhận thông báo và xem lại đơn cũ.
 
-Các hướng chức năng đang được xem xét gồm:
+**Cửa hàng** đánh dấu món còn hoặc hết, bật hoặc tắt phí giao và đặt một mức phí chung cho mọi điểm nhận. Quán có thể từ chối kèm lý do hoặc nhận đơn, hẹn giờ giao và báo cho sinh viên khi đã tới điểm nhận.
 
-- Xem cửa hàng và món ăn.
-- Tạo đơn hàng.
-- Tiếp nhận và xử lý đơn hàng tại cửa hàng.
-- Cập nhật và hiển thị trạng thái đơn hàng.
+Bản thử nghiệm cho phép chọn trả khi nhận món hoặc thử quy trình chuyển khoản bằng mã QR. **Không chuyển tiền thật.**
 
-Đây là phạm vi dự kiến để tiếp tục đánh giá, không phải cam kết rằng tất cả chức năng đã được triển khai hoặc xác thực. Những tính năng ngoài phạm vi MVP sẽ được xem xét sau khi nhóm thống nhất yêu cầu và công nghệ.
+Xem [thiết kế và lý do chọn tính năng](https://github.com/campusbite-team/CampusBite/wiki/11-%E2%80%90-Assignment-2-Design-%26-Scope-Alignment) và [tiến độ thực hiện](https://github.com/orgs/campusbite-team/projects/5).
 
 ## 5. Documentation
 

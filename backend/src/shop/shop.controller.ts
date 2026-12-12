@@ -25,7 +25,11 @@ import {
 import { CreateDishDto, UpdateDishDto, UpdateShopDto, UpdateShopOrderStatusDto } from './shop.dto';
 
 @ApiTags('Cửa hàng')
-@ApiParam({ name: 'shopId', example: 'R01', description: 'Mã cửa hàng, lấy từ GET /api/v1/restaurants' })
+@ApiParam({
+  name: 'shopId',
+  example: 'R01',
+  description: 'Mã cửa hàng, lấy từ GET /api/v1/restaurants',
+})
 @Controller('shops/:shopId')
 export class ShopController {
   @Get()
@@ -72,7 +76,7 @@ export class ShopController {
     @Param('id') id: string,
     @Body() body: UpdateShopOrderStatusDto,
   ) {
-    return transitionOrder(id, body.status as any, { shopId, note: body.reason });
+    return transitionOrder(id, body.status, { shopId, note: body.reason });
   }
 
   @Get('dishes')

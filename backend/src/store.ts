@@ -50,13 +50,69 @@ const restaurants: Restaurant[] = [
 ];
 
 const dishes: Dish[] = [
-  { id: 'D01', restaurantId: 'R01', name: 'Cơm tấm sườn bì chả', price: 35000, description: 'Sườn nướng, bì, chả trứng, đồ chua', imageUrl: 'https://placehold.co/300x200?text=Com+tam', isAvailable: true },
-  { id: 'D02', restaurantId: 'R01', name: 'Cơm tấm sườn nướng', price: 32000, description: 'Sườn nướng mật ong', imageUrl: 'https://placehold.co/300x200?text=Suon', isAvailable: true },
-  { id: 'D03', restaurantId: 'R01', name: 'Canh chua cá lóc', price: 20000, description: 'Canh chua miền Nam', imageUrl: 'https://placehold.co/300x200?text=Canh', isAvailable: false },
-  { id: 'D04', restaurantId: 'R02', name: 'Bún bò Huế đặc biệt', price: 40000, description: 'Bò bắp, chả, giò heo', imageUrl: 'https://placehold.co/300x200?text=Bun+bo', isAvailable: true },
-  { id: 'D05', restaurantId: 'R02', name: 'Bún bò tái', price: 35000, description: 'Bò tái mềm', imageUrl: 'https://placehold.co/300x200?text=Bun+tai', isAvailable: true },
-  { id: 'D06', restaurantId: 'R03', name: 'Trà sữa trân châu đường đen', price: 25000, description: 'Size M, ít đá', imageUrl: 'https://placehold.co/300x200?text=Tra+sua', isAvailable: true },
-  { id: 'D07', restaurantId: 'R03', name: 'Trà đào cam sả', price: 22000, description: 'Size M', imageUrl: 'https://placehold.co/300x200?text=Tra+dao', isAvailable: true },
+  {
+    id: 'D01',
+    restaurantId: 'R01',
+    name: 'Cơm tấm sườn bì chả',
+    price: 35000,
+    description: 'Sườn nướng, bì, chả trứng, đồ chua',
+    imageUrl: 'https://placehold.co/300x200?text=Com+tam',
+    isAvailable: true,
+  },
+  {
+    id: 'D02',
+    restaurantId: 'R01',
+    name: 'Cơm tấm sườn nướng',
+    price: 32000,
+    description: 'Sườn nướng mật ong',
+    imageUrl: 'https://placehold.co/300x200?text=Suon',
+    isAvailable: true,
+  },
+  {
+    id: 'D03',
+    restaurantId: 'R01',
+    name: 'Canh chua cá lóc',
+    price: 20000,
+    description: 'Canh chua miền Nam',
+    imageUrl: 'https://placehold.co/300x200?text=Canh',
+    isAvailable: false,
+  },
+  {
+    id: 'D04',
+    restaurantId: 'R02',
+    name: 'Bún bò Huế đặc biệt',
+    price: 40000,
+    description: 'Bò bắp, chả, giò heo',
+    imageUrl: 'https://placehold.co/300x200?text=Bun+bo',
+    isAvailable: true,
+  },
+  {
+    id: 'D05',
+    restaurantId: 'R02',
+    name: 'Bún bò tái',
+    price: 35000,
+    description: 'Bò tái mềm',
+    imageUrl: 'https://placehold.co/300x200?text=Bun+tai',
+    isAvailable: true,
+  },
+  {
+    id: 'D06',
+    restaurantId: 'R03',
+    name: 'Trà sữa trân châu đường đen',
+    price: 25000,
+    description: 'Size M, ít đá',
+    imageUrl: 'https://placehold.co/300x200?text=Tra+sua',
+    isAvailable: true,
+  },
+  {
+    id: 'D07',
+    restaurantId: 'R03',
+    name: 'Trà đào cam sả',
+    price: 22000,
+    description: 'Size M',
+    imageUrl: 'https://placehold.co/300x200?text=Tra+dao',
+    isAvailable: true,
+  },
 ];
 
 const orders: Order[] = [];
@@ -185,7 +241,9 @@ export function transitionOrder(
   order.status = to;
   order.updatedAt = now();
   order.statusHistory.push(
-    opts.note ? { status: to, at: order.updatedAt, note: opts.note } : { status: to, at: order.updatedAt },
+    opts.note
+      ? { status: to, at: order.updatedAt, note: opts.note }
+      : { status: to, at: order.updatedAt },
   );
   return order;
 }
@@ -198,7 +256,13 @@ export function patchShop(shopId: string, patch: { isOpen?: boolean }) {
 
 export function addDish(
   shopId: string,
-  input: { name: string; price: number; description?: string; imageUrl?: string; isAvailable?: boolean },
+  input: {
+    name: string;
+    price: number;
+    description?: string;
+    imageUrl?: string;
+    isAvailable?: boolean;
+  },
 ) {
   findRestaurant(shopId);
   dishSeq += 1;

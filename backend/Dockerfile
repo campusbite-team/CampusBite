@@ -1,16 +1,21 @@
+# Build from the repository root: docker build -f backend/Dockerfile .
 FROM node:22-alpine AS build
+RUN apk add --no-cache openssl && corepack enable
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY tsconfig.json ./
-COPY src ./src
-RUN npm run build
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/package.json ./backend/
+COPY backend/prisma ./backend/prisma/
+RUN pnpm install --frozen-lockfile --filter campusbite-api --ignore-scripts
+COPY backend/tsconfig.json ./backend/
+COPY backend/src ./backend/src
+RUN pnpm db:generate && pnpm --dir backend build
 
 FROM node:22-alpine
-WORKDIR /app
+RUN apk add --no-cache openssl
+WORKDIR /app/backend
 ENV NODE_ENV=production
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules /app/node_modules
+COPY --from=build /app/backend/node_modules ./node_modules
+COPY --from=build /app/backend/dist ./dist
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

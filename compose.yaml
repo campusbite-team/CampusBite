@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: campusbite
+      POSTGRES_PASSWORD: localonly
+      POSTGRES_DB: campusbite
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - campusbite-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U campusbite -d campusbite']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  campusbite-data:
