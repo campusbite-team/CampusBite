@@ -1,11 +1,12 @@
 openapi: 3.0.3
 info:
   title: CampusBite
-  version: 1.0.0
-  description: 'Đặc tả đích cho ứng dụng, không phải mô tả bản demo đang chạy. Trừ đăng ký, đăng nhập và làm mới phiên,
-    mọi API đều yêu cầu Bearer token. Chỉ trả dữ liệu của người đăng nhập hoặc quán gắn với phiên; không tin vai trò
-    hay chủ đơn trong request. Trường optional không có giá trị thì bỏ qua, không gửi null. Tiền là số nguyên VND.
-    Thời gian lưu UTC. Dữ liệu ví dụ chỉ dùng để thử, không chuyển tiền thật.
+  version: 1.1.0
+  description: 'Đặc tả đích cho ứng dụng, không phải mô tả bản demo đang chạy. Trừ kiểm tra dịch vụ, đăng ký, đăng
+    nhập, khôi phục mật khẩu và làm mới phiên, mọi API đều yêu cầu Bearer token. Chỉ trả dữ liệu của người đăng nhập
+    hoặc quán gắn với phiên; không tin vai trò hay chủ đơn trong request. Trường optional không có giá trị thì bỏ
+    qua, không gửi null. Tiền là số nguyên VND. Thời gian lưu UTC. Dữ liệu ví dụ chỉ dùng để thử, không chuyển tiền
+    thật.
 
 
     **Đơn hàng:** PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Từ PENDING, sinh viên có thể hủy (CANCELLED)
@@ -17,8 +18,13 @@ info:
     **So với bản demo:** Giữ các GET quán và thực đơn. Đổi POST /orders từ địa chỉ tự nhập sang điểm nhận, thêm phương
     thức thanh toán và chống trùng. Giữ GET/PATCH đơn của sinh viên nhưng ràng buộc chủ đơn. Các thao tác của quán
     chuyển từ /shops/{shopId} sang /shops/me, gộp số đơn hoàn tất vào thông tin quán, thay ACCEPTED và READY bằng
-    quy trình trên. Không đưa thêm/sửa giá món và bật/tắt quán vào bản này. Bổ sung phiên, hồ sơ, điểm nhận, lịch
-    sử, phí, QR và thông báo.'
+    quy trình trên. Quán tự thêm, sửa, ẩn món, cập nhật ảnh và giá, bật/tắt nhận đơn. Không xóa món khỏi biên lai
+    cũ. Bổ sung phiên, hồ sơ, điểm nhận, lịch sử, phí, QR và thông báo.
+
+
+    **Thay đổi để tích hợp:** danh sách quán, đơn và thông báo trả items kèm nextCursor thay cho mảng. Cập nhật cài
+    đặt phí bằng PATCH thay cho PUT. Khi đối soát, gửi If-Match từ version của đơn. Ví dụ từ chối và xác nhận là hai
+    nhánh thay thế.'
 servers:
   - url: /api/v1
 security:
@@ -55,15 +61,13 @@ paths:
                     name: Sinh viên thử
                     phone: '0000000000'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/EmailTaken'
+        '429':
+          $ref: '#/components/responses/SlowDown'
       description: Tài khoản quán do nhóm cấp riêng. Không cho client gửi vai trò hay mã quán.
       requestBody:
         required: true
@@ -104,15 +108,11 @@ paths:
                       name: Sinh viên thử
                       phone: '0000000000'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
-          $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/LoginFailed'
+        '429':
+          $ref: '#/components/responses/SlowDown'
       description: Tài khoản quán trả thêm shopId. Đổi vai bằng đăng xuất rồi đăng nhập tài khoản khác.
       requestBody:
         required: true
@@ -139,15 +139,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Session'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
       description: Thu hồi refresh token đã dùng. Token không hợp lệ hoặc đã dùng trả 401.
       requestBody:
         required: true
@@ -155,6 +149,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Refresh'
+            examples:
+              refresh:
+                value:
+                  refreshToken: example.refresh.token
   /auth/logout:
     post:
       operationId: logout
@@ -164,16 +162,8 @@ paths:
       responses:
         '204':
           description: Thành công
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
   /me:
     get:
       operationId: profile
@@ -187,14 +177,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
     patch:
       operationId: updateProfile
       tags:
@@ -208,26 +192,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
+        '404':
+          $ref: '#/components/responses/E404'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              minProperties: 1
               additionalProperties: false
-              required:
-                - name
-                - phone
-                - defaultPickupPointId
               properties:
                 name:
                   type: string
@@ -239,6 +218,13 @@ paths:
                 defaultPickupPointId:
                   type: string
                   format: uuid
+            examples:
+              pointOnly:
+                value:
+                  defaultPickupPointId: 00000000-0000-4000-8000-000000000002
+              rename:
+                value:
+                  name: Sinh viên thử
   /pickup-points:
     get:
       operationId: listPickupPoints
@@ -259,10 +245,6 @@ paths:
                   value:
                     - id: 00000000-0000-4000-8000-000000000002
                       name: Cổng B2 · KTX khu B
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -279,27 +261,54 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Restaurant'
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Restaurant'
+                  nextCursor:
+                    type: string
+                    nullable: true
+                    minLength: 1
               examples:
-                shops:
+                lastPage:
                   value:
-                    - id: 00000000-0000-4000-8000-000000000001
-                      name: Bún bò O Xuân
-                      address: Khu B
-                      isOpen: true
-                      deliveryFee: 5000
-                      imageUrl: https://example.org/shop.webp
+                    items:
+                      - id: 00000000-0000-4000-8000-000000000001
+                        name: Bún bò O Xuân
+                        address: Khu B
+                        isOpen: true
+                        deliveryFee: 5000
+                        imageUrl: https://example.org/shop.webp
+                    nextCursor: null
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-      description: deliveryFee bằng 0 khi tắt thu phí. Phí không phụ thuộc điểm nhận.
+      description: 'deliveryFee bằng 0 khi tắt thu phí. Phí không phụ thuộc điểm nhận. Thứ tự: tên tăng dần, nếu trùng
+        thì id tăng dần. Cursor gắn với người dùng và bộ lọc, không hợp lệ trả 400. nextCursor bằng null ở trang cuối.
+        Đổi bộ lọc phải tải lại từ đầu.'
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            minLength: 1
+          description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
   /restaurants/{restaurantId}:
     get:
       operationId: restaurant
@@ -323,13 +332,13 @@ paths:
                     deliveryFee: 5000
                     imageUrl: https://example.org/shop.webp
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
       parameters:
         - in: path
           name: restaurantId
@@ -361,20 +370,22 @@ paths:
                       description: Phần tiêu chuẩn
                       isAvailable: true
                       imageUrl: https://example.org/dish.webp
+                      isHidden: false
                     - id: 00000000-0000-4000-8000-000000000004
                       name: Bún bò
                       price: 49000
                       description: Phần tiêu chuẩn
                       isAvailable: true
                       imageUrl: https://example.org/dish.webp
+                      isHidden: false
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
       parameters:
         - in: path
           name: restaurantId
@@ -382,6 +393,7 @@ paths:
           schema:
             type: string
             format: uuid
+      description: Loại món ẩn, vẫn trả món hết với isAvailable=false.
   /shops/me/dishes:
     get:
       operationId: shopDishes
@@ -397,37 +409,42 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Dish'
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-  /shops/me/dishes/{dishId}:
-    patch:
-      operationId: toggleDish
+      description: Bao gồm cả món đã ẩn để quán có thể mở bán lại.
+    post:
+      operationId: addDish
       tags:
         - Cửa hàng
-      summary: Bật hoặc tắt món của quán
+      summary: Thêm món vào thực đơn
       responses:
-        '200':
+        '201':
           description: Thành công
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Dish'
+              examples:
+                created:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000003
+                    name: Bún bò đặc biệt
+                    price: 55000
+                    description: Phần tiêu chuẩn
+                    isAvailable: true
+                    imageUrl: https://example.org/dish.webp
+                    isHidden: false
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
+        '404':
+          $ref: '#/components/responses/E404'
+      description: Dùng imageId do quán tải lên. Giá tính theo đồng cho một phần.
       requestBody:
         required: true
         content:
@@ -436,14 +453,103 @@ paths:
               type: object
               additionalProperties: false
               required:
+                - name
+                - description
+                - price
+                - imageId
                 - isAvailable
+                - isHidden
               properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  maxLength: 500
+                price:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
+                imageId:
+                  type: string
+                  format: uuid
                 isAvailable:
+                  type: boolean
+                isHidden:
+                  type: boolean
+            examples:
+              newDish:
+                value:
+                  name: Bún bò đặc biệt
+                  price: 55000
+                  description: Phần tiêu chuẩn
+                  isAvailable: true
+                  isHidden: false
+                  imageId: 00000000-0000-4000-8000-000000000009
+  /shops/me/dishes/{dishId}:
+    patch:
+      operationId: editDish
+      tags:
+        - Cửa hàng
+      summary: Sửa tên, mô tả, ảnh, giá, trạng thái bán hoặc ẩn món
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dish'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  maxLength: 500
+                price:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
+                imageId:
+                  type: string
+                  format: uuid
+                isAvailable:
+                  type: boolean
+                isHidden:
                   type: boolean
             examples:
               soldOut:
                 value:
                   isAvailable: false
+              hide:
+                value:
+                  isHidden: true
+              publish:
+                value:
+                  isHidden: false
+              edit:
+                value:
+                  price: 57000
+                  imageId: 00000000-0000-4000-8000-000000000009
+                  name: Bún bò đặc biệt
       parameters:
         - in: path
           name: dishId
@@ -451,6 +557,8 @@ paths:
           schema:
             type: string
             format: uuid
+      description: Chỉ thay trường đã gửi. Món ẩn không hiện cho sinh viên; món hết vẫn hiện nhưng không chọn được.
+        Cả hai đều không thể đặt. Không sửa giá hoặc tên đã lưu trong đơn cũ.
   /shops/me:
     get:
       operationId: shopProfile
@@ -474,15 +582,62 @@ paths:
                   completedToday:
                     type: integer
                     minimum: 0
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
       description: Đếm theo ngày tại Asia/Ho_Chi_Minh. Mỗi đơn chỉ tính một lần.
+    patch:
+      operationId: editShop
+      tags:
+        - Cửa hàng
+      summary: Sửa thông tin hoặc tạm ngưng nhận đơn
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+              examples:
+                paused:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000001
+                    name: Bún bò O Xuân
+                    address: Khu B
+                    isOpen: false
+                    deliveryFee: 5000
+                    imageUrl: https://example.org/shop.webp
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+      description: Tạm đóng chỉ chặn đơn mới. Đơn đã nhận vẫn được xử lý. Tên quán trên biên lai cũ không đổi.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                address:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                isOpen:
+                  type: boolean
+            examples:
+              pause:
+                value:
+                  isOpen: false
   /shops/me/delivery-fee:
     get:
       operationId: readFee
@@ -496,15 +651,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Fee'
-        '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-    put:
+    patch:
       operationId: configureFee
       tags:
         - Cửa hàng
@@ -526,32 +677,40 @@ paths:
                     deliveryFeeEnabled: false
                     deliveryFee: 5000
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
-      description: Gửi cả mức phí và công tắc. Khi tắt, gửi lại mức đã lưu để lần sau bật lại. Đơn đã tạo giữ nguyên
-        mức phí tại lúc đặt.
+      description: Quán mới mặc định tắt thu phí, lưu sẵn 5.000đ. Chỉ cập nhật trường gửi lên. Tắt vẫn giữ mức đã
+        lưu, bật lại dùng mức đó. Mọi điểm nhận cùng phí. Phía sinh viên thấy phí thực thu, bằng 0 khi tắt. Không
+        đổi phí đơn đã tạo.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Fee'
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                deliveryFeeEnabled:
+                  type: boolean
+                deliveryFee:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
             examples:
-              'on':
-                value:
-                  deliveryFeeEnabled: true
-                  deliveryFee: 5000
-              'off':
+              disable:
                 value:
                   deliveryFeeEnabled: false
-                  deliveryFee: 5000
+              enable:
+                value:
+                  deliveryFeeEnabled: true
+                  deliveryFee: 7000
+              adjust:
+                value:
+                  deliveryFee: 8000
   /orders:
     post:
       operationId: placeOrder
@@ -571,21 +730,22 @@ paths:
                 QR_PENDING:
                   $ref: '#/components/examples/QR_PENDING'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/CheckoutConflict'
       description: 'Dùng tên và điện thoại từ hồ sơ. Từ chối món trùng, sai quán hoặc điểm nhận không hợp lệ. Trong
         một giao dịch: kiểm tra quán và món, tính lại tổng từ DB, lưu giá và phí, điểm nhận, liên hệ và lịch sử. Không
         tin expectedTotal: nếu khác tổng mới, trả 409 TOTAL_CHANGED để người dùng xác nhận lại. Khóa duy nhất theo
         sinh viên. Nếu mất phản hồi, gửi lại nguyên body và khóa: trả 201 cùng đơn, kể cả hai lần gửi đồng thời, không
         trừ tiền hay gửi thông báo lần nữa. Cùng khóa khác nội dung trả 409 KEY_REUSED. Sau khi sửa giỏ hoặc xác nhận
-        giá mới dùng khóa mới.'
+        giá mới dùng khóa mới. Món bị ẩn xử lý như hết hàng. Đơn đã tạo phải được tra theo khóa trước khi kiểm tra
+        lại thực đơn hoặc phí. Sau lỗi TOTAL_CHANGED, gọi lại POST /orders/preview trước khi đặt lại.'
       requestBody:
         required: true
         content:
@@ -636,13 +796,69 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Order'
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
+                    minLength: 1
+              examples:
+                lastPage:
+                  value:
+                    items:
+                      - id: 00000000-0000-4000-8000-000000000005
+                        code: CB8842
+                        restaurantId: 00000000-0000-4000-8000-000000000001
+                        restaurantName: Bún bò O Xuân
+                        shopPhone: '0000000001'
+                        customer:
+                          name: Sinh viên thử
+                          phone: '0000000000'
+                        pickupPoint:
+                          id: 00000000-0000-4000-8000-000000000002
+                          name: Cổng B2 · KTX khu B
+                        items:
+                          - dishId: 00000000-0000-4000-8000-000000000003
+                            quantity: 1
+                            note: Không hành
+                            name: Bún bò đặc biệt
+                            unitPrice: 55000
+                          - dishId: 00000000-0000-4000-8000-000000000004
+                            quantity: 1
+                            name: Bún bò
+                            unitPrice: 49000
+                        subtotal: 104000
+                        deliveryFee: 5000
+                        total: 109000
+                        paymentMethod: COD
+                        paymentStatus: PAID
+                        status: COMPLETED
+                        createdAt: '2026-12-10T04:00:00Z'
+                        history:
+                          - status: PENDING
+                            at: '2026-12-10T04:00:00Z'
+                          - status: PREPARING
+                            at: '2026-12-10T04:01:00Z'
+                          - status: DELIVERING
+                            at: '2026-12-10T04:15:00Z'
+                          - status: ARRIVED
+                            at: '2026-12-10T04:21:00Z'
+                          - status: COMPLETED
+                            at: '2026-12-10T04:22:00Z'
+                        etaAt: '2026-12-10T04:21:00Z'
+                        version: 5
+                        updatedAt: '2026-12-10T04:22:00Z'
+                    nextCursor: null
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -656,6 +872,21 @@ paths:
               - active
               - closed
           description: Đã đóng gồm hoàn tất, bị từ chối hoặc đã hủy. Bỏ qua để xem tất cả.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            minLength: 1
+          description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
+      description: ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
+        không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ lọc phải tải lại từ đầu.'
   /orders/{orderId}:
     get:
       operationId: orderDetail
@@ -677,13 +908,13 @@ paths:
                 COD_REJECTED:
                   $ref: '#/components/examples/COD_REJECTED'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
       parameters:
         - in: path
           name: orderId
@@ -707,15 +938,15 @@ paths:
                 COD_CANCELLED:
                   $ref: '#/components/examples/COD_CANCELLED'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/OrderConflict'
       description: Nếu quán nhận trước thì trả 409 INVALID_TRANSITION cùng trạng thái hiện tại. Tải lại đơn thay vì
         tự đổi trạng thái.
       requestBody:
@@ -755,13 +986,63 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Order'
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
+                    minLength: 1
+              examples:
+                lastPage:
+                  value:
+                    items:
+                      - id: 00000000-0000-4000-8000-000000000006
+                        code: CB8843
+                        restaurantId: 00000000-0000-4000-8000-000000000001
+                        restaurantName: Bún bò O Xuân
+                        shopPhone: '0000000001'
+                        customer:
+                          name: Sinh viên thử
+                          phone: '0000000000'
+                        pickupPoint:
+                          id: 00000000-0000-4000-8000-000000000002
+                          name: Cổng B2 · KTX khu B
+                        items:
+                          - dishId: 00000000-0000-4000-8000-000000000003
+                            quantity: 1
+                            note: Không hành
+                            name: Bún bò đặc biệt
+                            unitPrice: 55000
+                          - dishId: 00000000-0000-4000-8000-000000000004
+                            quantity: 1
+                            name: Bún bò
+                            unitPrice: 49000
+                        subtotal: 104000
+                        deliveryFee: 5000
+                        total: 109000
+                        paymentMethod: QR
+                        paymentStatus: REPORTED
+                        status: PREPARING
+                        createdAt: '2026-12-10T04:00:00Z'
+                        history:
+                          - status: PENDING
+                            at: '2026-12-10T04:00:00Z'
+                          - status: PREPARING
+                            at: '2026-12-10T04:01:00Z'
+                        etaAt: '2026-12-10T04:21:00Z'
+                        version: 3
+                        updatedAt: '2026-12-10T04:04:00Z'
+                    nextCursor: null
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -779,6 +1060,21 @@ paths:
               - COMPLETED
               - REJECTED
               - CANCELLED
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            minLength: 1
+          description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
+      description: ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
+        không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ lọc phải tải lại từ đầu.'
   /shops/me/orders/{orderId}:
     get:
       operationId: shopOrder
@@ -793,13 +1089,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Order'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
       parameters:
         - in: path
           name: orderId
@@ -839,18 +1135,19 @@ paths:
                 COD_REJECTED:
                   $ref: '#/components/examples/COD_REJECTED'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/MissingEta'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/OrderConflict'
       description: Chỉ chủ quán của đơn được xử lý. Khi nhận bắt buộc ETA 15, 20 hoặc 30 phút; tính etaAt một lần
         từ giờ nhận. Khi từ chối bắt buộc lý do. Ghi trạng thái kèm lịch sử nguyên tử; chỉ một thao tác nhận/hủy đồng
-        thời thành công. Hoàn tất COD xác nhận đã thu tiền. Không hoàn tất QR chưa đối soát.
+        thời thành công. Hoàn tất COD xác nhận đã thu tiền. Không hoàn tất QR chưa đối soát. Với COD, bàn giao và
+        thu tiền trong cùng bước hoàn tất.
       requestBody:
         required: true
         content:
@@ -904,15 +1201,15 @@ paths:
                     qrPayload: CAMPUSBITE-TEST:CB8843
                     testOnly: true
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/PaymentConflict'
       description: Chỉ chủ đơn QR đang chuẩn bị, đang giao hoặc đã tới, chưa thanh toán. Các trường hợp khác trả 409.
         Mã thử không chứa dữ liệu chuyển khoản, luôn báo không chuyển tiền thật.
       parameters:
@@ -938,18 +1235,60 @@ paths:
               examples:
                 QR_REPORTED:
                   $ref: '#/components/examples/QR_REPORTED'
+                reportAgain:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000006
+                    code: CB8843
+                    restaurantId: 00000000-0000-4000-8000-000000000001
+                    restaurantName: Bún bò O Xuân
+                    shopPhone: '0000000001'
+                    customer:
+                      name: Sinh viên thử
+                      phone: '0000000000'
+                    pickupPoint:
+                      id: 00000000-0000-4000-8000-000000000002
+                      name: Cổng B2 · KTX khu B
+                    items:
+                      - dishId: 00000000-0000-4000-8000-000000000003
+                        quantity: 1
+                        note: Không hành
+                        name: Bún bò đặc biệt
+                        unitPrice: 55000
+                      - dishId: 00000000-0000-4000-8000-000000000004
+                        quantity: 1
+                        name: Bún bò
+                        unitPrice: 49000
+                    subtotal: 104000
+                    deliveryFee: 5000
+                    total: 109000
+                    paymentMethod: QR
+                    paymentStatus: REPORTED
+                    status: PREPARING
+                    createdAt: '2026-12-10T04:00:00Z'
+                    history:
+                      - status: PENDING
+                        at: '2026-12-10T04:00:00Z'
+                      - status: PREPARING
+                        at: '2026-12-10T04:01:00Z'
+                    etaAt: '2026-12-10T04:21:00Z'
+                    version: 5
+                    updatedAt: '2026-12-10T04:07:00Z'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
-      description: Chỉ chủ đơn QR đã được nhận. Chuyển UNPAID sang REPORTED, không tự xác nhận. Gọi lặp trả đơn hiện
-        tại, không ghi thêm.
+          $ref: '#/components/responses/PaymentConflict'
+        '412':
+          $ref: '#/components/responses/Stale'
+      description: Chỉ chủ đơn QR đã được nhận. Chuyển UNPAID sang REPORTED, không tự xác nhận. Gọi lặp với phiên
+        bản hiện tại khi đang REPORTED trả đơn hiện tại. So phiên bản trong cùng giao dịch trước khi ghi. Yêu cầu
+        mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu đã đạt trạng thái yêu cầu, dùng dữ liệu mới
+        nhất, không gửi lại tự động.
       parameters:
         - in: path
           name: orderId
@@ -957,6 +1296,15 @@ paths:
           schema:
             type: string
             format: uuid
+        - in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+          example: '"2"'
+          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+            trước khi thao tác.
   /shops/me/orders/{orderId}/payment/confirm:
     post:
       operationId: confirmTransfer
@@ -973,18 +1321,60 @@ paths:
               examples:
                 QR_PAID:
                   $ref: '#/components/examples/QR_PAID'
+                confirmedAfterRetry:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000006
+                    code: CB8843
+                    restaurantId: 00000000-0000-4000-8000-000000000001
+                    restaurantName: Bún bò O Xuân
+                    shopPhone: '0000000001'
+                    customer:
+                      name: Sinh viên thử
+                      phone: '0000000000'
+                    pickupPoint:
+                      id: 00000000-0000-4000-8000-000000000002
+                      name: Cổng B2 · KTX khu B
+                    items:
+                      - dishId: 00000000-0000-4000-8000-000000000003
+                        quantity: 1
+                        note: Không hành
+                        name: Bún bò đặc biệt
+                        unitPrice: 55000
+                      - dishId: 00000000-0000-4000-8000-000000000004
+                        quantity: 1
+                        name: Bún bò
+                        unitPrice: 49000
+                    subtotal: 104000
+                    deliveryFee: 5000
+                    total: 109000
+                    paymentMethod: QR
+                    paymentStatus: PAID
+                    status: PREPARING
+                    createdAt: '2026-12-10T04:00:00Z'
+                    history:
+                      - status: PENDING
+                        at: '2026-12-10T04:00:00Z'
+                      - status: PREPARING
+                        at: '2026-12-10T04:01:00Z'
+                    etaAt: '2026-12-10T04:21:00Z'
+                    version: 6
+                    updatedAt: '2026-12-10T04:08:00Z'
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '409':
-          $ref: '#/components/responses/E409'
+          $ref: '#/components/responses/PaymentConflict'
+        '412':
+          $ref: '#/components/responses/Stale'
       description: Chỉ đơn QR của quán ở REPORTED. Chuyển sang PAID đúng một lần, lưu người và thời điểm, không đổi
-        mốc giao hàng. Gọi lại sau thành công trả đơn hiện tại.
+        mốc giao hàng. Gọi lại với phiên bản hiện tại sau thành công trả đơn hiện tại. So phiên bản trong cùng giao
+        dịch trước khi ghi. Yêu cầu mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu đã đạt trạng thái
+        yêu cầu, dùng dữ liệu mới nhất, không gửi lại tự động.
       parameters:
         - in: path
           name: orderId
@@ -992,6 +1382,15 @@ paths:
           schema:
             type: string
             format: uuid
+        - in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+          example: '"3"'
+          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+            trước khi thao tác.
   /devices/{deviceId}:
     put:
       operationId: registerDevice
@@ -1002,18 +1401,13 @@ paths:
         '204':
           description: Thành công
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
-        '409':
-          $ref: '#/components/responses/E409'
       description: ID cài đặt do app tạo. Thay token khi đổi và gỡ liên kết cũ khi đổi tài khoản. Sau khi lưu đơn,
         báo quán khi có đơn mới; báo sinh viên khi nhận kèm ETA, từ chối, đang giao hoặc đã tới. Payload chỉ gồm eventId,
-        orderId và loại sự kiện; tải chi tiết qua API có xác thực.
+        orderId và loại sự kiện; tải chi tiết qua API có xác thực. Báo cả khi quán xác nhận hoặc từ chối đối soát.
+        Loại sự kiện theo Notification.type.
       requestBody:
         required: true
         content:
@@ -1027,6 +1421,10 @@ paths:
                 expoPushToken:
                   type: string
                   minLength: 1
+            examples:
+              device:
+                value:
+                  expoPushToken: ExponentPushToken[example-only]
       parameters:
         - in: path
           name: deviceId
@@ -1043,13 +1441,9 @@ paths:
         '204':
           description: Thành công
         '400':
-          $ref: '#/components/responses/E400'
-        '404':
-          $ref: '#/components/responses/E404'
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-        '403':
-          $ref: '#/components/responses/E403'
       parameters:
         - in: path
           name: deviceId
@@ -1057,6 +1451,518 @@ paths:
           schema:
             type: string
             format: uuid
+  /shops/me/dish-images:
+    post:
+      operationId: uploadDishImage
+      tags:
+        - Cửa hàng
+      summary: Tải ảnh món lên trước khi thêm hoặc sửa món
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - imageId
+                  - imageUrl
+                properties:
+                  imageId:
+                    type: string
+                    format: uuid
+                  imageUrl:
+                    type: string
+                    format: uri
+              examples:
+                uploaded:
+                  value:
+                    imageId: 00000000-0000-4000-8000-000000000009
+                    imageUrl: https://example.org/dish.webp
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '413':
+          $ref: '#/components/responses/Large'
+        '415':
+          $ref: '#/components/responses/Unsupported'
+      description: Một ảnh JPEG, PNG hoặc WebP tối đa 5 MiB. Kiểm tra định dạng thực, bỏ metadata. Chỉ quán tải lên
+        được phép gắn imageId vào món. Không nhận URL tùy ý.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+  /orders/preview:
+    post:
+      operationId: previewOrder
+      tags:
+        - Sinh viên
+      summary: Kiểm tra giỏ và tính tổng trước khi đặt
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+              examples:
+                withFee:
+                  value:
+                    restaurantId: 00000000-0000-4000-8000-000000000001
+                    pickupPoint:
+                      id: 00000000-0000-4000-8000-000000000002
+                      name: Cổng B2 · KTX khu B
+                    items:
+                      - dishId: 00000000-0000-4000-8000-000000000003
+                        quantity: 1
+                        note: Không hành
+                        name: Bún bò đặc biệt
+                        unitPrice: 55000
+                      - dishId: 00000000-0000-4000-8000-000000000004
+                        quantity: 1
+                        name: Bún bò
+                        unitPrice: 49000
+                    subtotal: 104000
+                    deliveryFee: 5000
+                    total: 109000
+                free:
+                  value:
+                    restaurantId: 00000000-0000-4000-8000-000000000001
+                    pickupPoint:
+                      id: 00000000-0000-4000-8000-000000000002
+                      name: Cổng B2 · KTX khu B
+                    items:
+                      - dishId: 00000000-0000-4000-8000-000000000003
+                        quantity: 1
+                        note: Không hành
+                        name: Bún bò đặc biệt
+                        unitPrice: 55000
+                      - dishId: 00000000-0000-4000-8000-000000000004
+                        quantity: 1
+                        name: Bún bò
+                        unitPrice: 49000
+                    subtotal: 104000
+                    deliveryFee: 0
+                    total: 104000
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/CartConflict'
+      description: 'Không tạo đơn hay giữ hàng. Kiểm tra như lúc đặt: một quán đang mở, điểm nhận hợp lệ, món không
+        trùng và còn bán. Nếu hợp lệ trả giá từng dòng, phí thực thu và tổng. Món hết hoặc ẩn trả 409 kèm dishIds.
+        Gửi total làm expectedTotal khi tạo đơn; nếu giá thay đổi thì xem trước lại và xác nhận tổng mới. Món vừa
+        ẩn trả cùng lỗi như hết hàng để không tiết lộ dữ liệu nội bộ.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewInput'
+            examples:
+              cart:
+                value:
+                  restaurantId: 00000000-0000-4000-8000-000000000001
+                  pickupPointId: 00000000-0000-4000-8000-000000000002
+                  items:
+                    - dishId: 00000000-0000-4000-8000-000000000003
+                      quantity: 1
+                      note: Không hành
+                    - dishId: 00000000-0000-4000-8000-000000000004
+                      quantity: 1
+                  paymentMethod: COD
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags:
+        - Cả hai vai trò
+      summary: Đổi mật khẩu của tài khoản đang đăng nhập
+      responses:
+        '204':
+          description: Thành công
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/Password'
+        '429':
+          $ref: '#/components/responses/SlowDown'
+      description: Kiểm tra mật khẩu hiện tại. Thu hồi tất cả phiên và yêu cầu đăng nhập lại khi thành công.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - currentPassword
+                - newPassword
+              properties:
+                currentPassword:
+                  type: string
+                  minLength: 1
+                  writeOnly: true
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  writeOnly: true
+            examples:
+              change:
+                value:
+                  currentPassword: old-example
+                  newPassword: new-example
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags:
+        - Không cần đăng nhập
+      summary: Yêu cầu gửi hướng dẫn đặt lại mật khẩu qua email
+      responses:
+        '202':
+          description: Đã nhận yêu cầu. Kiểm tra email nếu đã đăng ký.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/SlowDown'
+      description: Luôn trả 202 cho email hợp lệ về cú pháp, kể cả khi không có tài khoản. Gửi mã một lần qua email
+        nếu có tài khoản. Giới hạn tần suất theo địa chỉ mạng và email. Không trả mã trong phản hồi.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+            examples:
+              email:
+                value:
+                  email: student@example.invalid
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags:
+        - Không cần đăng nhập
+      summary: Đặt mật khẩu mới bằng mã gửi qua email
+      responses:
+        '204':
+          description: Thành công
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/BadToken'
+        '429':
+          $ref: '#/components/responses/SlowDown'
+      description: Mã ngẫu nhiên gắn với tài khoản, hết hạn sau 15 phút, chỉ dùng một lần. Không ghi mã vào log. Đổi
+        thành công thu hồi mọi phiên và mã còn lại, yêu cầu đăng nhập lại.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - token
+                - newPassword
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  writeOnly: true
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  writeOnly: true
+            examples:
+              reset:
+                value:
+                  token: example-reset-token
+                  newPassword: new-example
+  /health:
+    get:
+      operationId: health
+      tags:
+        - Không cần đăng nhập
+      summary: Kiểm tra dịch vụ và kết nối PostgreSQL
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - ok
+              examples:
+                ready:
+                  value:
+                    status: ok
+        '401':
+          $ref: '#/components/responses/E401'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Chỉ trả 200 khi truy vấn kiểm tra DB thành công. Không trả cấu hình, đường dẫn hoặc chi tiết lỗi
+        nội bộ.
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags:
+        - Cả hai vai trò
+      summary: Xem thông báo của tài khoản hiện tại
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  nextCursor:
+                    type: string
+                    nullable: true
+                    minLength: 1
+              examples:
+                lastPage:
+                  value:
+                    items:
+                      - id: 00000000-0000-4000-8000-000000000010
+                        orderId: 00000000-0000-4000-8000-000000000006
+                        type: PAYMENT_REJECTED
+                        createdAt: '2026-12-10T04:05:00Z'
+                        isRead: false
+                    nextCursor: null
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+      description: 'Lưu cả khi thiết bị từ chối quyền push. Chỉ mở đơn sau khi kiểm tra quyền. id là eventId trong
+        push; không sao chép thông tin liên hệ vào payload. Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng
+        dần. Cursor gắn với người dùng và bộ lọc, không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ
+        lọc phải tải lại từ đầu.'
+      parameters:
+        - in: query
+          name: unreadOnly
+          schema:
+            type: boolean
+            default: false
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            minLength: 1
+          description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
+  /notifications/{notificationId}:
+    patch:
+      operationId: readNotification
+      tags:
+        - Cả hai vai trò
+      summary: Đánh dấu đã đọc thông báo của mình
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+              examples:
+                read:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000010
+                    orderId: 00000000-0000-4000-8000-000000000006
+                    type: PAYMENT_REJECTED
+                    createdAt: '2026-12-10T04:05:00Z'
+                    isRead: true
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+      description: Gọi lại vẫn trả trạng thái đã đọc. Không được cập nhật thông báo của tài khoản khác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - isRead
+              properties:
+                isRead:
+                  type: boolean
+                  enum:
+                    - true
+            examples:
+              read:
+                value:
+                  isRead: true
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /shops/me/orders/{orderId}/payment/reject:
+    post:
+      operationId: rejectTransfer
+      tags:
+        - Cửa hàng
+      summary: Báo chưa nhận được giao dịch thử
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                retry:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000006
+                    code: CB8843
+                    restaurantId: 00000000-0000-4000-8000-000000000001
+                    restaurantName: Bún bò O Xuân
+                    shopPhone: '0000000001'
+                    customer:
+                      name: Sinh viên thử
+                      phone: '0000000000'
+                    pickupPoint:
+                      id: 00000000-0000-4000-8000-000000000002
+                      name: Cổng B2 · KTX khu B
+                    items:
+                      - dishId: 00000000-0000-4000-8000-000000000003
+                        quantity: 1
+                        note: Không hành
+                        name: Bún bò đặc biệt
+                        unitPrice: 55000
+                      - dishId: 00000000-0000-4000-8000-000000000004
+                        quantity: 1
+                        name: Bún bò
+                        unitPrice: 49000
+                    subtotal: 104000
+                    deliveryFee: 5000
+                    total: 109000
+                    paymentMethod: QR
+                    paymentStatus: UNPAID
+                    status: PREPARING
+                    createdAt: '2026-12-10T04:00:00Z'
+                    history:
+                      - status: PENDING
+                        at: '2026-12-10T04:00:00Z'
+                      - status: PREPARING
+                        at: '2026-12-10T04:01:00Z'
+                    etaAt: '2026-12-10T04:21:00Z'
+                    version: 4
+                    updatedAt: '2026-12-10T04:05:00Z'
+                    paymentRejectionReason: Quán chưa thấy giao dịch có mã này.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+        '412':
+          $ref: '#/components/responses/Stale'
+      description: 'Chỉ quán của đơn QR đang chờ đối soát. Chuyển REPORTED về UNPAID, lưu lý do và báo sinh viên.
+        Không đổi mốc giao. Sinh viên có thể báo lại trên cùng đơn. Không đảo giao dịch đã xác nhận. So phiên bản
+        trong cùng giao dịch trước khi ghi. Yêu cầu mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu
+        đã đạt trạng thái yêu cầu, dùng dữ liệu mới nhất, không gửi lại tự động. Nếu báo lại, lấy phiên bản mới nhất
+        từ chi tiết đơn. Xác nhận và từ chối đồng thời: chỉ một thao tác thành công.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+            examples:
+              notFound:
+                value:
+                  reason: Quán chưa thấy giao dịch có mã này.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+          example: '"3"'
+          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+            trước khi thao tác.
 components:
   securitySchemes:
     bearerAuth:
@@ -1233,6 +2139,7 @@ components:
         - isAvailable
         - imageUrl
         - description
+        - isHidden
       properties:
         id:
           type: string
@@ -1243,8 +2150,8 @@ components:
           maxLength: 200
         price:
           type: integer
-          minimum: 0
-          maximum: 2147483647
+          minimum: 1
+          maximum: 10000000
         isAvailable:
           type: boolean
         imageUrl:
@@ -1252,6 +2159,8 @@ components:
           format: uri
         description:
           type: string
+        isHidden:
+          type: boolean
     Line:
       type: object
       additionalProperties: false
@@ -1377,6 +2286,8 @@ components:
         - status
         - createdAt
         - history
+        - version
+        - updatedAt
       properties:
         id:
           type: string
@@ -1452,8 +2363,21 @@ components:
           items:
             $ref: '#/components/schemas/Event'
           minItems: 1
+        version:
+          type: integer
+          minimum: 1
+        updatedAt:
+          type: string
+          format: date-time
+        paymentRejectionReason:
+          type: string
+          minLength: 1
+          maxLength: 200
       description: Mã code để hiển thị, id để truy vấn. history tăng theo thời gian, kết thúc ở status. etaAt chỉ
-        có sau khi quán nhận. Giá, điểm giao và thông tin liên hệ là bản chụp lúc đặt.
+        có sau khi quán nhận. Giá, điểm giao và thông tin liên hệ là bản chụp lúc đặt. version bắt đầu từ 1, tăng
+        một lần cho mỗi thay đổi đã lưu, kể cả đối soát. updatedAt là thời điểm thay đổi gần nhất. Yêu cầu lặp không
+        làm tăng phiên bản. Mobile bỏ phản hồi cũ hơn theo từng id. paymentRejectionReason chỉ có khi quán vừa từ
+        chối đối soát, xóa khi báo lại.
     Contact:
       type: object
       additionalProperties: false
@@ -1574,18 +2498,124 @@ components:
             - COMPLETED
             - REJECTED
             - CANCELLED
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+                minLength: 1
+                maxLength: 200
+              message:
+                type: string
+                minLength: 1
+                maxLength: 200
+          minItems: 1
+        currentVersion:
+          type: integer
+          minimum: 1
+      description: Chọn hành động theo code, không so sánh message. Lỗi nhập liệu trả errors với field dạng đường
+        dẫn, ví dụ items.0.quantity. Với lỗi cấp biểu mẫu dùng field là root.
+    PreviewInput:
+      type: object
+      additionalProperties: false
+      required:
+        - restaurantId
+        - pickupPointId
+        - paymentMethod
+        - items
+      properties:
+        restaurantId:
+          type: string
+          format: uuid
+        pickupPointId:
+          type: string
+          format: uuid
+        paymentMethod:
+          type: string
+          enum:
+            - COD
+            - QR
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+          minItems: 1
+          maxItems: 10
+        note:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Quote:
+      type: object
+      additionalProperties: false
+      required:
+        - restaurantId
+        - pickupPoint
+        - items
+        - subtotal
+        - deliveryFee
+        - total
+      properties:
+        restaurantId:
+          type: string
+          format: uuid
+        pickupPoint:
+          $ref: '#/components/schemas/Pickup'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasedLine'
+          minItems: 1
+        subtotal:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        deliveryFee:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - orderId
+        - type
+        - createdAt
+        - isRead
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - NEW_ORDER
+            - PREPARING
+            - REJECTED
+            - DELIVERING
+            - ARRIVED
+            - PAYMENT_REJECTED
+            - PAYMENT_CONFIRMED
+        createdAt:
+          type: string
+          format: date-time
+        isRead:
+          type: boolean
   responses:
-    E400:
-      description: Dữ liệu không hợp lệ
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          examples:
-            INVALID_INPUT:
-              value:
-                code: INVALID_INPUT
-                message: Thiếu ETA khi nhận đơn hoặc sai dữ liệu.
     E401:
       description: Phiên không hợp lệ.
       content:
@@ -1619,8 +2649,136 @@ components:
               value:
                 code: NOT_FOUND
                 message: Không tìm thấy dữ liệu.
-    E409:
-      description: Xung đột nghiệp vụ
+    Invalid:
+      description: Dữ liệu không hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            VALIDATION_ERROR:
+              value:
+                code: VALIDATION_ERROR
+                message: Dữ liệu không hợp lệ.
+                errors:
+                  - field: root
+                    message: Kiểm tra các trường đã nhập.
+    MissingEta:
+      description: Kiểm tra trạng thái, lý do hoặc thời gian hẹn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            VALIDATION_ERROR:
+              value:
+                code: VALIDATION_ERROR
+                message: Kiểm tra trạng thái, lý do hoặc thời gian hẹn.
+                errors:
+                  - field: etaMinutes
+                    message: Chọn 15, 20 hoặc 30 phút khi nhận đơn.
+    EmailTaken:
+      description: Email đã được sử dụng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            EMAIL_IN_USE:
+              value:
+                code: EMAIL_IN_USE
+                message: Email đã được sử dụng.
+    PaymentConflict:
+      description: Phương thức hoặc trạng thái không cho phép thao tác này.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            PAYMENT_CONFLICT:
+              value:
+                code: PAYMENT_CONFLICT
+                message: Phương thức hoặc trạng thái không cho phép thao tác này.
+    Stale:
+      description: Đơn đã thay đổi. Tải lại trước khi tiếp tục.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            STALE_ORDER:
+              value:
+                code: STALE_ORDER
+                message: Đơn đã thay đổi. Tải lại trước khi tiếp tục.
+                currentVersion: 4
+    LoginFailed:
+      description: Email hoặc mật khẩu không đúng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_CREDENTIALS:
+              value:
+                code: INVALID_CREDENTIALS
+                message: Email hoặc mật khẩu không đúng.
+    SlowDown:
+      description: Vui lòng thử lại sau.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            RATE_LIMITED:
+              value:
+                code: RATE_LIMITED
+                message: Vui lòng thử lại sau.
+    BadToken:
+      description: Mã không hợp lệ, đã dùng hoặc hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            RESET_TOKEN_INVALID:
+              value:
+                code: RESET_TOKEN_INVALID
+                message: Mã không hợp lệ, đã dùng hoặc hết hạn.
+    Large:
+      description: Dung lượng ảnh vượt quá 5 MiB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            IMAGE_TOO_LARGE:
+              value:
+                code: IMAGE_TOO_LARGE
+                message: Dung lượng ảnh vượt quá 5 MiB.
+    Unsupported:
+      description: Chỉ nhận ảnh JPEG, PNG hoặc WebP.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            IMAGE_FORMAT_INVALID:
+              value:
+                code: IMAGE_FORMAT_INVALID
+                message: Chỉ nhận ảnh JPEG, PNG hoặc WebP.
+    Unavailable:
+      description: Dịch vụ tạm thời chưa sẵn sàng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            NOT_READY:
+              value:
+                code: NOT_READY
+                message: Dịch vụ tạm thời chưa sẵn sàng.
+    OrderConflict:
+      description: Không thể chuyển trạng thái. Tải lại đơn.
       content:
         application/json:
           schema:
@@ -1629,14 +2787,53 @@ components:
             INVALID_TRANSITION:
               value:
                 code: INVALID_TRANSITION
-                message: Đơn đã được nhận, không thể hủy.
+                message: Không thể chuyển trạng thái. Tải lại đơn.
                 currentStatus: PREPARING
+    Password:
+      description: Mật khẩu hiện tại không đúng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            WRONG_PASSWORD:
+              value:
+                code: WRONG_PASSWORD
+                message: Mật khẩu hiện tại không đúng.
+    CartConflict:
+      description: Không thể đặt đơn. Kiểm tra giỏ và giá hiện tại.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
             DISH_UNAVAILABLE:
               value:
                 code: DISH_UNAVAILABLE
                 message: Món vừa hết
                 dishIds:
                   - 00000000-0000-4000-8000-000000000003
+            SHOP_CLOSED:
+              value:
+                code: SHOP_CLOSED
+                message: Quán đóng cửa
+    CheckoutConflict:
+      description: Không thể đặt đơn. Kiểm tra giỏ và giá hiện tại.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            DISH_UNAVAILABLE:
+              value:
+                code: DISH_UNAVAILABLE
+                message: Món vừa hết
+                dishIds:
+                  - 00000000-0000-4000-8000-000000000003
+            SHOP_CLOSED:
+              value:
+                code: SHOP_CLOSED
+                message: Quán đóng cửa
             TOTAL_CHANGED:
               value:
                 code: TOTAL_CHANGED
@@ -1646,14 +2843,6 @@ components:
               value:
                 code: KEY_REUSED
                 message: Khóa đã dùng cho nội dung khác
-            SHOP_CLOSED:
-              value:
-                code: SHOP_CLOSED
-                message: Quán đóng cửa
-            EMAIL_IN_USE:
-              value:
-                code: EMAIL_IN_USE
-                message: Email đã được sử dụng.
   examples:
     COD_PENDING:
       value:
@@ -1688,6 +2877,8 @@ components:
         history:
           - status: PENDING
             at: '2026-12-10T04:00:00Z'
+        version: 1
+        updatedAt: '2026-12-10T04:00:00Z'
     QR_PENDING:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -1721,6 +2912,8 @@ components:
         history:
           - status: PENDING
             at: '2026-12-10T04:00:00Z'
+        version: 1
+        updatedAt: '2026-12-10T04:00:00Z'
     COD_COMPLETED:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1763,6 +2956,8 @@ components:
           - status: COMPLETED
             at: '2026-12-10T04:22:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 5
+        updatedAt: '2026-12-10T04:22:00Z'
     QR_COMPLETED:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -1805,6 +3000,8 @@ components:
           - status: COMPLETED
             at: '2026-12-10T04:22:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 7
+        updatedAt: '2026-12-10T04:22:00Z'
     COD_REJECTED:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1841,6 +3038,8 @@ components:
           - status: REJECTED
             at: '2026-12-10T04:01:00Z'
             reason: Hết món
+        version: 2
+        updatedAt: '2026-12-10T04:01:00Z'
     COD_CANCELLED:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1876,6 +3075,8 @@ components:
             at: '2026-12-10T04:00:00Z'
           - status: CANCELLED
             at: '2026-12-10T04:01:00Z'
+        version: 2
+        updatedAt: '2026-12-10T04:01:00Z'
     COD_PREPARING:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1912,6 +3113,8 @@ components:
           - status: PREPARING
             at: '2026-12-10T04:01:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 2
+        updatedAt: '2026-12-10T04:01:00Z'
     COD_DELIVERING:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1950,6 +3153,8 @@ components:
           - status: DELIVERING
             at: '2026-12-10T04:15:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 3
+        updatedAt: '2026-12-10T04:15:00Z'
     COD_ARRIVED:
       value:
         id: 00000000-0000-4000-8000-000000000005
@@ -1990,6 +3195,8 @@ components:
           - status: ARRIVED
             at: '2026-12-10T04:21:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 4
+        updatedAt: '2026-12-10T04:21:00Z'
     QR_PREPARING:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -2026,6 +3233,8 @@ components:
           - status: PREPARING
             at: '2026-12-10T04:01:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 2
+        updatedAt: '2026-12-10T04:01:00Z'
     QR_DELIVERING:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -2064,6 +3273,8 @@ components:
           - status: DELIVERING
             at: '2026-12-10T04:15:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 5
+        updatedAt: '2026-12-10T04:15:00Z'
     QR_ARRIVED:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -2104,6 +3315,8 @@ components:
           - status: ARRIVED
             at: '2026-12-10T04:21:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 6
+        updatedAt: '2026-12-10T04:21:00Z'
     QR_REPORTED:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -2140,6 +3353,8 @@ components:
           - status: PREPARING
             at: '2026-12-10T04:01:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 3
+        updatedAt: '2026-12-10T04:04:00Z'
     QR_PAID:
       value:
         id: 00000000-0000-4000-8000-000000000006
@@ -2176,3 +3391,5 @@ components:
           - status: PREPARING
             at: '2026-12-10T04:01:00Z'
         etaAt: '2026-12-10T04:21:00Z'
+        version: 4
+        updatedAt: '2026-12-10T04:05:00Z'

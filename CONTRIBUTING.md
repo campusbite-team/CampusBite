@@ -72,6 +72,16 @@ Quán bấm nhận → `useAcceptOrder` gửi `PATCH /shops/me/orders/{orderId}`
 - Xử lý theo `code`, không so chuỗi `message`. Ví dụ 409 `INVALID_TRANSITION`: tải lại đơn, không hiện thành công. 409 `TOTAL_CHANGED`: hiển thị tổng mới và yêu cầu xác nhận trước khi tạo yêu cầu mới.
 - Dùng `.env.example` chỉ chứa tên biến và giá trị giả. `EXPO_PUBLIC_API_URL` là công khai; `DATABASE_URL`, khóa JWT, khóa ký và tài khoản dịch vụ chỉ ở môi trường phù hợp, không vào Git hay log.
 
+### Tích hợp thực đơn, giỏ hàng và thanh toán
+
+Các quy tắc sau áp dụng cho [API mới](docs/api/openapi.yaml), không phải server demo:
+
+- Quán tải ảnh lên `POST /shops/me/dish-images` bằng `multipart/form-data` với trường `file`. Dùng `imageId` trong yêu cầu tạo hoặc sửa món. Món ẩn chỉ quán thấy; món hết vẫn hiện nhưng không chọn được. Khi tạm đóng quán, vẫn xử lý các đơn đã nhận.
+- Trước khi đặt, gửi giỏ tới `POST /orders/preview`. Hiện giá từng dòng, phí và tổng do server trả về. Nếu quán đổi giá, lấy báo giá mới rồi yêu cầu người dùng xác nhận lại. Khi tắt phí chỉ gửi `{"deliveryFeeEnabled":false}` bằng `PATCH /shops/me/delivery-fee`, không gửi lại số tiền cũ.
+- Danh sách quán, đơn và thông báo trả `{ items, nextCursor }`. Dùng `useInfiniteQuery` với `getNextPageParam: page => page.nextCursor ?? undefined`. Đưa tài khoản và bộ lọc vào query key; không nối trang của hai bộ lọc khác nhau.
+- Nếu đơn có `version: 3`, gửi `If-Match: "3"` khi báo chuyển, xác nhận hoặc từ chối đối soát. Nếu nhận HTTP 412, tải lại đơn; không gửi lại thao tác cũ. Từ chối đưa thanh toán về chưa trả kèm lý do. Sinh viên có thể báo lại trên chính đơn đó. Không đổi mốc giao hàng.
+- Khi nhận lỗi nhập liệu, dùng `errors[].field` để gắn lỗi vào React Hook Form. Không hiển thị token hoặc nội dung nhạy cảm khi khôi phục mật khẩu.
+
 ## 4. Kiểm tra trước PR
 
 Từ root, chạy `pnpm install --frozen-lockfile` để cài dependency, sinh Prisma Client và kích hoạt hook Git. `pnpm check` kiểm tra format, lint, kiểu dữ liệu, OpenAPI và unit test. `pnpm contract` kiểm tra riêng đặc tả và ví dụ. Để xem tài liệu tương tác, chạy `pnpm exec redocly build-docs docs/api/openapi.yaml -o /tmp/campusbite-api.html` và mở file HTML.

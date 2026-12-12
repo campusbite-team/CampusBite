@@ -66,7 +66,7 @@ Các chức năng cụ thể sẽ được xác định và điều chỉnh dự
 
 **Sinh viên** đăng ký tài khoản, xem thực đơn, chọn món và điểm nhận. Trước khi đặt, sinh viên thấy tiền món, phí giao và tổng tiền. Sau khi đặt, sinh viên có thể hủy khi quán chưa nhận, theo dõi giờ giao dự kiến, nhận thông báo và xem lại đơn cũ.
 
-**Cửa hàng** đánh dấu món còn hoặc hết, bật hoặc tắt phí giao và đặt một mức phí chung cho mọi điểm nhận. Quán có thể từ chối kèm lý do hoặc nhận đơn, hẹn giờ giao và báo cho sinh viên khi đã tới điểm nhận.
+**Cửa hàng** thêm món, sửa giá và ảnh, ẩn món khỏi thực đơn hoặc đánh dấu tạm hết. Quán có thể ngừng nhận đơn mới, bật hoặc tắt phí giao và đặt một mức phí chung cho mọi điểm nhận. Quán có thể từ chối đơn kèm lý do hoặc nhận đơn, hẹn giờ giao và báo cho sinh viên khi đã tới điểm nhận.
 
 Bản thử nghiệm cho phép chọn trả khi nhận món hoặc thử quy trình chuyển khoản bằng mã QR. **Không chuyển tiền thật.**
 
