@@ -18,7 +18,7 @@
     "format": "pnpm -r run format",
     "format:check": "pnpm -r run format:check",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test && node --test scripts/contract.test.mjs",
+    "test": "pnpm -r run test",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm contract && pnpm test"
   },
   "devDependencies": {
