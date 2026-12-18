@@ -7,12 +7,16 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform, StatusBar, View } from 'react-native';
 import { queryClient } from '../src/shared/api/client';
+import { useOrderSession } from '../src/features/orders/session';
+import { useRole } from '../src/stores/role';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
 
 startNetworkSync();
 
 export default function Layout() {
+  const student = useRole((state) => state.role === 'student');
+  const signedIn = useOrderSession((state) => !!state.session);
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
@@ -34,7 +38,11 @@ export default function Layout() {
       <StatusBar barStyle="dark-content" />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
-      />
+      >
+        <Stack.Protected guard={student && signedIn}>
+          <Stack.Screen name="orders/[id]" />
+        </Stack.Protected>
+      </Stack>
     </QueryClientProvider>
   );
 }

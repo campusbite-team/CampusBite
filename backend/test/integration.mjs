@@ -6,6 +6,8 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
+import { checkOrders } from './orders.integration.mjs';
+import { seededId, session } from './order-fixtures.mjs';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
 const url = new URL(process.env.DATABASE_URL);
@@ -21,6 +23,7 @@ const schema = 'run_' + crypto.randomUUID().replaceAll('-', '');
 url.searchParams.set('schema', schema);
 process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
+const token = session(seededId(20)).accessToken;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
     env: { ...process.env, PORT: '0', API_HOST: '127.0.0.1' },
@@ -60,7 +63,9 @@ async function api(fn) {
     }
     const example = contract.components.examples.QR_PREPARING.value;
     if (fn === suite.smoke) {
-      const response = await fetch(url + '/api/v1/orders/' + example.id);
+      const response = await fetch(url + '/api/v1/orders/' + example.id, {
+        headers: { Authorization: 'Bearer ' + token },
+      });
       const normalize = (o) =>
         JSON.parse(
           JSON.stringify(o, (key, value) =>
@@ -74,7 +79,7 @@ async function api(fn) {
         'PASS Swagger required fields and properties for 9 schemas, QR_PREPARING example',
       );
     }
-    return await fn(url + '/api/v1');
+    return await fn(url + '/api/v1', token);
   } finally {
     child.kill();
     await exit;
@@ -103,7 +108,8 @@ try {
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
   const state = await api(suite.smoke);
-  await api((base) => suite.verifyRestart(base, state));
+  await api((base) => suite.verifyRestart(base, state, token));
+  await api((base) => checkOrders(db, base));
 } finally {
   try {
     await db.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');

@@ -22,7 +22,7 @@ pnpm db:seed
 pnpm dev:backend
 ```
 
-Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Bản local dùng một sinh viên mẫu cố định và mã quán trên URL cho tới #18. Chưa có xác thực. Chỉ dùng dữ liệu giả và không công khai API.
+Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Các [API đơn sinh viên](backend/README.md#đơn-hàng-của-sinh-viên) yêu cầu Bearer JWT. Phần quán vẫn dùng mã quán trên URL cho tới #18. Chỉ dùng dữ liệu giả và không công khai API.
 
 - `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
 - Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.

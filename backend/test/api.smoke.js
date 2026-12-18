@@ -3,10 +3,13 @@ const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const restaurantId = id(1);
 const shop = '/shops/' + restaurantId;
 
-async function request(base, path, method = 'GET', body, status = 200) {
+async function request(base, token, path, method = 'GET', body, status = 200) {
   const res = await fetch(base + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(path.startsWith('/orders') ? { Authorization: 'Bearer ' + token } : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10000),
   });
@@ -14,8 +17,8 @@ async function request(base, path, method = 'GET', body, status = 200) {
   assert.equal(res.status, status, method + ' ' + path + ' returned ' + res.status);
   return data;
 }
-async function smoke(base) {
-  const call = (...args) => request(base, ...args);
+async function smoke(base, token) {
+  const call = (...args) => request(base, token, ...args);
   const page = await call('/restaurants?limit=1');
   assert.equal(page.items.length, 1);
   assert.ok(page.nextCursor);
@@ -77,7 +80,9 @@ async function smoke(base) {
   await advance('CANCELLED', {}, 403);
   const accepted = await advance('PREPARING', { etaMinutes: 20 });
   assert.equal(Date.parse(accepted.etaAt) - Date.parse(accepted.history[1].at), 1200000);
-  await call(path, 'PATCH', { status: 'CANCELLED' }, 409);
+  const conflict = await call(path, 'PATCH', { status: 'CANCELLED' }, 409);
+  assert.equal(conflict.code, 'INVALID_TRANSITION');
+  assert.equal(conflict.currentStatus, 'PREPARING');
   await call(path, 'PATCH', { status: 'COMPLETED' }, 403);
   await advance('PREPARING', { etaMinutes: 15 }, 409);
   await advance('DELIVERING');
@@ -106,13 +111,21 @@ async function smoke(base) {
     ].map(([prefix, body]) =>
       fetch(base + prefix + race, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(!prefix ? { Authorization: 'Bearer ' + token } : {}),
+        },
         body: JSON.stringify(body),
       }),
     ),
   );
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
-  assert.equal((await call(race)).history.length, 2);
+  const winner = await call(race);
+  const loser = await responses.find((r) => r.status === 409).json();
+  assert.equal(loser.code, 'INVALID_TRANSITION');
+  assert.equal(loser.currentStatus, winner.status);
+  assert.equal(winner.version, 2);
+  assert.equal(winner.history.length, 2);
   await call(shop + '/dishes/' + id(13), 'PATCH', { price: 20000 }, 404);
   await call(shop + '/dishes', 'POST', { name: 'X', price: -1 }, 400);
   const dish = await call(shop + '/dishes', 'POST', { name: 'Món thử', price: 35000 }, 201);
@@ -133,10 +146,10 @@ async function smoke(base) {
   return { receipt, completed, dish };
 }
 
-async function verifyRestart(base, { receipt, completed, dish }) {
+async function verifyRestart(base, { receipt, completed, dish }, token) {
   for (const order of [receipt, completed])
-    assert.deepEqual(await request(base, '/orders/' + order.id), order);
-  const updated = (await request(base, shop + '/dishes')).find((d) => d.id === dish.id);
+    assert.deepEqual(await request(base, token, '/orders/' + order.id), order);
+  const updated = (await request(base, token, shop + '/dishes')).find((d) => d.id === dish.id);
   assert.equal(updated.price, 39000);
   assert.equal(updated.isAvailable, false);
   assert.equal(receipt.items[0].unitPrice, 35000);

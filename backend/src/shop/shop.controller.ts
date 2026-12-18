@@ -75,7 +75,7 @@ export class ShopController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateShopOrderStatusDto,
   ) {
-    return this.store.transitionOrder(id, body, shopId);
+    return this.store.transitionOrder(id, body, { shopId });
   }
 
   @Get('dishes')

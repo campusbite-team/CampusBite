@@ -22,7 +22,7 @@ const toBool = ({ value }: { value: unknown }) => value === true || value === 't
 
 export class UpdateOrderStatusDto {
   @ApiProperty({
-    enum: ORDER_STATUSES,
+    enum: ['CANCELLED'],
     example: 'CANCELLED',
     description: 'Khách hàng chỉ được đặt CANCELLED, và chỉ khi đơn còn PENDING',
   })

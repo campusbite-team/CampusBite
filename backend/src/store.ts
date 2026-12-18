@@ -11,8 +11,15 @@ import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, QueryRestaurantsDto } from './customer/customer.dto';
 import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
 
-// Temporary demo identity. Replace with authenticated principal in #18.
-const studentId = '00000000-0000-4000-8000-000000000020';
+type OrderActor = { studentId: string } | { shopId: string };
+
+function orderConflict(currentStatus: OrderStatus) {
+  return new ConflictException({
+    code: 'INVALID_TRANSITION',
+    message: 'Không thể chuyển trạng thái. Tải lại đơn.',
+    currentStatus,
+  });
+}
 const transitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['PREPARING', 'REJECTED', 'CANCELLED'],
   PREPARING: ['DELIVERING'],
@@ -25,10 +32,10 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
 
 export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
   if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
-  if (!transitions[from].includes(to)) throw new ConflictException('Sai thứ tự xử lý đơn');
+  if (!transitions[from].includes(to)) throw orderConflict(from);
 }
 
-const receipt = {
+export const receipt = {
   items: {
     orderBy: { position: 'asc' },
     select: { dishId: true, name: true, quantity: true, unitPrice: true, note: true },
@@ -36,7 +43,7 @@ const receipt = {
   history: { orderBy: { version: 'asc' }, select: { status: true, at: true, reason: true } },
 } satisfies Prisma.OrderInclude;
 
-function present(row: Prisma.OrderGetPayload<{ include: typeof receipt }>) {
+export function present(row: Prisma.OrderGetPayload<{ include: typeof receipt }>) {
   const {
     customerName,
     customerPhone,
@@ -170,7 +177,7 @@ export class Store {
     return changed;
   }
 
-  createOrder(input: CreateOrderDto) {
+  createOrder(input: CreateOrderDto, studentId: string) {
     return this.db.$transaction(
       async (tx) => {
         const { restaurantId, pickupPointId, paymentMethod } = input;
@@ -181,9 +188,14 @@ export class Store {
         if (!restaurant) throw new NotFoundException();
         if (!restaurant.isOpen || !restaurant.owner)
           throw new ConflictException('Quán chưa nhận đơn');
-        const student = await tx.user.findUniqueOrThrow({
+        const student = await tx.user.findUnique({
           where: { id: studentId, role: 'STUDENT' },
         });
+        if (!student)
+          throw new ForbiddenException({
+            code: 'FORBIDDEN',
+            message: 'Tài khoản sinh viên không hợp lệ.',
+          });
         const point = await tx.pickupPoint.findUnique({ where: { id: pickupPointId } });
         if (!point) throw new BadRequestException('Điểm nhận không hợp lệ');
         const ids = input.items.map((i) => i.dishId.toLowerCase());
@@ -244,12 +256,6 @@ export class Store {
     );
   }
 
-  async findOrder(id: string) {
-    const row = await this.db.order.findUnique({ where: { id, studentId }, include: receipt });
-    if (!row) throw new NotFoundException();
-    return present(row);
-  }
-
   async listShopOrders(restaurantId: string, status?: OrderStatus) {
     await this.findRestaurant(restaurantId);
     const rows = await this.db.order.findMany({
@@ -260,20 +266,24 @@ export class Store {
     return rows.map(present);
   }
 
-  transitionOrder(id: string, action: UpdateShopOrderStatusDto, shopId?: string) {
+  transitionOrder(id: string, action: UpdateShopOrderStatusDto, actor: OrderActor) {
     return this.db.$transaction(async (tx) => {
+      const shop = 'shopId' in actor;
+      const owner = shop
+        ? { restaurantId: actor.shopId.toLowerCase() }
+        : { studentId: actor.studentId };
       const row = await tx.order.findUnique({ where: { id } });
-      if (!row) throw new NotFoundException();
-      if (shopId ? row.restaurantId !== shopId.toLowerCase() : row.studentId !== studentId)
-        throw new ForbiddenException();
+      if (!row || (!shop && row.studentId !== actor.studentId))
+        throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
+      if (shop && row.restaurantId !== owner.restaurantId) throw new ForbiddenException();
       const { status, etaMinutes, reason } = action;
-      checkTransition(row.status, status, !!shopId);
+      checkTransition(row.status, status, shop);
       if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
         throw new ConflictException('QR chưa đối soát');
       const at = new Date();
       const version = row.version + 1;
       const result = await tx.order.updateMany({
-        where: { id, version: row.version },
+        where: { id, ...owner, status: row.status, version: row.version },
         data: {
           status,
           version,
@@ -282,7 +292,15 @@ export class Store {
           paymentStatus: status === 'COMPLETED' ? 'PAID' : undefined,
         },
       });
-      if (!result.count) throw new ConflictException('Đơn đã thay đổi');
+      if (!result.count) {
+        const latest = await tx.order.findUnique({
+          where: { id, ...owner },
+          select: { status: true },
+        });
+        if (!latest)
+          throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
+        throw orderConflict(latest.status);
+      }
       await tx.orderEvent.create({
         data: {
           orderId: id,
