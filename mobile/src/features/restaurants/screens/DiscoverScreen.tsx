@@ -79,15 +79,18 @@ export default function DiscoverScreen() {
           style={s.input}
         />
       </View>
-      <Card tone="cream" style={s.promo}>
-        <View style={s.flex}>
-          <AppText variant="title">{'Bữa trưa,\nkhỏi đợi lâu.'}</AppText>
-          <AppText variant="caption" color={colors.muted} style={s.promoNote}>
-            Đặt trước · Nhận tại cổng KTX
-          </AppText>
-        </View>
-        <Image source={promo} style={s.promoImage} accessibilityIgnoresInvertColors />
-      </Card>
+      {/* Đang tìm thì ẩn banner để kết quả lên gần ô tìm kiếm. */}
+      {!keyword && (
+        <Card tone="cream" style={s.promo}>
+          <View style={s.flex}>
+            <AppText variant="title">{'Bữa trưa,\nkhỏi đợi lâu.'}</AppText>
+            <AppText variant="caption" color={colors.muted} style={s.promoNote}>
+              {'Đặt trước,\nnhận tại cổng KTX'}
+            </AppText>
+          </View>
+          <Image source={promo} style={s.promoImage} accessibilityIgnoresInvertColors />
+        </Card>
+      )}
       {!online && state.kind === 'ready' && (
         <Pressable accessibilityRole="button" onPress={retry} style={s.offlineBar}>
           <Icon name="offline" size={16} color={colors.warning} />

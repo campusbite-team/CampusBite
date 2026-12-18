@@ -34,7 +34,7 @@ export function ShopCard({ item }: { item: Restaurant }) {
           <AppText variant="captionStrong" color={item.isOpen ? colors.success : colors.muted}>
             {item.isOpen ? 'Đang nhận đơn' : 'Tạm đóng'}
           </AppText>
-          <AppText variant="caption" color={colors.muted} numberOfLines={1} style={s.fee}>
+          <AppText variant="caption" color={colors.muted}>
             {fee}
           </AppText>
         </View>
@@ -48,6 +48,12 @@ const s = StyleSheet.create({
   media: { width: 84, height: 84, borderRadius: 12, backgroundColor: colors.cream },
   dim: { opacity: 0.5 },
   body: { flex: 1, gap: 2 },
-  meta: { flexDirection: 'row', alignItems: 'center', marginTop: 'auto', gap: space.sm },
-  fee: { flexShrink: 1, marginLeft: 'auto' },
+  // Hàng hẹp thì phí giao xuống dòng, không cắt mất số tiền.
+  meta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginTop: 'auto',
+    columnGap: space.md,
+  },
 });

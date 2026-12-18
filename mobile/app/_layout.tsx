@@ -5,7 +5,7 @@ import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Platform, StatusBar, View } from 'react-native';
 import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
@@ -30,6 +30,8 @@ export default function Layout() {
     return <View style={{ flex: 1, backgroundColor: colors.canvas }} />;
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Nền app sáng nên chữ thanh trạng thái phải tối, mặc định Android là chữ trắng. */}
+      <StatusBar barStyle="dark-content" />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
       />
