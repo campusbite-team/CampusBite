@@ -60,3 +60,9 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách theo phân công là Minh (`hminh1805`). Công cụ OpenAI Codex, mức L3 (phần lớn bản nháp do AI tạo). Minh chọn issue và yêu cầu giải thích cách sửa. Chưa ghi nhận code, review hoặc kiểm thử độc lập của Minh.
 - AI tích hợp schema #43, nối JWT với tạo, đọc và hủy đơn ở `backend/src/modules/orders/` và `backend/src/store.ts`, nối `mobile/app/student/orders.tsx` với danh sách, bảo vệ `mobile/app/orders/[id].tsx` và dùng giao diện chung trong `mobile/src/features/orders/`, cập nhật README và test ở hai workspace.
 - Kiểm chứng bằng `pnpm check`, build backend, test tích hợp PostgreSQL riêng và [kịch bản hai sinh viên](backend/README.md#xem-thử-hai-sinh-viên-trên-máy-cá-nhân). Test HTTP kiểm tra hai người dùng, hủy và nhận đơn đồng thời, 409 INVALID_TRANSITION và lịch sử. Cần ghép guard #18 và đăng nhập #23. Chưa thử trên APK Android có NetInfo.
+
+## #28 — Theo dõi đơn của sinh viên
+
+- Minh (`hminh1805`) chọn làm tiếp #28 trên nhánh riêng. OpenAI Codex tạo bản nháp mức L3. Chưa ghi nhận chỉnh sửa hoặc kiểm thử độc lập của Minh.
+- Trong `mobile/src/features/orders/`, AI viết timeline, mở trình quay số, xác nhận hủy, đồng bộ theo phiên và xử lý xung đột. AI thêm `mobile/test/tracking.test.ts` dựa trên ví dụ OpenAPI.
+- Kiểm tra bằng `pnpm --dir mobile test`, lint, typecheck và Expo web với phản hồi API mô phỏng. Cần thử trên hai thiết bị với API #25, bao gồm lúc quán nhận đơn đồng thời với sinh viên hủy.
