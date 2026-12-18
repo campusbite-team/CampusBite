@@ -106,3 +106,28 @@ pnpm --dir mobile exec expo start --web --localhost --port 8081
 ```
 
 Mở /student/orders, chọn A, kiểm tra CB8846 và biên lai CB8842. Chuyển sang B, chỉ thấy CB9021 trong lịch sử. Route cấp phiên thử không có trong bản server thông thường.
+
+## Thông báo đơn hàng (#30)
+
+Các đường dẫn sau có tiền tố `/api/v1` và dùng Bearer JWT. Xem [OpenAPI](../docs/api/openapi.yaml). Server lấy người nhận từ phiên đã xác thực. Tài khoản quán cần `role=SHOP` và `shopId` trùng UUID nhà hàng. Khi ghép #18, dùng `sid` ổn định trong cùng phiên qua các lần refresh và gộp xử lý gỡ thiết bị vào logout chung. Với JWT cũ thiếu `sid`, mỗi token được xem là một phiên riêng.
+
+| API | Cách dùng |
+| --- | --- |
+| PUT /devices/{deviceId} | App #35 tạo UUID một lần cho bản cài. Gửi `{"expoPushToken":"ExponentPushToken[example-only]"}` khi đăng nhập hoặc đổi token. Đăng ký lại cùng thông tin giữ nguyên liên kết. Đổi phiên hoặc token sẽ xóa hàng đợi của liên kết cũ. |
+| DELETE /devices/{deviceId} | Gỡ trên phiên hiện tại khi tắt thông báo. |
+| POST /auth/logout | Gỡ mọi thiết bị và thu hồi phiên hiện tại. Cả ba thao tác thành công trả 204. |
+| GET /notifications | Luôn có hộp thư kể cả khi tắt push. Hỗ trợ `unreadOnly=true`, `limit` từ 1 đến 50 và `cursor` theo tài khoản, bộ lọc. |
+| PATCH /notifications/{notificationId} | Gửi `{"isRead":true}`. Có thể gọi lại. ID của người khác trả 404. |
+
+### Nguồn sự kiện và dữ liệu gửi
+
+Store ghi OrderEvent cùng giao dịch tạo và chuyển trạng thái của Order trên schema #43. Hủy đơn tạo lịch sử CANCELLED và không gửi push mới. Khi ghép #24, #25 cần giữ các bước này và lưu etaAt khi quán nhận đơn. Cứ 3 giây, worker đọc tối đa 100 sự kiện đã commit. Rollback không sinh thông báo. Cặp (orderId, version) xác định duy nhất một thông báo. Mỗi liên kết có trước sự kiện nhận tối đa một bản ghi gửi cho sự kiện đó.
+
+- PENDING tạo NEW_ORDER cho quán. PREPARING, DELIVERING, ARRIVED và REJECTED báo cho sinh viên sở hữu đơn. Giờ dự kiến trong lời báo PREPARING theo giờ Việt Nam. Chờ nguồn sự kiện đối soát riêng cho hai loại PAYMENT trong hợp đồng.
+- Trường `data` chỉ có `{eventId, orderId, type}`. App dùng `eventId` trùng ID hộp thư để lọc trùng và gọi API có xác thực trước khi mở đơn. Nếu mất phản hồi sau khi Expo nhận, việc thử lại có thể tạo hai push cùng ID. Đăng xuất không thu hồi được tin đã chuyển đến Expo.
+
+### Chạy thử
+
+1. Đặt `DATABASE_URL` trỏ đến PostgreSQL trống trên localhost, tên kết thúc bằng `_test`. Từ root chạy `pnpm db:migrate`, `pnpm --dir backend build`, `pnpm test:integration`. Bài test tạo đơn và đổi trạng thái qua HTTP trên NestJS thật, dùng PostgreSQL và chỉ giả lập phản hồi Expo. Worker chạy theo từng lượt để kiểm tra kết quả. Xem `test/notifications.integration.mjs`.
+2. Khi thử trên điện thoại, cấp biến môi trường backend theo [mẫu](.env.example). Mặc định chỉ lưu hộp thư. Để gửi, đặt `EXPO_PUSH_ENABLED=true` trước khi tạo sự kiện và cấp `EXPO_ACCESS_TOKEN` từ kho secret nếu dự án bật bảo mật push. Chạy `pnpm dev:backend` từ root. Dùng DB riêng đã migrate và seed. Cần bản dev đã cấu hình FCM hoặc APNs. Đăng ký thiết bị thử, tạo đơn thử qua luồng PostgreSQL rồi kiểm tra thông báo trên máy. Che token, ID và thông tin cá nhân trước khi lưu bằng chứng.
+3. Worker thử tối đa 5 lần mỗi giai đoạn nếu lỗi mạng, HTTP 429 hoặc 5xx. Bỏ push chưa gửi nếu trạng thái đã thay đổi. Có ticket thì kiểm tra receipt sau 15 phút. `DeviceNotRegistered` gỡ đúng liên kết lỗi. `PROVIDER_ACCEPTED` cho biết nhà cung cấp đã nhận, vẫn cần xác minh trên điện thoại. Xem [hướng dẫn Expo](https://docs.expo.dev/push-notifications/sending-notifications/).

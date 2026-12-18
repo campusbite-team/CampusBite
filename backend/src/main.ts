@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NotificationWorker } from './modules/notifications/notification.worker';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -42,6 +43,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port, process.env.API_HOST ?? '0.0.0.0');
+  app.get(NotificationWorker).start();
   process.send?.({ url: await app.getUrl() });
   console.log(
     `CampusBite API v1 đang chạy: http://localhost:${app.getHttpServer().address().port}/docs`,

@@ -16,10 +16,10 @@ export const examples = parse(
 ).components.examples;
 export const seededId = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const students = { A: randomUUID(), B: randomUUID() };
-export function session(id, role = 'STUDENT', expiresIn = 3600) {
+export function session(id, role = 'STUDENT', expiresIn = 3600, claims = {}) {
   return {
     user: { id, role },
-    accessToken: jwt.sign({ role }, process.env.JWT_ACCESS_SECRET, {
+    accessToken: jwt.sign({ role, ...claims }, process.env.JWT_ACCESS_SECRET, {
       subject: id,
       issuer: 'campusbite',
       audience: 'campusbite-api',

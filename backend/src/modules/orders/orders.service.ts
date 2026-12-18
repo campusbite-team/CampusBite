@@ -1,6 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderStatus, Prisma } from '@prisma/client';
+import { after, invalid, pageLimit, page } from '../../common/page';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { OrderStatus } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import { receipt as include, present as toOrder } from '../../store';
 import { PrismaService } from '../../prisma.service';
@@ -9,39 +9,6 @@ const groups = {
   active: [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.DELIVERING, OrderStatus.ARRIVED],
   closed: [OrderStatus.COMPLETED, OrderStatus.REJECTED, OrderStatus.CANCELLED],
 };
-function invalid(field: string): never {
-  const message = 'Tham số không hợp lệ.';
-  throw new BadRequestException({
-    code: 'VALIDATION_ERROR',
-    message,
-    errors: [{ field, message }],
-  });
-}
-
-// Sign the position rather than looking up the previous row, which may have moved groups.
-function signCursor(studentId: string, group: string, position: string) {
-  return createHmac('sha256', process.env.JWT_ACCESS_SECRET!)
-    .update(JSON.stringify(['orders-v1', studentId, group, position]))
-    .digest('base64url');
-}
-function after(cursor: unknown, studentId: string, group: string): Prisma.OrderWhereInput {
-  if (cursor === undefined) return {};
-  if (typeof cursor !== 'string' || cursor.length > 120) return invalid('cursor');
-  const [time, id, signature, ...extra] = cursor.split('~');
-  const date = new Date(Number(time));
-  const expected = signCursor(studentId, group, time + '~' + id);
-  if (
-    extra.length ||
-    !isUUID(id) ||
-    !Number.isFinite(date.getTime()) ||
-    !signature ||
-    Buffer.byteLength(signature) !== expected.length ||
-    !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
-  )
-    return invalid('cursor');
-  return { OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { gt: id } }] };
-}
-
 @Injectable()
 export class OrdersService {
   constructor(private readonly db: PrismaService) {}
@@ -50,28 +17,23 @@ export class OrdersService {
     for (const key of Object.keys(query)) {
       if (!['group', 'limit', 'cursor'].includes(key)) invalid(key);
     }
-    const { group, limit = '20', cursor } = query;
+    const { group, cursor } = query;
     if (group !== undefined && group !== 'active' && group !== 'closed') invalid('group');
-    if (typeof limit !== 'string' || !/^(?:[1-9]|[1-4]\d|50)$/.test(limit)) invalid('limit');
+    const limit = pageLimit(query.limit);
     const filter = group === 'active' || group === 'closed' ? group : undefined;
+    const scope = ['orders-v1', studentId, filter ?? 'all'];
     const rows = await this.db.order.findMany({
       where: {
         studentId,
         status: filter ? { in: groups[filter] } : undefined,
-        ...after(cursor, studentId, filter ?? 'all'),
+        ...after(cursor, scope),
       },
       include,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      take: Number(limit) + 1,
+      take: limit + 1,
     });
-    const items = rows.slice(0, Number(limit)).map(toOrder);
-    let nextCursor: string | null = null;
-    if (rows.length > items.length) {
-      const last = items[items.length - 1];
-      const position = last.createdAt.getTime() + '~' + last.id;
-      nextCursor = position + '~' + signCursor(studentId, filter ?? 'all', position);
-    }
-    return { items, nextCursor };
+    const { items, nextCursor } = page(rows, limit, scope);
+    return { items: items.map(toOrder), nextCursor };
   }
 
   async detail(studentId: string, id: string) {

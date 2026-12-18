@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
+import { checkNotifications } from './notifications.integration.mjs';
 import { checkOrders } from './orders.integration.mjs';
 import { seededId, session } from './order-fixtures.mjs';
 
@@ -26,7 +27,7 @@ const db = new PrismaClient();
 const token = session(seededId(20)).accessToken;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, PORT: '0', API_HOST: '127.0.0.1' },
+    env: { ...process.env, EXPO_PUSH_ENABLED: 'false', PORT: '0', API_HOST: '127.0.0.1' },
     silent: true,
   });
   child.stderr.pipe(process.stderr);
@@ -107,6 +108,7 @@ try {
   console.log(
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
+  await checkNotifications(db);
   const state = await api(suite.smoke);
   await api((base) => suite.verifyRestart(base, state, token));
   await api((base) => checkOrders(db, base));
