@@ -12,7 +12,10 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
+    "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.2.2",
+    "@react-native-community/netinfo": "11.5.2",
     "@react-native-firebase/analytics": "^23.8.0",
     "@react-native-firebase/app": "^23.8.0",
     "@react-native-firebase/crashlytics": "^23.8.0",
@@ -21,6 +24,7 @@
     "expo": "~55.0.0",
     "expo-constants": "~55.0.17",
     "expo-dev-client": "~55.0.41",
+    "expo-font": "~55.0.8",
     "expo-linking": "~55.0.17",
     "expo-notifications": "~55.0.27",
     "expo-router": "~55.0.18",

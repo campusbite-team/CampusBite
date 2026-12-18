@@ -1,8 +1,6 @@
-import { isAxiosError, isCancel } from 'axios';
+import { classifyError, isTransient } from './errors';
 
+/** Thao tác đọc thử lại tối đa 2 lần khi lỗi tạm thời. Thao tác ghi không dùng hàm này. */
 export function retryRead(failureCount: number, error: unknown) {
-  if (failureCount >= 2 || !isAxiosError(error) || isCancel(error)) return false;
-  return error.response
-    ? error.response.status >= 500
-    : ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(error.code ?? '');
+  return failureCount < 2 && isTransient(classifyError(error));
 }

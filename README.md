@@ -32,7 +32,10 @@ docker compose exec postgres psql -U campusbite -c "INSERT INTO pickup_points (i
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 
 - `pnpm dev:mobile` mở Metro cho thiết bị đã cài Development APK của nhóm. Không dùng Expo Go. Khi cần tạo APK dev mới, người phụ trách đăng nhập Expo, liên kết project rồi chạy `pnpm dlx eas-cli build --platform android --profile development` từ `mobile/`. Lệnh build thủ công có dùng quota.
-- `pnpm --dir mobile exec expo start --web` để thử màn chọn điểm nhận không cần APK. Bản web không kiểm tra được push hay Firebase native.
+- `pnpm --dir mobile exec expo start --web` để xem giao diện không cần APK. Bản web không kiểm tra được push hay Firebase native.
+- Thư viện native mới (`@react-native-community/netinfo` từ #17) chỉ có trong APK dev build sau khi thêm. APK build trước đó phải build lại.
+- Route: màn sinh viên trong `mobile/app/student/`, màn quán trong `mobile/app/shop/`, màn mở chồng lên tab (ví dụ chọn điểm nhận) đặt thẳng trong `mobile/app/`. File route chỉ re-export screen từ `mobile/src/features/<tính năng>/screens/`. Tab mới thêm vào danh sách trong `_layout.tsx` của vai trò đó.
+- Chưa có đăng nhập (#23): mở app vào giao diện sinh viên, đổi vai trò bằng nút cuối màn Cá nhân hoặc Tổng quan quán. Theo contract, `GET /restaurants` cần token nên server đúng contract sẽ trả 401 và app hiện "Cần đăng nhập lại" cho tới khi có #23.
 - Firebase cần đường dẫn `GOOGLE_SERVICES_JSON` khi build Android cho `vn.campusbite.app`. Không commit file cấu hình. Cài thư viện không đồng nghĩa đã thu thập được số liệu.
 
 Kiểm tra trước khi mở PR: `pnpm check`. Xem [hướng dẫn test tích hợp](CONTRIBUTING.md#4-kiểm-tra-trước-pr).
