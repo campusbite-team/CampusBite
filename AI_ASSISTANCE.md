@@ -20,3 +20,9 @@
 - Người phụ trách theo phân công là Minh (`hminh1805`). Công cụ OpenAI Codex, mức L3 (phần lớn bản nháp do AI tạo). Minh chọn issue và yêu cầu giải thích cách sửa. Chưa ghi nhận code, review hoặc kiểm thử độc lập của Minh.
 - AI triển khai phần đọc đơn trong `backend/prisma/schema.prisma`, `backend/src/modules/orders/`, đăng ký route, tách GET demo, nối `mobile/app/student/orders.tsx` với danh sách, bảo vệ `mobile/app/orders/[id].tsx` và dùng giao diện chung trong `mobile/src/features/orders/`, cập nhật README và test ở hai workspace.
 - Kiểm chứng bằng `pnpm check`, build backend, test tích hợp PostgreSQL riêng và [kịch bản hai sinh viên](backend/README.md#xem-thử-hai-sinh-viên-trên-máy-cá-nhân). Cần đối chiếu lại với schema #16, guard #18 và đăng nhập #23 khi tích hợp. Chưa thử trên APK Android có NetInfo.
+
+## #28 — Theo dõi đơn của sinh viên
+
+- Minh (`hminh1805`) chọn làm tiếp #28 trên nhánh riêng. OpenAI Codex tạo bản nháp mức L3. Chưa ghi nhận chỉnh sửa hoặc kiểm thử độc lập của Minh.
+- Trong `mobile/src/features/orders/`, AI viết timeline, mở trình quay số, xác nhận hủy, đồng bộ theo phiên và xử lý xung đột. AI thêm `mobile/test/tracking.test.ts` dựa trên ví dụ OpenAPI.
+- Kiểm tra bằng `pnpm --dir mobile test`, lint, typecheck và Expo web với phản hồi API mô phỏng. Cần thử trên hai thiết bị với API #25, bao gồm lúc quán nhận đơn đồng thời với sinh viên hủy.
