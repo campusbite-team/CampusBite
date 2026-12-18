@@ -5,9 +5,19 @@ import { PickupPointsController } from './pickup-points.controller';
 import { PrismaService } from './prisma.service';
 import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
+import { NotificationsController } from './modules/notifications/notifications.controller';
+import { NotificationsService } from './modules/notifications/notifications.service';
+import { NotificationWorker } from './modules/notifications/notification.worker';
+import { ExpoService } from './modules/notifications/expo.service';
 
 @Module({
-  controllers: [CustomerController, ShopController, PickupPointsController, OrdersController],
-  providers: [PrismaService, OrdersService],
+  controllers: [
+    CustomerController,
+    ShopController,
+    PickupPointsController,
+    OrdersController,
+    NotificationsController,
+  ],
+  providers: [PrismaService, OrdersService, NotificationsService, NotificationWorker, ExpoService],
 })
 export class AppModule {}
