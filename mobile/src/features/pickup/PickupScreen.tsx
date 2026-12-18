@@ -1,47 +1,55 @@
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../../shared/theme';
+import { useRouter } from 'expo-router';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { screenState } from '../../shared/api/queryState';
+import { colors, radius, space } from '../../shared/theme';
+import { AppText } from '../../shared/ui/AppText';
+import { Icon } from '../../shared/ui/Icon';
+import { Screen } from '../../shared/ui/Screen';
+import { ScreenHeader } from '../../shared/ui/ScreenHeader';
+import { StateView } from '../../shared/ui/StateView';
 import { usePickupSelection } from '../../stores/pickup';
 import { usePickupPoints } from './usePickupPoints';
 
+/** S16 · Chọn điểm nhận. */
 export default function PickupScreen() {
-  const { data, isPending, isError, isFetching, refetch } = usePickupPoints();
+  const router = useRouter();
+  const query = usePickupPoints();
   const { selectedId, select } = usePickupSelection();
-  const current = data?.find((point) => point.id === selectedId);
+  const state = screenState(query);
   return (
-    <SafeAreaView style={s.page}>
+    <Screen edges={['top', 'bottom']}>
+      <ScreenHeader
+        title="Chọn điểm nhận"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
       <FlatList
-        data={data}
+        data={state.kind === 'ready' ? state.data : []}
         keyExtractor={(point) => point.id}
         contentContainerStyle={s.content}
-        onRefresh={() => void refetch()}
-        refreshing={isFetching && !isPending}
+        refreshControl={
+          <RefreshControl
+            refreshing={query.isRefetching}
+            onRefresh={() => void query.refetch()}
+            tintColor={colors.brand}
+            colors={[colors.brand]}
+          />
+        }
         ListHeaderComponent={
-          <View style={s.header}>
-            <Text style={s.brand}>CampusBite</Text>
-            <Text accessibilityRole="header" style={s.title}>
-              Bạn nhận món ở đâu?
-            </Text>
-            <Text style={s.detail}>
-              {current ? `Điểm nhận đã chọn: ${current.name}` : 'Chọn cổng hoặc sảnh gần bạn.'}
-            </Text>
-            {isError && (
-              <Text accessibilityRole="alert" style={s.detail}>
-                Không tải được điểm nhận. Kiểm tra kết nối rồi thử lại.
-              </Text>
-            )}
-            {(isError || data?.length === 0) && (
-              <Pressable accessibilityRole="button" onPress={() => void refetch()} style={s.button}>
-                <Text style={s.buttonLabel}>{isError ? 'Thử lại' : 'Tải lại'}</Text>
-              </Pressable>
-            )}
-          </View>
+          <AppText color={colors.muted}>
+            Quán giao tới điểm bạn chọn. Chọn cổng hoặc sảnh gần bạn.
+          </AppText>
         }
         ListEmptyComponent={
-          isPending ? (
-            <ActivityIndicator color={colors.brand} />
-          ) : isError ? null : (
-            <Text style={s.detail}>Chưa có điểm nhận nào.</Text>
+          state.kind === 'loading' ? (
+            <StateView state="loading" />
+          ) : state.kind === 'failure' ? (
+            <StateView
+              state="failure"
+              failure={state.failure}
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <StateView state="empty" icon="pin" title="Chưa có điểm nhận nào" />
           )
         }
         renderItem={({ item }) => {
@@ -50,39 +58,51 @@ export default function PickupScreen() {
             <Pressable
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              onPress={() => select(item.id)}
+              onPress={() => {
+                select(item.id);
+                if (router.canGoBack()) router.back();
+              }}
               style={[s.row, selected && s.selected]}
             >
-              <Text style={s.name}>{item.name}</Text>
-              <View style={[s.radio, selected && s.checked]} />
+              <Icon name="pin" color={selected ? colors.brand : colors.muted} />
+              <AppText variant="bodyStrong" style={s.name}>
+                {item.name}
+              </AppText>
+              <View style={[s.radio, selected && s.radioOn]}>
+                {selected && <View style={s.dot} />}
+              </View>
             </Pressable>
           );
         }}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
+
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 24, gap: 12 },
-  header: { gap: 12, marginBottom: 12 },
-  brand: { color: colors.brand, fontSize: 20, fontWeight: '700', marginBottom: 20 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.ink },
-  detail: { color: colors.muted, fontSize: 16, lineHeight: 24 },
+  content: { paddingHorizontal: space.screen, paddingBottom: space.xl, gap: space.md },
   row: {
-    borderRadius: 15,
-    padding: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
-  selected: { borderColor: colors.brand },
-  name: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.ink },
-  radio: { height: 20, width: 20, borderWidth: 2, borderRadius: 10, borderColor: colors.brand },
-  checked: { backgroundColor: colors.brand },
-  button: { backgroundColor: colors.brand, padding: 14, borderRadius: 15, alignItems: 'center' },
-  buttonLabel: { fontWeight: '700', color: colors.surface, fontSize: 16 },
+  selected: { borderColor: colors.brand, borderWidth: 2, paddingHorizontal: space.lg - 1 },
+  name: { flex: 1 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOn: { borderColor: colors.brand },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
 });

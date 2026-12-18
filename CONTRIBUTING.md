@@ -22,7 +22,7 @@ Cấu trúc đề xuất cho chức năng nhận đơn:
 
 ```text
 mobile/
-  app/(shop)/orders/[id].tsx             route → screen
+  app/shop/orders/[id].tsx               route → screen (student/ hoặc shop/ theo vai trò)
   src/features/orders/
     screens/OrderScreen.tsx              render, xử lý thao tác
     components/OrderTimeline.tsx         UI riêng của đơn
@@ -31,7 +31,7 @@ mobile/
     model/order.ts                       kiểu và hàm chuyển đổi
     model/order.test.ts                  test đặt cạnh logic
   src/shared/api/client.ts               Axios, xác thực, chuẩn hóa lỗi
-  src/shared/ui/                         UI dùng chung, token từ design/
+  src/shared/ui/                         UI dùng chung; token trong src/shared/theme.ts
   src/stores/cart.ts                     giỏ nháp theo tài khoản
 backend/
   src/modules/orders/
