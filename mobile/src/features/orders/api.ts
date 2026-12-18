@@ -63,7 +63,12 @@ export function orderList(session: StudentSession, group: Group) {
   });
 }
 
-export function trackingInterval(order?: Order) {
+export function isMissingOrder(error: unknown) {
+  return isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0);
+}
+
+export function trackingInterval(order?: Order, error?: unknown) {
+  if (isMissingOrder(error)) return false;
   return order && groupOf(order.status) === 'active' ? 10000 : false;
 }
 
@@ -72,7 +77,7 @@ export function orderDetail(session: StudentSession, id: string) {
   return queryOptions<Order>({
     queryKey: detailKey(uid, id),
     staleTime: 0,
-    refetchInterval: (query) => trackingInterval(query.state.data),
+    refetchInterval: (query) => trackingInterval(query.state.data, query.state.error),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     queryFn: async ({ signal }) => {
@@ -113,9 +118,11 @@ export async function cancelOrder(session: StudentSession, id: string) {
       throw new Error('Unexpected cancellation response');
     }
     if (useOrderSession.getState().session !== session) return;
-    // A GET started before the PATCH must not restore the pending order.
-    void queryClient.cancelQueries({ queryKey, exact: true }, { revert: false });
-    queryClient.setQueryData(queryKey, latest(uid, updated));
+    // Settle the old GET before publishing the receipt. Its abort isn't a network error.
+    const newest = latest(uid, updated);
+    await queryClient.cancelQueries({ queryKey, exact: true }, { silent: true });
+    if (useOrderSession.getState().session !== session) return;
+    queryClient.setQueryData(queryKey, latest(uid, newest));
     void queryClient.invalidateQueries({ queryKey: listKey(uid) });
   } catch (error) {
     // A timeout may also mean the server already applied the change. Only retry the read.

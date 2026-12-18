@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { colors } from '../../shared/theme';
 import { cancelOrder, isTransitionConflict } from './api';
@@ -16,11 +16,15 @@ type Props = { order: Order; session: StudentSession; stale: boolean };
 export default function OrderTracking({ order, session, stale }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [dialFailed, setDialFailed] = useState(false);
+  const submitting = useRef(false);
   const cancel = useMutation({
     mutationFn: () => cancelOrder(session, order.id),
     networkMode: 'always',
     retry: false,
     gcTime: 0,
+    onSettled: () => {
+      submitting.current = false;
+    },
   });
   const pending = order.status === 'PENDING';
   const url = dialUrl(order);
@@ -95,8 +99,14 @@ export default function OrderTracking({ order, session, stale }: Props) {
         (cancel.isPending ? (
           <AppText style={s.body}>Đang gửi yêu cầu hủy…</AppText>
         ) : (
-          <Button variant="danger" disabled={stale} label={stale ? 'Cập nhật đơn trước khi hủy' : 'Hủy đơn'}
-            onPress={() => { cancel.reset(); setConfirming(true); }}
+          <Button
+            variant="danger"
+            disabled={stale}
+            label={stale ? 'Cập nhật đơn trước khi hủy' : 'Hủy đơn'}
+            onPress={() => {
+              cancel.reset();
+              setConfirming(true);
+            }}
           />
         ))}
       <Modal
@@ -118,9 +128,12 @@ export default function OrderTracking({ order, session, stale }: Props) {
             {stale ? (
               <AppText style={s.body}>Cần cập nhật lại đơn trước khi hủy.</AppText>
             ) : (
-              <Button variant="danger" label="Xác nhận hủy"
+              <Button
+                variant="danger"
+                label="Xác nhận hủy"
                 onPress={() => {
-                  if (cancel.isPending) return;
+                  if (submitting.current) return;
+                  submitting.current = true;
                   setConfirming(false);
                   cancel.mutate();
                 }}
