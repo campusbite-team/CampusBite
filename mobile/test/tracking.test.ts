@@ -22,15 +22,18 @@ function fixture(status: Order['status']) {
 const session = { user: { id: 'A', role: 'STUDENT' as const }, accessToken: 'test-only' };
 const pending = fixture('PENDING');
 const detail = orderDetail(session, pending.id);
+const originalUrl = api.defaults.baseURL;
 const originalAdapter = api.defaults.adapter;
 function response(config: InternalAxiosRequestConfig, data: unknown, status = 200) {
   return { config, data, status, statusText: '', headers: {} };
 }
 beforeEach(() => {
+  api.defaults.baseURL = 'http://127.0.0.1:3022/api/v1';
   setOrderSession(session);
   queryClient.setQueryData(detail.queryKey, pending);
 });
 afterEach(() => {
+  api.defaults.baseURL = originalUrl;
   api.defaults.adapter = originalAdapter;
   setOrderSession(null);
   queryClient.clear();
@@ -125,4 +128,50 @@ test('switching accounts during a cancellation cannot reinsert the previous orde
   };
   await assert.rejects(cancelOrder(session, pending.id));
   assert.equal(queryClient.getQueryData(detail.queryKey), undefined);
+});
+
+test('a pending read started before cancellation cannot bring the order back', async () => {
+  let finish!: () => void;
+  const late = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  api.defaults.adapter = async (config) => {
+    if (config.method === 'patch') return response(config, fixture('CANCELLED'));
+    await late;
+    return response(config, pending);
+  };
+  const read = assert.rejects(queryClient.fetchQuery(detail));
+  await cancelOrder(session, pending.id);
+  finish();
+  await read;
+  const final = queryClient.getQueryState(detail.queryKey);
+  assert.equal(final?.data?.status, 'CANCELLED');
+  assert.equal(final?.fetchStatus, 'idle');
+  assert.equal(final?.status, 'success');
+});
+
+test('tracking stops on a missing order but allows recovery from a temporary outage', async () => {
+  let status = 503;
+  api.defaults.adapter = async (config) => {
+    throw new AxiosError(
+      'request failed',
+      undefined,
+      config,
+      undefined,
+      response(config, {}, status),
+    );
+  };
+  for (status of [503, 404]) {
+    await assert.rejects(queryClient.fetchQuery({ ...detail, retry: false }));
+    const state = queryClient.getQueryState(detail.queryKey);
+    assert.equal(trackingInterval(state?.data, state?.error), status === 503 ? 10000 : false);
+  }
+});
+
+test('a successful response for another order cannot cancel or replace this one', async () => {
+  api.defaults.adapter = async (config) =>
+    response(config, { ...fixture('CANCELLED'), id: '00000000-0000-4000-8000-000000000099' });
+  await assert.rejects(cancelOrder(session, pending.id), /Unexpected cancellation response/);
+  assert.equal(queryClient.getQueryData(detail.queryKey)?.status, 'PENDING');
+  assert.equal(queryClient.getQueryState(detail.queryKey)?.isInvalidated, true);
 });

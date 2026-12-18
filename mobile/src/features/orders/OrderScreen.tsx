@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { router, useIsFocused } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
-import { orderDetail } from './api';
+import { isMissingOrder, orderDetail } from './api';
 import { groupOf, localTime, payments, vnd, type Order } from './model';
 import type { StudentSession } from './session';
 import { Feedback, Status, s } from './ui';
@@ -16,8 +15,7 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
   const focused = useIsFocused();
   const query = useQuery({ ...orderDetail(session, id), enabled: focused });
   const order = query.data;
-  const missing =
-    isAxiosError(query.error) && [400, 404].includes(query.error.response?.status ?? 0);
+  const missing = isMissingOrder(query.error);
   const refresh = () => void query.refetch();
   return (
     <Screen edges={['top', 'bottom']}>
@@ -62,6 +60,7 @@ function OrderSummary({
 }) {
   const active = groupOf(order.status) === 'active';
   const reason = order.history[order.history.length - 1].reason;
+  const progress = <OrderTracking key="tracking" order={order} session={session} stale={stale} />;
   return (
     <>
       <AppText accessibilityRole="header" style={s.title}>
@@ -82,7 +81,7 @@ function OrderSummary({
           )}
         </View>
       </Card>
-      <OrderTracking order={order} session={session} stale={stale} />
+      {active && progress}
       <Card style={s.card}>
         <AppText style={s.name}>Chi tiết món</AppText>
         {order.items.map((line, index) => (
@@ -123,6 +122,7 @@ function OrderSummary({
           <AppText style={s.body}>Lý do từ chối đối soát: {order.paymentRejectionReason}</AppText>
         )}
       </Card>
+      {!active && progress}
     </>
   );
 }
