@@ -14,3 +14,9 @@
 - Thành viên quyết định: lấy Figma làm chuẩn khoảng 90%, bám API contract thay vì backend demo, cho phép tạo thêm asset.
 - Phạm vi: `mobile/app/`, `mobile/src/shared/` (theme, UI dùng chung, phân loại lỗi API, theo dõi mạng), `mobile/src/features/restaurants`, `profile`, `shop-home`, `pickup`, `mobile/test/`, ảnh trong `mobile/assets/images/` tải từ Figma của nhóm.
 - Kiểm chứng: `pnpm check` (9 test mobile), xuất bundle Android bằng Expo, chạy bản web với mock theo contract và so ảnh chụp với Figma; build APK dev mới (có NetInfo native) và chạy trên máy ảo Android 15 với mock theo contract: màn Khám phá, Cá nhân, Tổng quan của quán và đổi vai trò hiển thị đúng. Trong lúc thử, app bị crash native (SIGSEGV trong `MountingCoordinator::pullTransaction`) vài lần ở lần mở đầu tiên rồi không lặp lại được (10/10 lần mở sau đều ổn); chưa rõ nguyên nhân. Chưa chạy trên Android 13 (API 33).
+
+## #22 — Đơn hàng và biên lai sinh viên
+
+- Người phụ trách theo phân công là Minh (`hminh1805`). Công cụ OpenAI Codex, mức L3 (phần lớn bản nháp do AI tạo). Minh chọn issue và yêu cầu giải thích cách sửa. Chưa ghi nhận code, review hoặc kiểm thử độc lập của Minh.
+- AI triển khai phần đọc đơn trong `backend/prisma/schema.prisma`, `backend/src/modules/orders/`, đăng ký route, tách GET demo, nối `mobile/app/student/orders.tsx` với danh sách, bảo vệ `mobile/app/orders/[id].tsx` và dùng giao diện chung trong `mobile/src/features/orders/`, cập nhật README và test ở hai workspace.
+- Kiểm chứng bằng `pnpm check`, build backend, test tích hợp PostgreSQL riêng và [kịch bản hai sinh viên](backend/README.md#xem-thử-hai-sinh-viên-trên-máy-cá-nhân). Cần đối chiếu lại với schema #16, guard #18 và đăng nhập #23 khi tích hợp. Chưa thử trên APK Android có NetInfo.

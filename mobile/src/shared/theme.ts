@@ -16,6 +16,9 @@ export const colors = {
   warning: '#8A4B08',
   danger: '#B42318',
   onBrand: '#FFFFFF',
+  onSky: '#2F4372',
+  onPink: '#2C3A63',
+  subtle: '#F4F5F7',
 };
 
 export const radius = { chip: 12, control: 14, card: 16, sheet: 24, pill: 999 };

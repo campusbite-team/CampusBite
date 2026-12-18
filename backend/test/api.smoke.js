@@ -110,15 +110,15 @@ const newOrder = {
   );
 
   const id = order.id;
-  r = await call('GET', `/orders/${id}`);
+  r = await call('GET', `/demo/orders/${id}`);
   check(
-    'GET /orders/:id -> 200',
+    'GET /demo/orders/:id -> 200',
     r.status === 200 && r.body.id === id,
     JSON.stringify(r).slice(0, 160),
   );
 
-  r = await call('GET', '/orders/CB20990101-999');
-  check('GET /orders/:id lạ -> 404', r.status === 404, JSON.stringify(r));
+  r = await call('GET', '/demo/orders/CB20990101-999');
+  check('GET /demo/orders/:id lạ -> 404', r.status === 404, JSON.stringify(r));
 
   // ---------- Validation ----------
   r = await call('POST', '/orders', { ...newOrder, phone: '123' });
@@ -223,9 +223,9 @@ const newOrder = {
     JSON.stringify(r).slice(0, 160),
   );
 
-  r = await call('GET', `/orders/${id}`);
+  r = await call('GET', `/demo/orders/${id}`);
   check(
-    'GET /orders/:id lịch sử 4 bước',
+    'GET /demo/orders/:id lịch sử 4 bước',
     r.body.statusHistory.length === 4,
     JSON.stringify(r.body.statusHistory),
   );
