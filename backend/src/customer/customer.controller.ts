@@ -10,7 +10,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Dish, Order, Restaurant, RestaurantDetail } from '../models';
-import { createOrder, findOrder, findRestaurant, listDishes, listRestaurants, transitionOrder } from '../store';
+import {
+  createOrder,
+  findOrder,
+  findRestaurant,
+  listDishes,
+  listRestaurants,
+  transitionOrder,
+} from '../store';
 import { CreateOrderDto, QueryRestaurantsDto, UpdateOrderStatusDto } from './customer.dto';
 
 @ApiTags('Khách hàng (Sinh viên)')
@@ -60,6 +67,6 @@ export class CustomerController {
   @ApiForbiddenResponse({ description: 'Khách chỉ được đặt CANCELLED' })
   @ApiConflictResponse({ description: 'Đơn đã được cửa hàng xử lý' })
   patchOrder(@Param('id') id: string, @Body() body: UpdateOrderStatusDto) {
-    return transitionOrder(id, body.status as any, {});
+    return transitionOrder(id, body.status, {});
   }
 }

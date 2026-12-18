@@ -1,5 +1,14 @@
 # Local env for the landing-page build (FIGMA_URL, BEHANCE_URL)
 .env
+.env.local
+.env.*.local
+.expo/
+mobile/android/
+mobile/ios/
+google-services.json
+*.jks
+*.keystore
+coverage/
 
 # Build output
 dist/

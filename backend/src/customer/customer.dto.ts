@@ -26,7 +26,7 @@ export class UpdateOrderStatusDto {
     description: 'Khách hàng chỉ được đặt CANCELLED, và chỉ khi đơn còn PENDING',
   })
   @IsEnum(ORDER_STATUSES, { message: `status phải là một trong: ${ORDER_STATUSES.join(', ')}` })
-  status: string;
+  status: (typeof ORDER_STATUSES)[number];
 }
 
 export class QueryRestaurantsDto {

@@ -1,0 +1,8 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!backend/package.json
+!backend/prisma/**
+!backend/tsconfig.json
+!backend/src/**
