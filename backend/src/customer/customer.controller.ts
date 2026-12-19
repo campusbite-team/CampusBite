@@ -53,8 +53,8 @@ export class CustomerController {
     return createOrder(body);
   }
 
-  @Get('orders/:id')
-  @ApiOperation({ summary: 'Xem đơn hàng và trạng thái xử lý' })
+  @Get('demo/orders/:id')
+  @ApiOperation({ summary: 'Xem đơn demo trong bộ nhớ' })
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse({ description: 'Không tìm thấy đơn' })
   getOrder(@Param('id') id: string) {

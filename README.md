@@ -21,7 +21,7 @@ pnpm db:push
 pnpm dev:backend
 ```
 
-`db:push` dùng cho DB local mới, **không chạy trên DB dùng chung**. Mở `http://localhost:3000/docs` để xem API đang chạy. Chỉ danh sách điểm nhận đọc PostgreSQL; các endpoint demo cũ vẫn lưu trong RAM, chưa có xác thực. Không đưa bản demo lên Internet.
+`db:push` dùng cho DB local mới, **không chạy trên DB dùng chung**. Mở `http://localhost:3000/docs` để xem API đang chạy. Điểm nhận và [đơn của sinh viên](backend/README.md#đơn-hàng-của-sinh-viên) đọc PostgreSQL. Các endpoint demo cũ vẫn lưu trong RAM, chưa có xác thực. Không đưa bản demo lên Internet.
 
 Để có dữ liệu xem thử trên máy cá nhân:
 

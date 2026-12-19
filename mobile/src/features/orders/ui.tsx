@@ -1,0 +1,91 @@
+import { StyleSheet, View } from 'react-native';
+import { screenState } from '../../shared/api/queryState';
+import { colors, radius, space, touchTarget, type as scale } from '../../shared/theme';
+import { AppText } from '../../shared/ui/AppText';
+import { Button } from '../../shared/ui/Button';
+import { Card } from '../../shared/ui/Card';
+import { StateView } from '../../shared/ui/StateView';
+import { groupOf, statuses, type Order } from './model';
+
+export function Status({ status }: { status: Order['status'] }) {
+  const active = groupOf(status) === 'active';
+  const done = status === 'COMPLETED';
+  return (
+    <View
+      style={[
+        s.badge,
+        { backgroundColor: active ? colors.sky : done ? colors.subtle : colors.pink },
+      ]}
+    >
+      <AppText
+        variant="captionStrong"
+        color={active ? colors.onSky : done ? colors.ink : colors.onPink}
+      >
+        {statuses[status]}
+      </AppText>
+    </View>
+  );
+}
+
+export function Feedback({
+  query,
+  retry,
+}: {
+  query: Parameters<typeof screenState>[0];
+  retry: () => void;
+}) {
+  const state = screenState(query);
+  if (state.kind === 'loading') return <StateView state="loading" label="Đang tải đơn hàng" />;
+  if (state.kind === 'failure')
+    return <StateView state="failure" failure={state.failure} onRetry={retry} />;
+  if (!query.error && query.fetchStatus !== 'paused') return null;
+  return (
+    <Card tone="cream" style={s.card}>
+      <AppText accessibilityRole="alert">
+        Chưa cập nhật được. Bạn đang xem dữ liệu lần tải trước.
+      </AppText>
+      <Button label="Thử lại" variant="secondary" onPress={retry} />
+    </Card>
+  );
+}
+
+export const s = StyleSheet.create({
+  content: {
+    padding: space.screen,
+    gap: space.lg,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    flexWrap: 'wrap',
+  },
+  flex: { flex: 1 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
+  card: { padding: space.lg, gap: space.md },
+  line: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md, gap: space.sm },
+  title: { ...scale.title, color: colors.brand },
+  name: { ...scale.section, color: colors.ink },
+  body: scale.body,
+  caption: { ...scale.caption, color: colors.muted },
+  link: { ...scale.bodyStrong, color: colors.brand },
+  badge: {
+    borderRadius: radius.chip,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    alignSelf: 'flex-start',
+  },
+  button: {
+    minHeight: touchTarget,
+    backgroundColor: colors.brand,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+  },
+  buttonText: { ...scale.bodyStrong, color: colors.onBrand },
+});
