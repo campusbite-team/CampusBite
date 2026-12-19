@@ -6,6 +6,7 @@ import { AppModule } from '../dist/app.module.js';
 import { PrismaService } from '../dist/prisma.service.js';
 import { VersioningType, ValidationPipe } from '@nestjs/common';
 import { checkOrders } from './orders.integration.mjs';
+import { checkNotifications } from './notifications.integration.mjs';
 
 const db = new URL(process.env.DATABASE_URL);
 assert.ok(
@@ -33,6 +34,7 @@ try {
   const { stdout } = await promisify(execFile)(process.execPath, ['test/api.smoke.js', base]);
   console.log(stdout);
   await checkOrders(prisma, base);
+  await checkNotifications(app, prisma, base);
 } finally {
   try {
     await prisma.pickupPoint.deleteMany({ where: { id } });

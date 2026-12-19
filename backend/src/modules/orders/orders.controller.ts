@@ -8,14 +8,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
-import { StudentGuard, type StudentRequest } from './student.guard';
+import { AccessGuard, StudentGuard, type AuthRequest } from '../../common/access.guard';
 
 @ApiTags('Sinh viên')
 @ApiBearerAuth()
 @ApiResponse({ status: 400, description: 'Tham số không hợp lệ' })
 @ApiResponse({ status: 401, description: 'Phiên không hợp lệ' })
 @ApiResponse({ status: 403, description: 'Cần tài khoản sinh viên' })
-@UseGuards(StudentGuard)
+@UseGuards(AccessGuard, StudentGuard)
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
@@ -30,8 +30,8 @@ export class OrdersController {
     required: false,
   })
   @ApiQuery({ name: 'cursor', type: String, required: false })
-  list(@Req() req: StudentRequest, @Query() query: Record<string, unknown>) {
-    return this.orders.list(req.studentId, query);
+  list(@Req() req: AuthRequest, @Query() query: Record<string, unknown>) {
+    return this.orders.list(req.actor.userId, query);
   }
 
   @Get(':orderId')
@@ -39,7 +39,7 @@ export class OrdersController {
   @ApiOperation({ operationId: 'orderDetail', summary: 'Theo dõi đơn hoặc xem biên lai của tôi' })
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy đơn hàng' })
-  detail(@Req() req: StudentRequest, @Param('orderId') id: string) {
-    return this.orders.detail(req.studentId, id);
+  detail(@Req() req: AuthRequest, @Param('orderId') id: string) {
+    return this.orders.detail(req.actor.userId, id);
   }
 }
