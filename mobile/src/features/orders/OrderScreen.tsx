@@ -1,21 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
-import { orderDetail } from './api';
+import { isMissingOrder, orderDetail } from './api';
 import { groupOf, localTime, payments, vnd, type Order } from './model';
 import type { StudentSession } from './session';
 import { Feedback, Status, s } from './ui';
+import OrderTracking from './OrderTracking';
 
 export default function OrderScreen({ id, session }: { id: string; session: StudentSession }) {
-  const query = useQuery(orderDetail(session, id));
+  const focused = useIsFocused();
+  const query = useQuery({ ...orderDetail(session, id), enabled: focused });
   const order = query.data;
-  const missing =
-    isAxiosError(query.error) && [400, 404].includes(query.error.response?.status ?? 0);
+  const missing = isMissingOrder(query.error);
   const refresh = () => void query.refetch();
   return (
     <Screen edges={['top', 'bottom']}>
@@ -34,7 +34,14 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
         ) : (
           <>
             <Feedback query={query} retry={refresh} />
-            {order && <OrderSummary order={order} />}
+            {order && (
+              <OrderSummary
+                key={order.id}
+                order={order}
+                session={session}
+                stale={query.isError || query.isPaused}
+              />
+            )}
           </>
         )}
       </ScrollView>
@@ -42,9 +49,18 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
   );
 }
 
-function OrderSummary({ order }: { order: Order }) {
+function OrderSummary({
+  order,
+  session,
+  stale,
+}: {
+  order: Order;
+  session: StudentSession;
+  stale: boolean;
+}) {
   const active = groupOf(order.status) === 'active';
   const reason = order.history[order.history.length - 1].reason;
+  const progress = <OrderTracking key="tracking" order={order} session={session} stale={stale} />;
   return (
     <>
       <AppText accessibilityRole="header" style={s.title}>
@@ -60,11 +76,12 @@ function OrderSummary({ order }: { order: Order }) {
         <View style={s.line}>
           <AppText style={s.caption}>Điểm nhận</AppText>
           <AppText style={s.name}>{order.pickupPoint.name}</AppText>
-          {active && order.etaAt && (
+          {active && order.status !== 'ARRIVED' && order.etaAt && (
             <AppText style={s.body}>Dự kiến đến lúc {localTime(order.etaAt)}</AppText>
           )}
         </View>
       </Card>
+      {active && progress}
       <Card style={s.card}>
         <AppText style={s.name}>Chi tiết món</AppText>
         {order.items.map((line, index) => (
@@ -105,6 +122,7 @@ function OrderSummary({ order }: { order: Order }) {
           <AppText style={s.body}>Lý do từ chối đối soát: {order.paymentRejectionReason}</AppText>
         )}
       </Card>
+      {!active && progress}
     </>
   );
 }
