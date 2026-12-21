@@ -17,17 +17,17 @@ pnpm install --frozen-lockfile
 cp -n backend/.env.example backend/.env
 cp -n mobile/.env.example mobile/.env
 docker compose up -d --wait postgres
-pnpm db:push
+pnpm db:migrate
+pnpm db:seed
 pnpm dev:backend
 ```
 
-`db:push` dùng cho DB local mới, **không chạy trên DB dùng chung**. Mở `http://localhost:3000/docs` để xem API đang chạy. Chỉ danh sách điểm nhận đọc PostgreSQL; các endpoint demo cũ vẫn lưu trong RAM, chưa có xác thực. Không đưa bản demo lên Internet.
+Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Bản local dùng một sinh viên mẫu cố định và mã quán trên URL cho tới #18. Chưa có xác thực. Chỉ dùng dữ liệu giả và không công khai API.
 
-Để có dữ liệu xem thử trên máy cá nhân:
-
-```sh
-docker compose exec postgres psql -U campusbite -c "INSERT INTO pickup_points (id, name) VALUES (gen_random_uuid(), 'Cổng B2 · KTX khu B') ON CONFLICT DO NOTHING"
-```
+- `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
+- Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.
+- Trên PowerShell dùng `if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }` thay cho lệnh `cp -n`. Làm tương tự cho mobile.
+- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md) và [test khởi động lại API](backend/README.md#kiểm-thử).
 
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 

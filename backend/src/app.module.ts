@@ -1,3 +1,4 @@
+import { Store } from './store';
 import { Module } from '@nestjs/common';
 import { CustomerController } from './customer/customer.controller';
 import { ShopController } from './shop/shop.controller';
@@ -6,6 +7,6 @@ import { PrismaService } from './prisma.service';
 
 @Module({
   controllers: [CustomerController, ShopController, PickupPointsController],
-  providers: [PrismaService],
+  providers: [PrismaService, Store],
 })
 export class AppModule {}

@@ -14,3 +14,10 @@
 - Thành viên quyết định: lấy Figma làm chuẩn khoảng 90%, bám API contract thay vì backend demo, cho phép tạo thêm asset.
 - Phạm vi: `mobile/app/`, `mobile/src/shared/` (theme, UI dùng chung, phân loại lỗi API, theo dõi mạng), `mobile/src/features/restaurants`, `profile`, `shop-home`, `pickup`, `mobile/test/`, ảnh trong `mobile/assets/images/` tải từ Figma của nhóm.
 - Kiểm chứng: `pnpm check` (9 test mobile), xuất bundle Android bằng Expo, chạy bản web với mock theo contract và so ảnh chụp với Figma; build APK dev mới (có NetInfo native) và chạy trên máy ảo Android 15 với mock theo contract: màn Khám phá, Cá nhân, Tổng quan của quán và đổi vai trò hiển thị đúng. Trong lúc thử, app bị crash native (SIGSEGV trong `MountingCoordinator::pullTransaction`) vài lần ở lần mở đầu tiên rồi không lặp lại được (10/10 lần mở sau đều ổn); chưa rõ nguyên nhân. Chưa chạy trên Android 13 (API 33).
+
+## Lưu trữ backend và đối chiếu API (#16)
+
+- Người phụ trách theo phân công: Nguyễn Thành Nam. Công cụ: OpenAI Codex trong ChatGPT. Mức **L3** cho bản vá này.
+- Nam cung cấp nhiệm vụ, tiêu chí nghiệm thu và chọn tự quản lý việc push. Chưa ghi nhận bước tự sửa mã, review hay chạy thử độc lập của Nam.
+- AI soạn schema, migration và seed trong `backend/prisma`, Store, DTO, controller, Swagger trong `backend/src`, kiểm thử `backend/test`, scripts, CI, README và đối chiếu `docs/api/issue-16.md`.
+- Kiểm chứng tự động trên Linux, PostgreSQL 16.16 và Node 24.24.0. Format, lint, typecheck, contract, build và test tích hợp hai tiến trình đạt. Lệnh tổng hợp pnpm check gặp EPERM khi tsx mở socket IPC. Đã chạy trực tiếp `node --import tsx --test test/*.test.ts` trong backend và mobile. Cần cập nhật kết quả kiểm chứng của thành viên và CI khi có PR.

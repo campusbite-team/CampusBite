@@ -2,309 +2,315 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Dish, Order, OrderStatus, Restaurant } from './models';
+import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from './prisma.service';
+import type { CreateOrderDto, QueryRestaurantsDto } from './customer/customer.dto';
+import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
 
-/** Luồng trạng thái hợp lệ: from -> [to...] */
-const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['ACCEPTED', 'REJECTED', 'CANCELLED'],
-  ACCEPTED: ['READY'],
-  READY: ['COMPLETED'],
+// Temporary demo identity. Replace with authenticated principal in #18.
+const studentId = '00000000-0000-4000-8000-000000000020';
+const transitions: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ['PREPARING', 'REJECTED', 'CANCELLED'],
+  PREPARING: ['DELIVERING'],
+  DELIVERING: ['ARRIVED'],
+  ARRIVED: ['COMPLETED'],
   COMPLETED: [],
   REJECTED: [],
   CANCELLED: [],
 };
 
-/** Trạng thái mà khách hàng được phép tự đặt. */
-export const CUSTOMER_TRANSITIONS: OrderStatus[] = ['CANCELLED'];
-
-const restaurants: Restaurant[] = [
-  {
-    id: 'R01',
-    name: 'Quán Cơm Tấm Cô Ba',
-    address: '45 Tô Ký, Ký túc xá khu B',
-    area: 'Ký túc xá khu B',
-    rating: 4.6,
-    isOpen: true,
-    imageUrl: 'https://placehold.co/600x400?text=Com+tam',
-  },
-  {
-    id: 'R02',
-    name: 'Bún Bò Huế Oanh',
-    address: '12 Nội khu Ký túc xá khu A',
-    area: 'Ký túc xá khu A',
-    rating: 4.4,
-    isOpen: true,
-    imageUrl: 'https://placehold.co/600x400?text=Bun+bo',
-  },
-  {
-    id: 'R03',
-    name: 'Trà Sữa Mộc',
-    address: '8 Làng Đại học, Thủ Đức',
-    area: 'Làng Đại học',
-    rating: 4.8,
-    isOpen: false,
-    imageUrl: 'https://placehold.co/600x400?text=Tra+sua',
-  },
-];
-
-const dishes: Dish[] = [
-  {
-    id: 'D01',
-    restaurantId: 'R01',
-    name: 'Cơm tấm sườn bì chả',
-    price: 35000,
-    description: 'Sườn nướng, bì, chả trứng, đồ chua',
-    imageUrl: 'https://placehold.co/300x200?text=Com+tam',
-    isAvailable: true,
-  },
-  {
-    id: 'D02',
-    restaurantId: 'R01',
-    name: 'Cơm tấm sườn nướng',
-    price: 32000,
-    description: 'Sườn nướng mật ong',
-    imageUrl: 'https://placehold.co/300x200?text=Suon',
-    isAvailable: true,
-  },
-  {
-    id: 'D03',
-    restaurantId: 'R01',
-    name: 'Canh chua cá lóc',
-    price: 20000,
-    description: 'Canh chua miền Nam',
-    imageUrl: 'https://placehold.co/300x200?text=Canh',
-    isAvailable: false,
-  },
-  {
-    id: 'D04',
-    restaurantId: 'R02',
-    name: 'Bún bò Huế đặc biệt',
-    price: 40000,
-    description: 'Bò bắp, chả, giò heo',
-    imageUrl: 'https://placehold.co/300x200?text=Bun+bo',
-    isAvailable: true,
-  },
-  {
-    id: 'D05',
-    restaurantId: 'R02',
-    name: 'Bún bò tái',
-    price: 35000,
-    description: 'Bò tái mềm',
-    imageUrl: 'https://placehold.co/300x200?text=Bun+tai',
-    isAvailable: true,
-  },
-  {
-    id: 'D06',
-    restaurantId: 'R03',
-    name: 'Trà sữa trân châu đường đen',
-    price: 25000,
-    description: 'Size M, ít đá',
-    imageUrl: 'https://placehold.co/300x200?text=Tra+sua',
-    isAvailable: true,
-  },
-  {
-    id: 'D07',
-    restaurantId: 'R03',
-    name: 'Trà đào cam sả',
-    price: 22000,
-    description: 'Size M',
-    imageUrl: 'https://placehold.co/300x200?text=Tra+dao',
-    isAvailable: true,
-  },
-];
-
-const orders: Order[] = [];
-let orderSeq = 0;
-let dishSeq = dishes.length;
-
-const now = () => new Date().toISOString();
-const dayKey = (iso: string) => iso.slice(0, 10).replace(/-/g, '');
-
-export function listRestaurants(query: { q?: string; area?: string; openOnly?: boolean }) {
-  const keyword = query.q?.trim().toLowerCase();
-  return restaurants.filter((r) => {
-    if (query.area && r.area !== query.area) return false;
-    if (query.openOnly && !r.isOpen) return false;
-    if (keyword && !`${r.name} ${r.address}`.toLowerCase().includes(keyword)) return false;
-    return true;
-  });
+export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
+  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
+  if (!transitions[from].includes(to)) throw new ConflictException('Sai thứ tự xử lý đơn');
 }
 
-export function findRestaurant(id: string) {
-  const restaurant = restaurants.find((r) => r.id === id);
-  if (!restaurant) throw new NotFoundException(`Không tìm thấy cửa hàng ${id}`);
-  return restaurant;
-}
+const receipt = {
+  items: {
+    orderBy: { position: 'asc' },
+    select: { dishId: true, name: true, quantity: true, unitPrice: true, note: true },
+  },
+  history: { orderBy: { version: 'asc' }, select: { status: true, at: true, reason: true } },
+} satisfies Prisma.OrderInclude;
 
-export function listDishes(restaurantId: string) {
-  findRestaurant(restaurantId);
-  return dishes.filter((d) => d.restaurantId === restaurantId);
-}
-
-export function createOrder(input: {
-  restaurantId: string;
-  customerName: string;
-  phone: string;
-  address: string;
-  note?: string;
-  items: { dishId: string; quantity: number }[];
-}) {
-  const restaurant = findRestaurant(input.restaurantId);
-  if (!restaurant.isOpen) {
-    throw new BadRequestException(`Cửa hàng ${restaurant.name} đang đóng cửa`);
-  }
-
-  const seen = new Set<string>();
-  const items = input.items.map((line) => {
-    if (seen.has(line.dishId)) {
-      throw new BadRequestException(`Món ${line.dishId} bị lặp trong đơn`);
-    }
-    seen.add(line.dishId);
-
-    const dish = dishes.find((d) => d.id === line.dishId && d.restaurantId === restaurant.id);
-    if (!dish) {
-      throw new BadRequestException(`Món ${line.dishId} không thuộc cửa hàng ${restaurant.id}`);
-    }
-    if (!dish.isAvailable) {
-      throw new BadRequestException(`Món ${dish.name} đang tạm hết`);
-    }
-    return {
-      dishId: dish.id,
-      name: dish.name,
-      unitPrice: dish.price,
-      quantity: line.quantity,
-      lineTotal: dish.price * line.quantity,
-    };
-  });
-
-  orderSeq += 1;
-  const at = now();
-  const order: Order = {
-    id: `CB${dayKey(at)}-${String(orderSeq).padStart(3, '0')}`,
-    restaurantId: restaurant.id,
-    restaurantName: restaurant.name,
-    customerName: input.customerName.trim(),
-    phone: input.phone,
-    address: input.address.trim(),
-    note: input.note?.trim() || undefined,
+function present(row: Prisma.OrderGetPayload<{ include: typeof receipt }>) {
+  const {
+    customerName,
+    customerPhone,
+    pickupPointId,
+    pickupName,
     items,
-    total: items.reduce((sum, item) => sum + item.lineTotal, 0),
-    status: 'PENDING',
-    createdAt: at,
-    updatedAt: at,
-    statusHistory: [{ status: 'PENDING', at }],
+    history,
+    note,
+    etaAt,
+    paymentRejectionReason,
+    ...order
+  } = row;
+  return {
+    id: order.id,
+    code: order.code,
+    restaurantId: order.restaurantId,
+    restaurantName: order.restaurantName,
+    shopPhone: order.shopPhone,
+    subtotal: order.subtotal,
+    deliveryFee: order.deliveryFee,
+    total: order.total,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    status: order.status,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+    version: order.version,
+    customer: { name: customerName, phone: customerPhone },
+    pickupPoint: { id: pickupPointId, name: pickupName },
+    items: items.map((i) => ({ ...i, note: i.note ?? undefined })),
+    history: history.map((e) => ({ ...e, reason: e.reason ?? undefined })),
+    note: note ?? undefined,
+    etaAt: etaAt ?? undefined,
+    paymentRejectionReason: paymentRejectionReason ?? undefined,
   };
-  orders.push(order);
-  return order;
+}
+function restaurantView(r: Restaurant) {
+  return {
+    id: r.id,
+    name: r.name,
+    address: r.address,
+    imageUrl: r.imageUrl,
+    isOpen: r.isOpen,
+    deliveryFee: r.deliveryFeeEnabled ? r.deliveryFee : 0,
+  };
 }
 
-export function findOrder(id: string) {
-  const order = orders.find((o) => o.id === id);
-  if (!order) throw new NotFoundException(`Không tìm thấy đơn hàng ${id}`);
-  return order;
-}
+const dishFields = {
+  id: true,
+  name: true,
+  price: true,
+  imageUrl: true,
+  description: true,
+  isAvailable: true,
+  isHidden: true,
+} satisfies Prisma.DishSelect;
 
-export function listShopOrders(shopId: string, status?: string) {
-  findRestaurant(shopId);
-  const list = orders.filter((o) => o.restaurantId === shopId);
-  return status ? list.filter((o) => o.status === status) : list;
-}
+@Injectable()
+export class Store {
+  constructor(private readonly db: PrismaService) {}
 
-/**
- * Đổi trạng thái đơn. `shopId` null = khách hàng (chỉ được CANCELLED).
- * Sai thứ tự trạng thái -> 409; sai quyền -> 403.
- */
-export function transitionOrder(
-  orderId: string,
-  to: OrderStatus,
-  opts: { shopId?: string; note?: string },
-) {
-  const order = findOrder(orderId);
-
-  if (opts.shopId) {
-    findRestaurant(opts.shopId);
-    if (order.restaurantId !== opts.shopId) {
-      throw new ForbiddenException(`Đơn ${orderId} không thuộc cửa hàng ${opts.shopId}`);
-    }
-  } else if (!CUSTOMER_TRANSITIONS.includes(to)) {
-    throw new ForbiddenException(`Khách hàng không được đổi đơn sang ${to}`);
+  async listRestaurants({ q, area, openOnly, limit = 20, cursor }: QueryRestaurantsDto) {
+    const keyword = q?.trim();
+    const where: Prisma.RestaurantWhereInput = {
+      area,
+      isOpen: openOnly || undefined,
+      OR: keyword
+        ? [
+            { name: { contains: keyword, mode: 'insensitive' } },
+            { address: { contains: keyword, mode: 'insensitive' } },
+          ]
+        : undefined,
+    };
+    if (cursor && !(await this.db.restaurant.findFirst({ where: { ...where, id: cursor } })))
+      throw new BadRequestException('Cursor không hợp lệ');
+    const rows = await this.db.restaurant.findMany({
+      where,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    return {
+      items: rows.slice(0, limit).map(restaurantView),
+      nextCursor: rows.length > limit ? rows[limit - 1].id : null,
+    };
   }
 
-  if (!TRANSITIONS[order.status].includes(to)) {
-    throw new ConflictException(
-      `Không thể chuyển đơn từ ${order.status} sang ${to}. Cho phép: ${TRANSITIONS[order.status].join(', ') || 'không có'}`,
+  async findRestaurant(id: string) {
+    const row = await this.db.restaurant.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Không tìm thấy quán');
+    return restaurantView(row);
+  }
+
+  async listDishes(restaurantId: string, shop = false) {
+    await this.findRestaurant(restaurantId);
+    return this.db.dish.findMany({
+      select: dishFields,
+      where: { restaurantId, isHidden: shop ? undefined : false },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  async patchShop(id: string, patch: { isOpen?: boolean }) {
+    await this.findRestaurant(id);
+    return restaurantView(
+      await this.db.restaurant.update({ where: { id }, data: { isOpen: patch.isOpen } }),
     );
   }
 
-  order.status = to;
-  order.updatedAt = now();
-  order.statusHistory.push(
-    opts.note
-      ? { status: to, at: order.updatedAt, note: opts.note }
-      : { status: to, at: order.updatedAt },
-  );
-  return order;
-}
+  async addDish(restaurantId: string, input: CreateDishDto) {
+    await this.findRestaurant(restaurantId);
+    return this.db.dish.create({
+      select: dishFields,
+      data: {
+        ...input,
+        restaurantId,
+        name: input.name.trim(),
+        imageUrl: input.imageUrl ?? 'https://placehold.co/300x200?text=CampusBite',
+      },
+    });
+  }
 
-export function patchShop(shopId: string, patch: { isOpen?: boolean }) {
-  const restaurant = findRestaurant(shopId);
-  if (patch.isOpen !== undefined) restaurant.isOpen = patch.isOpen;
-  return restaurant;
-}
+  async updateDish(restaurantId: string, id: string, patch: UpdateDishDto) {
+    if (!Object.values(patch).some((v) => v !== undefined)) throw new BadRequestException();
+    const [changed] = await this.db.dish.updateManyAndReturn({
+      select: dishFields,
+      where: { id, restaurantId },
+      data: { ...patch, name: patch.name?.trim() },
+    });
+    if (!changed) throw new NotFoundException('Không tìm thấy món');
+    return changed;
+  }
 
-export function addDish(
-  shopId: string,
-  input: {
-    name: string;
-    price: number;
-    description?: string;
-    imageUrl?: string;
-    isAvailable?: boolean;
-  },
-) {
-  findRestaurant(shopId);
-  dishSeq += 1;
-  const dish: Dish = {
-    id: `D${String(dishSeq).padStart(2, '0')}`,
-    restaurantId: shopId,
-    name: input.name.trim(),
-    price: input.price,
-    description: input.description?.trim() ?? '',
-    imageUrl: input.imageUrl ?? 'https://placehold.co/300x200?text=CampusBite',
-    isAvailable: input.isAvailable ?? true,
-  };
-  dishes.push(dish);
-  return dish;
-}
+  createOrder(input: CreateOrderDto) {
+    return this.db.$transaction(
+      async (tx) => {
+        const { restaurantId, pickupPointId, paymentMethod } = input;
+        const restaurant = await tx.restaurant.findUnique({
+          where: { id: restaurantId },
+          include: { owner: { select: { phone: true } } },
+        });
+        if (!restaurant) throw new NotFoundException();
+        if (!restaurant.isOpen || !restaurant.owner)
+          throw new ConflictException('Quán chưa nhận đơn');
+        const student = await tx.user.findUniqueOrThrow({
+          where: { id: studentId, role: 'STUDENT' },
+        });
+        const point = await tx.pickupPoint.findUnique({ where: { id: pickupPointId } });
+        if (!point) throw new BadRequestException('Điểm nhận không hợp lệ');
+        const ids = input.items.map((i) => i.dishId.toLowerCase());
+        if (new Set(ids).size !== ids.length) throw new BadRequestException('Trùng món');
+        const dishes = await tx.dish.findMany({ where: { id: { in: ids }, restaurantId } });
+        const items = input.items.map((line, position) => {
+          const dish = dishes.find((d) => d.id === ids[position]);
+          if (!dish) throw new BadRequestException('Món không thuộc quán');
+          if (!dish.isAvailable || dish.isHidden) throw new ConflictException('Món không còn bán');
+          return {
+            position,
+            dishId: dish.id,
+            name: dish.name,
+            unitPrice: dish.price,
+            quantity: line.quantity,
+            note: line.note?.trim() || undefined,
+          };
+        });
+        const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+        const deliveryFee = restaurantView(restaurant).deliveryFee;
+        const total = subtotal + deliveryFee;
+        if (total > 2147483647) throw new BadRequestException('Tổng vượt giới hạn VND');
+        if (total !== input.expectedTotal)
+          throw new ConflictException({
+            code: 'TOTAL_CHANGED',
+            message: 'Tổng tiền đã thay đổi',
+            currentTotal: total,
+          });
+        const code = 'CB' + randomUUID().replaceAll('-', '').toUpperCase();
+        const at = new Date();
+        return present(
+          await tx.order.create({
+            data: {
+              code,
+              studentId,
+              restaurantId,
+              pickupPointId,
+              pickupName: point.name,
+              customerName: student.name,
+              customerPhone: student.phone,
+              restaurantName: restaurant.name,
+              shopPhone: restaurant.owner.phone,
+              note: input.note?.trim() || undefined,
+              subtotal,
+              deliveryFee,
+              total,
+              paymentMethod,
+              createdAt: at,
+              updatedAt: at,
+              items: { create: items },
+              history: { create: { version: 1, status: 'PENDING', at } },
+            },
+            include: receipt,
+          }),
+        );
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
 
-export function updateDish(
-  shopId: string,
-  id: string,
-  patch: { name?: string; price?: number; description?: string; isAvailable?: boolean },
-) {
-  const dish = dishes.find((d) => d.id === id && d.restaurantId === shopId);
-  if (!dish) throw new NotFoundException(`Không tìm thấy món ${id} của cửa hàng ${shopId}`);
-  if (patch.name !== undefined) dish.name = patch.name.trim();
-  if (patch.price !== undefined) dish.price = patch.price;
-  if (patch.description !== undefined) dish.description = patch.description.trim();
-  if (patch.isAvailable !== undefined) dish.isAvailable = patch.isAvailable;
-  return dish;
-}
+  async findOrder(id: string) {
+    const row = await this.db.order.findUnique({ where: { id, studentId }, include: receipt });
+    if (!row) throw new NotFoundException();
+    return present(row);
+  }
 
-export function shopSummary(shopId: string) {
-  const restaurant = findRestaurant(shopId);
-  const shopOrders = orders.filter((o) => o.restaurantId === shopId);
-  const today = dayKey(now());
-  const todays = shopOrders.filter((o) => dayKey(o.createdAt) === today);
-  return {
-    ordersToday: todays.length,
-    pending: shopOrders.filter((o) => o.status === 'PENDING').length,
-    revenueToday: todays
-      .filter((o) => o.status === 'COMPLETED')
-      .reduce((sum, o) => sum + o.total, 0),
-    dishes: dishes.filter((d) => d.restaurantId === shopId).length,
-    isOpen: restaurant.isOpen,
-  };
+  async listShopOrders(restaurantId: string, status?: OrderStatus) {
+    await this.findRestaurant(restaurantId);
+    const rows = await this.db.order.findMany({
+      where: { restaurantId, status },
+      include: receipt,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    });
+    return rows.map(present);
+  }
+
+  transitionOrder(id: string, action: UpdateShopOrderStatusDto, shopId?: string) {
+    return this.db.$transaction(async (tx) => {
+      const row = await tx.order.findUnique({ where: { id } });
+      if (!row) throw new NotFoundException();
+      if (shopId ? row.restaurantId !== shopId.toLowerCase() : row.studentId !== studentId)
+        throw new ForbiddenException();
+      const { status, etaMinutes, reason } = action;
+      checkTransition(row.status, status, !!shopId);
+      if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
+        throw new ConflictException('QR chưa đối soát');
+      const at = new Date();
+      const version = row.version + 1;
+      const result = await tx.order.updateMany({
+        where: { id, version: row.version },
+        data: {
+          status,
+          version,
+          updatedAt: at,
+          etaAt: status === 'PREPARING' ? new Date(at.getTime() + etaMinutes * 60000) : undefined,
+          paymentStatus: status === 'COMPLETED' ? 'PAID' : undefined,
+        },
+      });
+      if (!result.count) throw new ConflictException('Đơn đã thay đổi');
+      await tx.orderEvent.create({
+        data: {
+          orderId: id,
+          status,
+          at,
+          version,
+          reason: status === 'REJECTED' ? reason.trim() : undefined,
+        },
+      });
+      return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
+    });
+  }
+
+  async shopSummary(restaurantId: string) {
+    const { isOpen } = await this.findRestaurant(restaurantId);
+    // Daily summary uses Vietnam local midnight (UTC+7).
+    const offset = 7 * 3600000;
+    const start = Math.floor((Date.now() + offset) / 86400000) * 86400000 - offset;
+    const today = {
+      restaurantId,
+      createdAt: { gte: new Date(start), lt: new Date(start + 86400000) },
+    };
+    const [ordersToday, pending, revenue, dishes] = await this.db.$transaction([
+      this.db.order.count({ where: today }),
+      this.db.order.count({ where: { restaurantId, status: 'PENDING' } }),
+      this.db.order.aggregate({ where: { ...today, status: 'COMPLETED' }, _sum: { total: true } }),
+      this.db.dish.count({ where: { restaurantId } }),
+    ]);
+    return { ordersToday, pending, revenueToday: revenue._sum.total ?? 0, dishes, isOpen };
+  }
 }
