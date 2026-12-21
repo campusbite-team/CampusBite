@@ -46,6 +46,7 @@ export default function DishScreen() {
   const line = useCart((state) =>
     state.shop?.id === shopId ? state.lines.find((l) => l.dishId === params.dishId) : undefined,
   );
+  const remove = useCart((state) => state.remove);
 
   const goBack = () =>
     router.canGoBack() ? router.back() : router.replace(shopId ? shopHref(shopId) : '/student');
@@ -54,13 +55,28 @@ export default function DishScreen() {
     shop.kind === 'failure' ? shop.failure : dishes.kind === 'failure' ? dishes.failure : undefined;
   let body: ReactNode;
   if (!valid || (dishes.kind === 'ready' && !dish)) {
+    // Giỏ báo "Mở món để bỏ khỏi giỏ" cho cả món bị ẩn hay xoá, nên phải bỏ được món ngay tại đây.
     body = (
       <StateView
         state="empty"
         icon="menu"
         title="Món không còn trong thực đơn"
-        detail="Quán có thể vừa ẩn hoặc xoá món này."
-        action={{ label: 'Xem thực đơn', onPress: goBack }}
+        detail={
+          line
+            ? 'Quán có thể vừa ẩn hoặc xoá món này. Bỏ món khỏi giỏ để tiếp tục đặt các món còn lại.'
+            : 'Quán có thể vừa ẩn hoặc xoá món này.'
+        }
+        action={
+          line
+            ? {
+                label: 'Bỏ món khỏi giỏ',
+                onPress: () => {
+                  remove(line.dishId);
+                  goBack();
+                },
+              }
+            : { label: 'Xem thực đơn', onPress: goBack }
+        }
       />
     );
   } else if (failure) {
