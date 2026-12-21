@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
 import { checkAuth, checkLogs, prepareAccounts } from './auth.integration.mjs';
+import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -25,6 +26,7 @@ process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
 
 let tokens;
+let checkout;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
     env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
@@ -45,7 +47,19 @@ async function api(fn) {
       }),
     ]);
     const swagger = await (await fetch(url + '/docs-json')).json();
-    assert.ok(swagger.paths['/api/v1/orders']);
+    for (const path of ['/orders', '/orders/preview']) {
+      const operation = swagger.paths['/api/v1' + path].post;
+      for (const status of Object.keys(contract.paths[path].post.responses))
+        assert.ok(operation.responses[status], path + ' ' + status);
+      const keys = operation.parameters.filter(
+        (p) => p.in === 'header' && p.name.toLowerCase() === 'idempotency-key',
+      );
+      assert.equal(keys.length, path === '/orders' ? 1 : 0);
+      if (keys.length) {
+        assert.equal(keys[0].required, true);
+        assert.equal(keys[0].schema.format, 'uuid');
+      }
+    }
     for (const path of [
       '/orders/{orderId}/payment/report',
       '/shops/me/orders/{orderId}/payment/confirm',
@@ -74,6 +88,8 @@ async function api(fn) {
       Event: 'Event',
       Contact: 'Contact',
       Pickup: 'Pickup',
+      PreviewInput: 'PreviewInput',
+      Quote: 'Quote',
       CreateOrderDto: 'Checkout',
       CreateOrderItemDto: 'Line',
     })) {
@@ -101,9 +117,10 @@ async function api(fn) {
           ),
         );
       assert.deepEqual(normalize(await response.json()), normalize(example));
-      console.log(
-        'PASS Swagger required fields and properties for 14 schemas, QR_PREPARING example',
-      );
+      console.log('PASS Swagger checkout headers, fields for 16 schemas and QR_PREPARING example');
+      checkout = await checkCheckout(url + '/api/v1', tokens, db, contract);
+    } else {
+      await verifyCheckoutRestart(url + '/api/v1', tokens, db, checkout);
     }
     return await fn(url + '/api/v1', tokens);
   } finally {
@@ -127,7 +144,7 @@ async function checkStudentOwnership() {
     expectedTotal: total,
     items: items.map(({ dishId, quantity }) => ({ dishId, quantity })),
   };
-  const order = await store.createOrder(input, secondId);
+  const order = await store.createOrder(input, secondId, crypto.randomUUID());
   assert.deepEqual(await store.findOrder(order.id, secondId), order);
   assert.equal(order.pickupPoint.name, pickupPoint.name);
   await assert.rejects(store.findOrder(order.id, demoId), { status: 404 });

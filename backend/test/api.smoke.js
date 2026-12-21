@@ -11,7 +11,13 @@ async function request(base, tokens, path, method = 'GET', body, status = 200) {
     : tokens.student;
   const res = await fetch(base + path, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + access },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + access,
+      ...(path === '/orders' && method === 'POST'
+        ? { 'Idempotency-Key': crypto.randomUUID() }
+        : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10000),
   });
