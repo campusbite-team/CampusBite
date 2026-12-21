@@ -11,5 +11,150 @@ model PickupPoint {
   id   String @id @default(uuid()) @db.Uuid
   name String @unique
 
+  students User[]
+  orders   Order[]
+
   @@map("pickup_points")
+}
+
+enum Role {
+  STUDENT
+  SHOP
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  DELIVERING
+  ARRIVED
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  QR
+}
+
+enum PaymentStatus {
+  UNPAID
+  REPORTED
+  PAID
+}
+
+model User {
+  confirmedPayments    Payment[]
+  id                   String       @id @default(uuid()) @db.Uuid
+  email                String       @unique
+  name                 String
+  phone                String
+  role                 Role
+  passwordHash         String?
+  shopId               String?      @unique @db.Uuid
+  shop                 Restaurant?  @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  defaultPickupPointId String?      @db.Uuid
+  defaultPickupPoint   PickupPoint? @relation(fields: [defaultPickupPointId], references: [id])
+  orders               Order[]
+}
+
+model Restaurant {
+  id                 String  @id @default(uuid()) @db.Uuid
+  owner              User?
+  name               String
+  address            String
+  area               String
+  imageUrl           String
+  isOpen             Boolean @default(true)
+  deliveryFeeEnabled Boolean @default(false)
+  deliveryFee        Int     @default(0)
+  dishes             Dish[]
+  orders             Order[]
+}
+
+model Dish {
+  id           String      @id @default(uuid()) @db.Uuid
+  restaurantId String      @db.Uuid
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
+  name         String
+  price        Int
+  description  String      @default("")
+  imageUrl     String
+  isHidden     Boolean     @default(false)
+  isAvailable  Boolean     @default(true)
+  lines        OrderLine[]
+
+  @@index([restaurantId])
+}
+
+model Order {
+  id                     String        @id @default(uuid()) @db.Uuid
+  code                   String        @unique
+  studentId              String        @db.Uuid
+  student                User          @relation(fields: [studentId], references: [id])
+  restaurantId           String        @db.Uuid
+  restaurant             Restaurant    @relation(fields: [restaurantId], references: [id])
+  pickupPointId          String        @db.Uuid
+  pickupPoint            PickupPoint   @relation(fields: [pickupPointId], references: [id])
+  restaurantName         String
+  shopPhone              String
+  customerName           String
+  customerPhone          String
+  pickupName             String
+  note                   String?
+  subtotal               Int
+  deliveryFee            Int
+  total                  Int
+  paymentMethod          PaymentMethod
+  paymentStatus          PaymentStatus @default(UNPAID)
+  paymentRejectionReason String?
+  payment                Payment?
+  status                 OrderStatus   @default(PENDING)
+  etaAt                  DateTime?     @db.Timestamptz(3)
+  createdAt              DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @db.Timestamptz(3)
+  version                Int           @default(1)
+  items                  OrderLine[]
+  history                OrderEvent[]
+
+  @@index([studentId, createdAt])
+  @@index([restaurantId, status, createdAt])
+}
+
+model OrderLine {
+  orderId   String  @db.Uuid
+  order     Order   @relation(fields: [orderId], references: [id])
+  position  Int
+  dishId    String  @db.Uuid
+  dish      Dish    @relation(fields: [dishId], references: [id])
+  name      String
+  unitPrice Int
+  quantity  Int
+  note      String?
+
+  @@id([orderId, position])
+  @@unique([orderId, dishId])
+}
+
+model OrderEvent {
+  orderId String      @db.Uuid
+  order   Order       @relation(fields: [orderId], references: [id])
+  version Int
+  status  OrderStatus
+  at      DateTime    @default(now()) @db.Timestamptz(3)
+  reason  String?
+
+  @@id([orderId, version])
+}
+
+model Payment {
+  confirmedById String?   @db.Uuid
+  confirmedAt   DateTime? @db.Timestamptz(3)
+  confirmedBy   User?     @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
+  orderId       String    @id @db.Uuid
+  order         Order     @relation(fields: [orderId], references: [id])
+  amount        Int
+  reference     String    @unique
+  qrPayload     String
+  testOnly      Boolean   @default(true)
 }

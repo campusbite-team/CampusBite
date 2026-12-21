@@ -2,8 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export const ORDER_STATUSES = [
   'PENDING',
-  'ACCEPTED',
-  'READY',
+  'PREPARING',
+  'DELIVERING',
+  'ARRIVED',
   'COMPLETED',
   'REJECTED',
   'CANCELLED',
@@ -14,125 +15,120 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const AREAS = ['Ký túc xá khu A', 'Ký túc xá khu B', 'Làng Đại học'] as const;
 
 export class Dish {
-  @ApiProperty({ example: 'D01' })
+  @ApiProperty({ format: 'uuid' })
   id: string;
-
-  @ApiProperty({ example: 'R01' })
-  restaurantId: string;
-
-  @ApiProperty({ example: 'Cơm tấm sườn bì chả' })
+  @ApiProperty()
   name: string;
-
-  @ApiProperty({ example: 35000, description: 'Đơn vị: VND' })
+  @ApiProperty()
   price: number;
-
-  @ApiProperty({ example: 'Sườn nướng, bì, chả trứng, đồ chua' })
-  description: string;
-
-  @ApiProperty({ example: 'https://placehold.co/300x200?text=Com+tam' })
-  imageUrl: string;
-
-  @ApiProperty({ example: true })
+  @ApiProperty()
   isAvailable: boolean;
-}
-
-export class Restaurant {
-  @ApiProperty({ example: 'R01' })
-  id: string;
-
-  @ApiProperty({ example: 'Quán Cơm Tấm Cô Ba' })
-  name: string;
-
-  @ApiProperty({ example: '45 Tô Ký, Ký túc xá khu B' })
-  address: string;
-
-  @ApiProperty({ enum: AREAS, example: 'Ký túc xá khu B' })
-  area: string;
-
-  @ApiProperty({ example: 4.6, description: 'Điểm đánh giá 0-5' })
-  rating: number;
-
-  @ApiProperty({ example: true, description: 'Quán đang mở nhận đơn hay không' })
-  isOpen: boolean;
-
-  @ApiProperty({ example: 'https://placehold.co/600x400?text=Com+tam' })
+  @ApiProperty({ format: 'uri' })
   imageUrl: string;
+  @ApiProperty()
+  description: string;
+  @ApiProperty()
+  isHidden: boolean;
 }
-
-export class RestaurantDetail extends Restaurant {
-  @ApiProperty({ type: [Dish] })
-  dishes: Dish[];
-}
-
-export class OrderItem {
-  @ApiProperty({ example: 'D01' })
-  dishId: string;
-
-  @ApiProperty({ example: 'Cơm tấm sườn bì chả' })
-  name: string;
-
-  @ApiProperty({ example: 35000 })
-  unitPrice: number;
-
-  @ApiProperty({ example: 2 })
-  quantity: number;
-
-  @ApiProperty({ example: 70000 })
-  lineTotal: number;
-}
-
-export class OrderStatusEvent {
-  @ApiProperty({ enum: ORDER_STATUSES, example: 'PENDING' })
-  status: string;
-
-  @ApiProperty({ example: '2026-11-03T07:10:00.000Z' })
-  at: string;
-
-  @ApiPropertyOptional({ example: 'Hết nguyên liệu' })
-  note?: string;
-}
-
-export class Order {
-  @ApiProperty({ example: 'CB20261103-001' })
+export class Restaurant {
+  @ApiProperty({ format: 'uuid' })
   id: string;
-
-  @ApiProperty({ example: 'R01' })
-  restaurantId: string;
-
-  @ApiProperty({ example: 'Quán Cơm Tấm Cô Ba' })
-  restaurantName: string;
-
-  @ApiProperty({ example: 'Nguyễn Văn A' })
-  customerName: string;
-
-  @ApiProperty({ example: '0901234567' })
-  phone: string;
-
-  @ApiProperty({ example: 'Ký túc xá B2, phòng 305' })
+  @ApiProperty()
+  name: string;
+  @ApiProperty()
   address: string;
-
-  @ApiPropertyOptional({ example: 'Ít đá, không hành' })
+  @ApiProperty({ format: 'uri' })
+  imageUrl: string;
+  @ApiProperty()
+  isOpen: boolean;
+  @ApiProperty()
+  deliveryFee: number;
+}
+export class Pickup {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+  @ApiProperty()
+  name: string;
+}
+export class Contact {
+  @ApiProperty()
+  name: string;
+  @ApiProperty()
+  phone: string;
+}
+export class PurchasedLine {
+  @ApiProperty({ format: 'uuid' })
+  dishId: string;
+  @ApiProperty()
+  quantity: number;
+  @ApiPropertyOptional()
   note?: string;
-
-  @ApiProperty({ type: [OrderItem] })
-  items: OrderItem[];
-
-  @ApiProperty({ example: 70000 })
-  total: number;
-
-  @ApiProperty({ enum: ORDER_STATUSES, example: 'PENDING' })
+  @ApiProperty()
+  name: string;
+  @ApiProperty()
+  unitPrice: number;
+}
+export class Event {
+  @ApiProperty({
+    enum: ORDER_STATUSES,
+  })
   status: string;
-
-  @ApiProperty({ example: '2026-11-03T07:10:00.000Z' })
+  @ApiProperty({ format: 'date-time' })
+  at: string;
+  @ApiPropertyOptional()
+  reason?: string;
+}
+export class Order {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+  @ApiProperty()
+  code: string;
+  @ApiProperty({ format: 'uuid' })
+  restaurantId: string;
+  @ApiProperty()
+  restaurantName: string;
+  @ApiProperty()
+  shopPhone: string;
+  @ApiProperty()
+  customer: Contact;
+  @ApiProperty()
+  pickupPoint: Pickup;
+  @ApiProperty({ type: [PurchasedLine] })
+  items: PurchasedLine[];
+  @ApiPropertyOptional()
+  note?: string;
+  @ApiProperty()
+  subtotal: number;
+  @ApiProperty()
+  deliveryFee: number;
+  @ApiProperty()
+  total: number;
+  @ApiProperty({ enum: ['COD', 'QR'] })
+  paymentMethod: string;
+  @ApiProperty({ enum: ['UNPAID', 'REPORTED', 'PAID'] })
+  paymentStatus: string;
+  @ApiProperty({
+    enum: ORDER_STATUSES,
+  })
+  status: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  etaAt?: string;
+  @ApiProperty({ format: 'date-time' })
   createdAt: string;
-
-  @ApiProperty({ example: '2026-11-03T07:12:00.000Z' })
+  @ApiProperty({ type: [Event] })
+  history: Event[];
+  @ApiProperty()
+  version: number;
+  @ApiProperty({ format: 'date-time' })
   updatedAt: string;
-
-  @ApiProperty({ type: [OrderStatusEvent] })
-  statusHistory: OrderStatusEvent[];
+  @ApiPropertyOptional()
+  paymentRejectionReason?: string;
 }
 
+export class RestaurantPage {
+  @ApiProperty({ type: [Restaurant] }) items: Restaurant[];
+  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
+}
 export class ShopSummary {
   @ApiProperty({ example: 5 })
   ordersToday: number;

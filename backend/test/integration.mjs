@@ -1,40 +1,172 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, fork } from 'node:child_process';
+import { once } from 'node:events';
 import { promisify } from 'node:util';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../dist/app.module.js';
-import { PrismaService } from '../dist/prisma.service.js';
-import { VersioningType, ValidationPipe } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import suite from './api.smoke.js';
+import { Store } from '../dist/store.js';
 
-const db = new URL(process.env.DATABASE_URL);
+const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
+const url = new URL(process.env.DATABASE_URL);
 assert.ok(
-  ['127.0.0.1', 'localhost'].includes(db.hostname) && db.pathname.endsWith('_test'),
-  'Use a local *_test database',
+  ['localhost', '127.0.0.1'].includes(url.hostname) &&
+    /^\/[a-zA-Z0-9_]+_test$/.test(url.pathname) &&
+    !url.search,
+  'Use local *_test database without query parameters',
 );
-const app = await NestFactory.create(AppModule, { logger: false });
-const prisma = app.get(PrismaService);
-const id = crypto.randomUUID();
+const run = promisify(execFile);
+// Use a private schema so a repeated run never modifies existing test data.
+const schema = 'run_' + crypto.randomUUID().replaceAll('-', '');
+url.searchParams.set('schema', schema);
+process.env.DATABASE_URL = url.href;
+const db = new PrismaClient();
+for (const key of ['DEMO_STUDENT_TOKEN', 'DEMO_SHOP_1_TOKEN', 'DEMO_SHOP_2_TOKEN'])
+  process.env[key] = crypto.randomUUID();
+
+async function api(fn) {
+  const child = fork('dist/main.js', [], {
+    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    silent: true,
+  });
+  child.stderr.pipe(process.stderr);
+  child.stdout.resume();
+  const exit = once(child, 'exit');
+  try {
+    const [{ url }] = await Promise.race([
+      once(child, 'message', { signal: AbortSignal.timeout(20000) }),
+      exit.then(() => {
+        throw new Error('API exited before startup');
+      }),
+    ]);
+    const swagger = await (await fetch(url + '/docs-json')).json();
+    assert.ok(swagger.paths['/api/v1/orders']);
+    for (const path of [
+      '/orders/{orderId}/payment/report',
+      '/shops/me/orders/{orderId}/payment/confirm',
+    ]) {
+      const operation = swagger.paths['/api/v1' + path].post;
+      // Swagger UI sends every declared header. HTTP field names are case insensitive.
+      const headers = operation.parameters.filter((p) => p.in === 'header');
+      const versions = headers.filter((p) => p.name.toLowerCase() === 'if-match');
+      assert.equal(versions.length, 1, path);
+      assert.equal(versions[0].required, true);
+      assert.ok(!headers.some((p) => p.name.toLowerCase() === 'authorization'));
+      assert.ok(operation.security.some((s) => 'bearer' in s));
+      for (const status of Object.keys(contract.paths[path].post.responses))
+        assert.ok(operation.responses[status], status);
+    }
+    for (const [actual, expected] of Object.entries({
+      Order: 'Order',
+      Restaurant: 'Restaurant',
+      Dish: 'Dish',
+      PurchasedLine: 'PurchasedLine',
+      Event: 'Event',
+      Contact: 'Contact',
+      Pickup: 'Pickup',
+      CreateOrderDto: 'Checkout',
+      CreateOrderItemDto: 'Line',
+    })) {
+      const model = swagger.components.schemas[actual];
+      const spec = contract.components.schemas[expected];
+      assert.deepEqual(
+        Object.keys(model.properties).sort(),
+        Object.keys(spec.properties).sort(),
+        actual,
+      );
+      assert.deepEqual([...model.required].sort(), [...spec.required].sort(), actual);
+    }
+    const example = contract.components.examples.QR_PREPARING.value;
+    if (fn === suite.smoke) {
+      const response = await fetch(url + '/api/v1/orders/' + example.id);
+      const normalize = (o) =>
+        JSON.parse(
+          JSON.stringify(o, (key, value) =>
+            ['at', 'etaAt', 'createdAt', 'updatedAt'].includes(key)
+              ? new Date(value).toISOString()
+              : value,
+          ),
+        );
+      assert.deepEqual(normalize(await response.json()), normalize(example));
+      console.log(
+        'PASS Swagger required fields and properties for 9 schemas, QR_PREPARING example',
+      );
+    }
+    return await fn(url + '/api/v1');
+  } finally {
+    child.kill();
+    await exit;
+  }
+}
+
+// Exercise the same Store interface as #39 without adding a second login mechanism.
+async function checkStudentOwnership() {
+  const store = new Store(db);
+  const demoId = '00000000-0000-4000-8000-000000000020';
+  const secondId = '00000000-0000-4000-8000-000000000022';
+  const { restaurantId, pickupPoint, items, total } =
+    contract.components.examples.QR_PREPARING.value;
+  const input = {
+    restaurantId,
+    pickupPointId: pickupPoint.id,
+    paymentMethod: 'QR',
+    expectedTotal: total,
+    items: items.map(({ dishId, quantity }) => ({ dishId, quantity })),
+  };
+  const order = await store.createOrder(input, secondId);
+  assert.deepEqual(await store.findOrder(order.id, secondId), order);
+  assert.equal(order.pickupPoint.name, pickupPoint.name);
+  await assert.rejects(store.findOrder(order.id, demoId), { status: 404 });
+  const cancel = { status: 'CANCELLED' };
+  await assert.rejects(store.transitionOrder(order.id, cancel, { studentId: demoId }), {
+    status: 404,
+  });
+  await assert.rejects(store.changePayment(order.id, 'report', demoId, order.version), {
+    status: 403,
+  });
+  const cancelled = await store.transitionOrder(order.id, cancel, { studentId: secondId });
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(cancelled.version, order.version + 1);
+  console.log('PASS Store: second student owns receipt and cancellation, other student denied');
+}
+
 try {
-  app.setGlobalPrefix('api');
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy']);
+  for (let i = 0; i < 2; i++) await run(process.execPath, ['prisma/seed.mjs']);
+  const counts = await Promise.all(
+    [
+      db.user,
+      db.restaurant,
+      db.dish,
+      db.pickupPoint,
+      db.order,
+      db.orderEvent,
+      db.orderLine,
+      db.payment,
+    ].map((t) => t.count()),
   );
-  await app.listen(0, '127.0.0.1');
-  const base = (await app.getUrl()) + '/api/v1';
-  const point = await prisma.pickupPoint.create({ data: { id, name: `Test ${id}` } });
-  const result = await fetch(`${base}/pickup-points`);
-  assert.equal(result.status, 200);
-  assert.deepEqual(
-    (await result.json()).find((row) => row.id === id),
-    point,
+  assert.deepEqual(counts, [4, 2, 5, 2, 1, 2, 2, 1]);
+  assert.equal(await db.user.count({ where: { role: 'STUDENT' } }), 2);
+  const payment = await db.payment.findFirstOrThrow();
+  assert.ok(payment.testOnly && payment.qrPayload.startsWith('CAMPUSBITE-TEST:'));
+  console.log(
+    'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
-  const { stdout } = await promisify(execFile)(process.execPath, ['test/api.smoke.js', base]);
-  console.log(stdout);
+  const state = await api(suite.smoke);
+  await api((base) => suite.verifyRestart(base, state));
+  const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
+  const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
+  assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');
+  assert.equal(second.confirmedById, '00000000-0000-4000-8000-000000000023');
+  assert.ok(first.confirmedAt && second.confirmedAt);
+  assert.equal(second.amount, 35000);
+  console.log('PASS persisted confirmation time and shop account after restart');
+  await checkStudentOwnership();
 } finally {
   try {
-    await prisma.pickupPoint.deleteMany({ where: { id } });
+    await db.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
   } finally {
-    await app.close();
+    await db.$disconnect();
   }
 }

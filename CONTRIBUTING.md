@@ -92,7 +92,7 @@ Test tích hợp ghi dữ liệu. Dùng PostgreSQL local riêng, không dùng DB
 docker compose exec postgres createdb -U campusbite campusbite_test
 (
   export DATABASE_URL=postgresql://campusbite:localonly@127.0.0.1:55432/campusbite_test
-  pnpm db:push && pnpm --dir backend build && pnpm test:integration
+  pnpm db:migrate && pnpm --dir backend build && pnpm test:integration
 )
 ```
 
