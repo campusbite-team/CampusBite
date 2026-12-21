@@ -1,10 +1,10 @@
 # #16 · PostgreSQL và đối chiếu Swagger với OpenAPI 1.1.0
 
-Phạm vi là 15 thao tác hiện có dưới `/api/v1`. Swagger runtime tại `/docs-json` mô tả bản local. [OpenAPI](openapi.yaml) là đích tích hợp của #37. Trước khi merge, báo cho mobile về UUID thay mã R01/D01, phân trang quán, thay đổi body đặt đơn, `history` và các trạng thái mới.
+Phạm vi là 15 thao tác ban đầu và 2 POST đối soát QR dưới `/api/v1`. Swagger runtime tại `/docs-json` mô tả bản local. [OpenAPI](openapi.yaml) là đích tích hợp của #37. Trước khi merge, báo cho mobile về UUID thay mã R01/D01, phân trang quán, thay đổi body đặt đơn, `history` và các trạng thái mới.
 
 ## Đối chiếu từng nhóm
 
-Các route nghiệp vụ còn thiếu Bearer, kiểm tra phiên và phản hồi 401/403 theo #18. Tên biến đường dẫn `id` trong Swagger tương ứng với `restaurantId`, `dishId` hoặc `orderId`. Lỗi NestJS chưa thống nhất hoàn toàn với schema Error, đặc biệt mã lỗi và chi tiết từng trường. Cần bổ sung cùng PR nghiệp vụ.
+Các route nghiệp vụ ban đầu còn thiếu Bearer, kiểm tra phiên và phản hồi 401/403 theo #18. Tên biến đường dẫn `id` trong Swagger tương ứng với `restaurantId`, `dishId` hoặc `orderId`. Lỗi NestJS chưa thống nhất hoàn toàn với schema Error, đặc biệt mã lỗi và chi tiết từng trường. Cần bổ sung cùng PR nghiệp vụ.
 
 | Swagger hiện tại | Đã xử lý | Phần còn lại theo #37 |
 | --- | --- | --- |
@@ -19,7 +19,15 @@ Các route nghiệp vụ còn thiếu Bearer, kiểm tra phiên và phản hồi
 | GET /shops/{shopId}/orders | Lọc status, trả mảng | Chuyển sang /shops/me/orders, phân trang items/nextCursor và thêm GET chi tiết đơn của quán |
 | PATCH /shops/{shopId}/orders/{id} | Kiểm tra quán, ETA, lý do, phiên bản và lịch sử trong một transaction. Chặn hoàn tất QR chưa trả | #25 chuyển sang /shops/me, mô tả Action bằng oneOf và từ chối trường thừa theo từng action |
 
-Chưa triển khai các API phiên, hồ sơ, thiết bị, thông báo, health hoặc đối soát QR. #29 xử lý QR và If-Match. #31 phụ trách CI và HTTPS. Đơn QR mới có phương thức và trạng thái, chưa phát hành mã. Bản ghi Payment của CB8843 chỉ để thử.
+Sai thứ tự hoặc thua tranh chấp cập nhật trạng thái trả HTTP 409 với INVALID_TRANSITION và currentStatus đọc từ DB. #40 có thể phân biệt với lỗi chung.
+
+POST /orders/{orderId}/payment/report và POST /shops/me/orders/{orderId}/payment/confirm dùng If-Match, tăng version khi thay đổi và giữ nguyên lịch sử giao hàng. Token thử gắn với tài khoản seed, cần thay bằng phiên thật ở #18. #29 còn phần phát hành/đọc QR, từ chối đối soát và tích hợp quyền thực. Chưa triển khai API phiên, hồ sơ, thiết bị, thông báo hay health. #31 phụ trách CI và HTTPS.
+
+## Rebase #39, #40 và #41
+
+- [#39 ở 2bf0df8](https://github.com/campusbite-team/CampusBite/pull/39/commits/2bf0df843aaef7ac9d30d309560db50eea88d24e) và #41 đã dùng `OrderLine` và `Order.pickupName` của #43. Khi rebase, giữ migration `202612210001_payment_confirmation` và các trường xác nhận của `Payment`. API vẫn trả `pickupPoint.name`.
+- `OrdersService` của #39 dùng chung `receipt` và `present` từ `store.ts`. `createOrder(input, studentId)` nhận chủ đơn từ controller. `transitionOrder(id, action, actor)` kiểm tra `{ studentId }` hoặc `{ shopId }` khi cập nhật. #43 truyền tài khoản mẫu từ controller. Khi ghép #39, giữ một bộ route đơn sinh viên trong `OrdersController`, lấy ID từ phiên và giữ `PaymentController` cho hai POST đối soát.
+- Nếu bỏ `Store.findOrder` khi ghép #39, chuyển ca kiểm thử đọc đơn của hai sinh viên sang `OrdersService.detail(studentId, id)`. #40 dùng `INVALID_TRANSITION` và `currentStatus` khi hủy muộn. Khi ghép #41, giữ các model thông báo cùng các trường xác nhận thanh toán. Chạy lại kiểm thử của từng nhánh sau rebase, kể cả ca hủy đồng thời và đơn QR.
 
 ## Dữ liệu và kiểm chứng
 

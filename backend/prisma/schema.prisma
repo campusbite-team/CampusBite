@@ -44,6 +44,7 @@ enum PaymentStatus {
 }
 
 model User {
+  confirmedPayments    Payment[]
   id                   String       @id @default(uuid()) @db.Uuid
   email                String       @unique
   name                 String
@@ -148,12 +149,15 @@ model OrderEvent {
 }
 
 model Payment {
-  orderId   String  @id @db.Uuid
-  order     Order   @relation(fields: [orderId], references: [id])
-  amount    Int
-  reference String  @unique
-  qrPayload String
-  testOnly  Boolean @default(true)
+  confirmedById String?   @db.Uuid
+  confirmedAt   DateTime? @db.Timestamptz(3)
+  confirmedBy   User?     @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
+  orderId       String    @id @db.Uuid
+  order         Order     @relation(fields: [orderId], references: [id])
+  amount        Int
+  reference     String    @unique
+  qrPayload     String
+  testOnly      Boolean   @default(true)
 }
 
 enum NotificationType {

@@ -1,28 +1,22 @@
-import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { formatVnd } from '../../../shared/format';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Card } from '../../../shared/ui/Card';
+import { RemoteImage } from '../../../shared/ui/RemoteImage';
 import type { Restaurant } from '../model';
 
-const fallback = require('../../../../assets/images/shop-fallback.jpg');
-
 /** CB/Card/Shop. Chỉ hiện trường có trong contract; đánh giá, khoảng cách, giá từ chưa có API. */
-export function ShopCard({ item }: { item: Restaurant }) {
-  const [broken, setBroken] = useState(false);
+export function ShopCard({ item, onPress }: { item: Restaurant; onPress: () => void }) {
   const fee = item.deliveryFee === 0 ? 'Miễn phí giao' : `Phí giao ${formatVnd(item.deliveryFee)}`;
   return (
     <Card
+      onPress={onPress}
       style={s.card}
       accessibilityLabel={`${item.name}, ${item.isOpen ? 'đang nhận đơn' : 'tạm đóng'}`}
+      accessibilityHint="Mở thực đơn của quán"
     >
-      <Image
-        source={broken ? fallback : { uri: item.imageUrl }}
-        onError={() => setBroken(true)}
-        style={[s.media, !item.isOpen && s.dim]}
-        accessibilityIgnoresInvertColors
-      />
+      <RemoteImage uri={item.imageUrl} style={s.media} fallbackIcon="store" dimmed={!item.isOpen} />
       <View style={s.body}>
         <AppText variant="section" numberOfLines={1}>
           {item.name}
@@ -45,8 +39,7 @@ export function ShopCard({ item }: { item: Restaurant }) {
 
 const s = StyleSheet.create({
   card: { flexDirection: 'row', padding: 11, gap: space.md, minHeight: 108 },
-  media: { width: 84, height: 84, borderRadius: 12, backgroundColor: colors.cream },
-  dim: { opacity: 0.5 },
+  media: { width: 84, height: 84, borderRadius: 12 },
   body: { flex: 1, gap: 2 },
   // Hàng hẹp thì phí giao xuống dòng, không cắt mất số tiền.
   meta: {
