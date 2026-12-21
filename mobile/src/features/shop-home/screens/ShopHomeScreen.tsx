@@ -5,16 +5,12 @@ import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
-import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
-import { StateView } from '../../../shared/ui/StateView';
+import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 
-/**
- * H01 · Tổng quan quán. Chỉ dựng bố cục: GET /shops/me và /shops/me/orders cần đăng nhập (#23),
- * nối dữ liệu ở #21/#27. Không hiện số liệu giả.
- */
+/** H01 · Tổng quan quán với đơn chờ mới nhất. */
 export default function ShopHomeScreen() {
   const router = useRouter();
   const setRole = useRole((state) => state.setRole);
@@ -26,7 +22,7 @@ export default function ShopHomeScreen() {
           <View style={s.flex}>
             <AppText variant="section">Nhận đơn</AppText>
             <AppText variant="caption" color={colors.muted}>
-              Đăng nhập tài khoản quán để mở hoặc tạm dừng
+              Cài đặt nhận đơn chưa khả dụng
             </AppText>
           </View>
           <Switch
@@ -58,18 +54,9 @@ export default function ShopHomeScreen() {
             </View>
           </View>
         </Card>
-        <NoticeCard
-          title="Chưa đăng nhập tài khoản quán"
-          detail="Sau khi đăng nhập, đơn mới và doanh thu hôm nay sẽ hiện ở đây."
-        />
         <View style={s.group}>
           <SectionHeader title="Đơn cần xử lý" />
-          <StateView
-            state="empty"
-            icon="orders"
-            title="Chưa có đơn chờ"
-            detail="Đơn mới từ sinh viên sẽ hiện ở đây để bạn xác nhận."
-          />
+          <PendingShopOrder />
         </View>
         <Button
           variant="secondary"
