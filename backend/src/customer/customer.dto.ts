@@ -10,7 +10,8 @@ import {
   IsOptional,
   IsString,
   Length,
-  Matches,
+  IsUUID,
+  IsIn,
   Max,
   Min,
   ValidateNested,
@@ -30,6 +31,15 @@ export class UpdateOrderStatusDto {
 }
 
 export class QueryRestaurantsDto {
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() cursor?: string;
+
   @ApiPropertyOptional({ example: 'cơm', description: 'Tìm theo tên quán hoặc địa chỉ' })
   @IsOptional()
   @IsString()
@@ -48,9 +58,10 @@ export class QueryRestaurantsDto {
 }
 
 export class CreateOrderItemDto {
-  @ApiProperty({ example: 'D01' })
-  @IsString()
+  @ApiProperty({ example: '00000000-0000-4000-8000-000000000003' })
+  @IsUUID()
   dishId: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 200) note?: string;
 
   @ApiProperty({ example: 2, minimum: 1, maximum: 20 })
   @IsInt()
@@ -60,28 +71,15 @@ export class CreateOrderItemDto {
 }
 
 export class CreateOrderDto {
-  @ApiProperty({ example: 'R01' })
-  @IsString()
-  restaurantId: string;
-
-  @ApiProperty({ example: 'Nguyễn Văn A' })
-  @IsString()
-  @Length(2, 60)
-  customerName: string;
-
-  @ApiProperty({ example: '0901234567', description: 'Số điện thoại 10 số' })
-  @Matches(/^0\d{9}$/, { message: 'phone phải gồm 10 số, bắt đầu bằng 0' })
-  phone: string;
-
-  @ApiProperty({ example: 'Ký túc xá B2, phòng 305' })
-  @IsString()
-  @Length(5, 200)
-  address: string;
-
+  @ApiProperty({ example: '00000000-0000-4000-8000-000000000001' }) @IsUUID() restaurantId: string;
+  @ApiProperty({ example: '00000000-0000-4000-8000-000000000002' }) @IsUUID() pickupPointId: string;
+  @ApiProperty({ enum: ['COD', 'QR'], example: 'COD' }) @IsIn(['COD', 'QR']) paymentMethod:
+    'COD' | 'QR';
+  @ApiProperty({ example: 115000 }) @IsInt() @Min(0) @Max(2147483647) expectedTotal: number;
   @ApiPropertyOptional({ example: 'Ít đá, không hành' })
   @IsOptional()
   @IsString()
-  @Length(0, 200)
+  @Length(1, 200)
   note?: string;
 
   @ApiProperty({ type: [CreateOrderItemDto], description: 'Tối đa 10 dòng món' })

@@ -17,18 +17,9 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
     .setDescription(
-      [
-        'API MVP cho ứng dụng đặt đồ ăn CampusBite (Làng Đại học). Phiên bản: **v1**.',
-        '',
-        '**2 nhóm API:**',
-        '- **Khách hàng (Sinh viên):** xem quán, xem thực đơn, tạo đơn, theo dõi trạng thái, huỷ đơn.',
-        '- **Cửa hàng:** nhận/từ chối đơn, báo món sẵn sàng, hoàn tất đơn, quản lý thực đơn và trạng thái mở cửa. Mọi route đều nằm dưới `/api/v1/shops/{shopId}` — `shopId` là mã quán lấy từ `GET /api/v1/restaurants` (demo: `R01`, `R02`, `R03`).',
-        '',
-        '**Luồng test nhanh:** tạo đơn ở nhóm Khách hàng → mở nhóm Cửa hàng → `accept` → `ready` → `complete` → quay lại `GET /api/v1/orders/{id}` để xem lịch sử trạng thái.',
-        '',
-        'Dữ liệu lưu in-memory, reset khi khởi động lại server. Chưa có auth (dùng cho demo/MVP).',
-      ].join('\n'),
+      'API local PostgreSQL chưa có xác thực. Dùng một sinh viên demo cố định. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Đối soát QR dùng Bearer demo local, các thao tác quán khác dùng /shops/{shopId}.',
     )
+    .addBearerAuth()
     .setVersion('1.0')
     .addTag('Khách hàng (Sinh viên)', 'Luồng đặt món của sinh viên')
     .addTag('Cửa hàng', 'Luồng tiếp nhận và xử lý đơn của từng quán')
@@ -42,16 +33,19 @@ async function bootstrap() {
       docExpansion: 'list',
       filter: true,
       displayRequestDuration: true,
-      persistAuthorization: true,
+      persistAuthorization: false,
       tagsSorter: 'alpha',
     },
   });
 
   app.getHttpAdapter().get('/', (_req, res) => res.redirect('/docs'));
 
-  const port = Number(process.env.PORT) || 3000;
-  await app.listen(port, '0.0.0.0');
-  console.log(`CampusBite API v1 đang chạy: http://localhost:${port}/docs`);
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen(port, process.env.API_HOST ?? '0.0.0.0');
+  process.send?.({ url: await app.getUrl() });
+  console.log(
+    `CampusBite API v1 đang chạy: http://localhost:${app.getHttpServer().address().port}/docs`,
+  );
 }
 
 bootstrap();
