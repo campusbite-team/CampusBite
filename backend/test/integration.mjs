@@ -8,6 +8,11 @@ import { parse } from 'yaml';
 import suite from './api.smoke.js';
 import { checkAuth, checkLogs, prepareAccounts } from './auth.integration.mjs';
 import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
+import {
+  checkTransitionDocs,
+  checkTransitions,
+  verifyTransitionsRestart,
+} from './transitions.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -27,6 +32,7 @@ const db = new PrismaClient();
 
 let tokens;
 let checkout;
+let transitions;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
     env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
@@ -47,6 +53,7 @@ async function api(fn) {
       }),
     ]);
     const swagger = await (await fetch(url + '/docs-json')).json();
+    checkTransitionDocs(swagger, contract);
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;
       for (const status of Object.keys(contract.paths[path].post.responses))
@@ -119,8 +126,10 @@ async function api(fn) {
       assert.deepEqual(normalize(await response.json()), normalize(example));
       console.log('PASS Swagger checkout headers, fields for 16 schemas and QR_PREPARING example');
       checkout = await checkCheckout(url + '/api/v1', tokens, db, contract);
+      transitions = await checkTransitions(url + '/api/v1', tokens, db, contract);
     } else {
       await verifyCheckoutRestart(url + '/api/v1', tokens, db, checkout);
+      await verifyTransitionsRestart(url + '/api/v1', tokens, transitions);
     }
     return await fn(url + '/api/v1', tokens);
   } finally {

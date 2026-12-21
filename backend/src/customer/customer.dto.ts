@@ -5,7 +5,6 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
-  IsEnum,
   IsInt,
   IsObject,
   IsOptional,
@@ -24,11 +23,11 @@ const toBool = ({ value }: { value: unknown }) => value === true || value === 't
 
 export class UpdateOrderStatusDto {
   @ApiProperty({
-    enum: ORDER_STATUSES,
+    enum: ['CANCELLED'],
     example: 'CANCELLED',
     description: 'Khách hàng chỉ được đặt CANCELLED, và chỉ khi đơn còn PENDING',
   })
-  @IsEnum(ORDER_STATUSES, { message: `status phải là một trong: ${ORDER_STATUSES.join(', ')}` })
+  @IsIn(ORDER_STATUSES)
   status: (typeof ORDER_STATUSES)[number];
 }
 

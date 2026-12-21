@@ -75,3 +75,10 @@ Pull Request liên kết với Issue #16.
 - Nam yêu cầu triển khai #24 sau #18. Chưa ghi nhận phần mã do Nam tự viết hay kiểm thử độc lập của Nam cho #24.
 - Codex bổ sung khóa chống trùng theo sinh viên trong `backend/prisma`, logic tính tiền trong `backend/src/modules/orders/checkout.ts`, giao dịch trong Store, DTO, controller, Swagger và đường dẫn lỗi nhập liệu. Codex viết kiểm thử trong `backend/test`, cập nhật `backend/README.md` và [mẫu gửi đơn cho #26](docs/api/issue-24.md).
 - Kiểm chứng tự động trên Windows với PostgreSQL trong schema thử riêng. Đã kiểm tra Prisma, build và `pnpm test:integration` với ví dụ OpenAPI 109.000đ, phí tắt, món hết và ẩn, liên hệ sai, quyền sở hữu, hai yêu cầu đồng thời, mất phản hồi, gửi lại sau restart và chặn QR khi còn chờ. Chưa thử trên ứng dụng mobile #26.
+
+## Trạng thái, ETA và bộ đếm hoàn tất đơn (#25)
+
+- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì phần lớn thay đổi của #25 và kiểm thử do AI soạn.
+- Nam yêu cầu tiếp tục #25 sau #24. Chưa ghi nhận mã tự viết hay kiểm thử độc lập của Nam cho #25.
+- Codex cập nhật Store, DTO, controller, Swagger, `backend/src/modules/orders`, migration `OrderEvent`, kiểm thử trong `backend/test`, README và [hướng dẫn #27, #28](docs/api/issue-25.md). Đã đối chiếu cách worker của #41 đọc sự kiện đã commit.
+- Kiểm chứng tự động trên Windows với Prisma, build, unit test và `pnpm test:integration` trên PostgreSQL riêng. Đã kiểm tra 98 tổ hợp vai trò và trạng thái, ETA 15/20/30, tranh chấp nhận và hủy, hoàn tất đồng thời, ngày hoàn tất, đọc sau restart và cô lập sự kiện khi rollback. Chưa chạy thử hai điện thoại hoặc gửi push thực.

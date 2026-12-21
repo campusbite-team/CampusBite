@@ -161,6 +161,8 @@ model OrderEvent {
   reason  String?
 
   @@id([orderId, version])
+  @@unique([orderId, status])
+  @@index([status, at])
 }
 
 model Payment {

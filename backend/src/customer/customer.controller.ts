@@ -14,7 +14,6 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -26,6 +25,7 @@ import type { IncomingMessage } from 'node:http';
 import { Dish, Order, Quote, Restaurant, RestaurantPage } from '../models';
 import { CurrentActor, RequireAccess, type Actor } from '../common/access.guard';
 import { invalidCheckout } from '../modules/orders/checkout';
+import { OrderChange, OrderDetail, OrderId } from '../modules/orders/transition-api';
 import { Store } from '../store';
 import {
   CreateOrderDto,
@@ -98,30 +98,18 @@ export class CustomerController {
     return this.store.createOrder(body, actor.user.id, key);
   }
 
-  @Get('orders/:id')
+  @Get('orders/:orderId')
   @ApiOperation({ summary: 'Xem đơn hàng và trạng thái xử lý' })
-  @ApiOkResponse({ type: Order })
-  @ApiNotFoundResponse({ description: 'Không tìm thấy đơn' })
-  getOrder(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
+  @OrderDetail()
+  getOrder(@OrderId() id: string, @CurrentActor() actor: Actor) {
     return this.store.findOrder(id, actor.user.id);
   }
 
-  @Patch('orders/:id')
-  @ApiOperation({ summary: 'Khách huỷ đơn: PATCH status=CANCELLED (chỉ khi đơn còn PENDING)' })
-  @ApiOkResponse({ type: Order })
-  @ApiForbiddenResponse({ description: 'Khách chỉ được đặt CANCELLED' })
-  @ApiConflictResponse({
-    description: 'Không thể chuyển trạng thái. Tải lại đơn.',
-    schema: {
-      example: {
-        code: 'INVALID_TRANSITION',
-        message: 'Không thể chuyển trạng thái. Tải lại đơn.',
-        currentStatus: 'PREPARING',
-      },
-    },
-  })
+  @Patch('orders/:orderId')
+  @ApiOperation({ summary: 'Chủ đơn chỉ được hủy khi đơn còn PENDING' })
+  @OrderChange()
   patchOrder(
-    @Param('id', ParseUUIDPipe) id: string,
+    @OrderId() id: string,
     @Body() body: UpdateOrderStatusDto,
     @CurrentActor() actor: Actor,
   ) {

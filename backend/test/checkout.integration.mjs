@@ -145,7 +145,7 @@ export async function checkCheckout(base, tokens, db, contract) {
     200,
   );
   assert.deepEqual(
-    pending.find((o) => o.id === order.id),
+    pending.items.find((o) => o.id === order.id),
     order,
   );
   const [orders, lines, events, payments] = initial;
