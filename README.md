@@ -22,19 +22,20 @@ pnpm db:seed
 pnpm dev:backend
 ```
 
-Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Các [API đơn sinh viên](backend/README.md#đơn-hàng-của-sinh-viên) yêu cầu Bearer JWT. Phần quán vẫn dùng mã quán trên URL cho tới #18. Chỉ dùng dữ liệu giả và không công khai API.
+Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Bản local dùng một sinh viên mẫu cố định và mã quán trên URL cho tới #18. Chưa có xác thực. Chỉ dùng dữ liệu giả và không công khai API.
 
 - `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
 - Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.
 - Trên PowerShell dùng `if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }` thay cho lệnh `cp -n`. Làm tương tự cho mobile.
-- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md) và [test khởi động lại API](backend/README.md#kiểm-thử).
+- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Riêng hai thao tác báo chuyển và xác nhận dùng token demo tạo cho từng lần chạy cùng header `If-Match`.
 
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 
 - `pnpm dev:mobile` mở Metro cho thiết bị đã cài Development APK của nhóm. Không dùng Expo Go. Khi cần tạo APK dev mới, người phụ trách đăng nhập Expo, liên kết project rồi chạy `pnpm dlx eas-cli build --platform android --profile development` từ `mobile/`. Lệnh build thủ công có dùng quota.
 - `pnpm --dir mobile exec expo start --web` để xem giao diện không cần APK. Bản web không kiểm tra được push hay Firebase native.
 - Thư viện native mới (`@react-native-community/netinfo` từ #17) chỉ có trong APK dev build sau khi thêm. APK build trước đó phải build lại.
-- Route: màn sinh viên trong `mobile/app/student/`, màn quán trong `mobile/app/shop/`, màn mở chồng lên tab (ví dụ chọn điểm nhận) đặt thẳng trong `mobile/app/`. File route chỉ re-export screen từ `mobile/src/features/<tính năng>/screens/`. Tab mới thêm vào danh sách trong `_layout.tsx` của vai trò đó.
+- Route: màn sinh viên trong `mobile/app/student/`, màn quán trong `mobile/app/shop/`. Màn xem tiếp nội dung của một tab nằm trong stack riêng của tab đó để thanh tab luôn hiện và đổi tab không mất chỗ đang xem, ví dụ tab Khám phá `student/(discover)/` gồm chi tiết quán `restaurants/[id]/index.tsx` và chi tiết món `restaurants/[id]/dishes/[dishId].tsx`; bấm lại tab đang mở thì về đầu stack. Luồng cần tập trung (chọn điểm nhận `pickup.tsx`, giỏ `cart.tsx`, sau này là thanh toán) đặt thẳng trong `mobile/app/` và mở toàn màn, ẩn thanh tab. File route chỉ re-export screen từ `mobile/src/features/<tính năng>/screens/`. Tab mới thêm vào danh sách trong `_layout.tsx` của vai trò đó.
+- Giỏ hàng (`mobile/src/stores/cart.ts`) chỉ chứa món của một quán, tối đa 10 món khác nhau, mỗi món 1–20 phần, ghi chú tối đa 200 ký tự, theo schema `PreviewInput` của contract. Thêm món quán khác thì app hỏi trước khi xoá giỏ cũ. Giỏ chỉ giữ trong phiên đang mở.
 - Chưa có đăng nhập (#23): mở app vào giao diện sinh viên, đổi vai trò bằng nút cuối màn Cá nhân hoặc Tổng quan quán. Theo contract, `GET /restaurants` cần token nên server đúng contract sẽ trả 401 và app hiện "Cần đăng nhập lại" cho tới khi có #23.
 - Firebase cần đường dẫn `GOOGLE_SERVICES_JSON` khi build Android cho `vn.campusbite.app`. Không commit file cấu hình. Cài thư viện không đồng nghĩa đã thu thập được số liệu.
 

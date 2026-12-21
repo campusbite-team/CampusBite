@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Pressable,
@@ -18,10 +19,11 @@ import { Icon } from '../../../shared/ui/Icon';
 import { Screen } from '../../../shared/ui/Screen';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
 import { StateView } from '../../../shared/ui/StateView';
-import { useSelectedPickupName } from '../../pickup/usePickupPoints';
+import { PickupSelector } from '../../pickup/PickupSelector';
 import { ShopCard } from '../components/ShopCard';
 import { matchRestaurant } from '../model';
 import { useRestaurants } from '../useRestaurants';
+import { shopHref } from '../routes';
 
 const promo = require('../../../../assets/images/promo-lunch.jpg');
 
@@ -30,15 +32,23 @@ export default function DiscoverScreen() {
   const router = useRouter();
   const query = useRestaurants();
   const online = useIsOnline();
-  const pickupName = useSelectedPickupName();
   const [keyword, setKeyword] = useState('');
   const [retrying, setRetrying] = useState(false);
   const state = screenState(query);
+  // Tìm trong các trang đã tải; contract chưa có tham số tìm kiếm phía server.
   const items = useMemo(
     () =>
-      state.kind === 'ready' ? state.data.items.filter((r) => matchRestaurant(r, keyword)) : [],
+      state.kind === 'ready'
+        ? state.data.pages.flatMap((page) => page.items).filter((r) => matchRestaurant(r, keyword))
+        : [],
     [state, keyword],
   );
+
+  function loadMore() {
+    if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
+      void query.fetchNextPage();
+    }
+  }
 
   async function retry() {
     setRetrying(true);
@@ -54,19 +64,7 @@ export default function DiscoverScreen() {
       <AppText variant="heading" accessibilityRole="header">
         Hôm nay ăn gì?
       </AppText>
-      <Card
-        tone="cream"
-        rounded="control"
-        onPress={() => router.push('/pickup')}
-        accessibilityLabel={`Điểm nhận: ${pickupName ?? 'chưa chọn'}. Bấm để đổi`}
-        style={s.location}
-      >
-        <Icon name="pin" />
-        <AppText variant="bodyStrong" color={colors.brand} numberOfLines={1} style={s.flex}>
-          {pickupName ? `Nhận tại ${pickupName}` : 'Chọn điểm nhận món'}
-        </AppText>
-        <Icon name="chevronDown" size={20} />
-      </Card>
+      <PickupSelector />
       <View style={s.search}>
         <Icon name="search" color={colors.brand} />
         <TextInput
@@ -108,7 +106,26 @@ export default function DiscoverScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ShopCard item={item} />}
+        renderItem={({ item }) => (
+          <ShopCard item={item} onPress={() => router.push(shopHref(item.id))} />
+        )}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          query.isFetchingNextPage ? (
+            <ActivityIndicator color={colors.brand} style={s.more} />
+          ) : query.isFetchNextPageError ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void query.fetchNextPage()}
+              style={s.moreRetry}
+            >
+              <AppText variant="captionStrong" color={colors.brand}>
+                Chưa tải được thêm quán · Thử lại
+              </AppText>
+            </Pressable>
+          ) : null
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={
           state.kind === 'loading' ? (
@@ -157,13 +174,6 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: space.screen, paddingBottom: space.xl, gap: space.lg },
   header: { gap: space.lg, paddingTop: space.lg },
   flex: { flex: 1 },
-  location: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm + 2,
-    paddingHorizontal: 14,
-  },
   search: {
     minHeight: 52,
     flexDirection: 'row',
@@ -194,6 +204,8 @@ const s = StyleSheet.create({
   },
   promoNote: { marginTop: space.md },
   promoImage: { width: 92, height: 92, borderRadius: 12 },
+  more: { paddingVertical: space.lg },
+  moreRetry: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   offlineBar: {
     flexDirection: 'row',
     alignItems: 'center',
