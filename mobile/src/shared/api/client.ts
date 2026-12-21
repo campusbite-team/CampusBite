@@ -1,9 +1,17 @@
 import { QueryClient } from '@tanstack/react-query';
 import { create } from 'axios';
+import { installAuth, type AuthHandlers } from './auth';
 import { MissingApiUrlError } from './errors';
 import { retryRead } from './retry';
 
 export const api = create({ baseURL: process.env.EXPO_PUBLIC_API_URL, timeout: 10000 });
+
+let authHandlers: AuthHandlers | null = null;
+/** Phiên đăng nhập (features/auth/session.ts) đăng ký cách lấy và làm mới token ở đây. */
+export function configureAuth(handlers: AuthHandlers) {
+  authHandlers = handlers;
+}
+installAuth(api, () => authHandlers);
 
 /** Gọi trước mỗi request; báo lỗi cấu hình rõ ràng thay vì để axios gọi nhầm sang host của app. */
 export function requireApiUrl() {
