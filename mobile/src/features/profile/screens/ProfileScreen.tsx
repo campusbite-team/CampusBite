@@ -10,10 +10,13 @@ import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SettingRow } from '../../../shared/ui/SettingRow';
+import { InboxLink } from '../../notifications/InboxLink';
+import { useOrderSession } from '../../orders/session';
 import { useSelectedPickupName } from '../../pickup/usePickupPoints';
 
 /** S15 · Cá nhân. Thông tin tài khoản thật lấy từ GET /me khi có đăng nhập (#23). */
 export default function ProfileScreen() {
+  const signedIn = useOrderSession((s) => s.actor?.user.role === 'STUDENT');
   const router = useRouter();
   const setRole = useRole((state) => state.setRole);
   const pickupName = useSelectedPickupName();
@@ -26,12 +29,17 @@ export default function ProfileScreen() {
             <Icon name="user" size={28} />
           </View>
           <View style={s.flex}>
-            <AppText variant="section">Bạn chưa đăng nhập</AppText>
+            <AppText variant="section">
+              {signedIn ? 'Tài khoản sinh viên' : 'Bạn chưa đăng nhập'}
+            </AppText>
             <AppText variant="caption" color={colors.muted}>
-              Đăng nhập để lưu đơn hàng và điểm nhận
+              {signedIn
+                ? 'Xem đơn hàng và thông báo của bạn'
+                : 'Đăng nhập để lưu đơn hàng và điểm nhận'}
             </AppText>
           </View>
         </Card>
+        <InboxLink />
         <View style={s.group}>
           <SettingRow
             icon="pin"

@@ -90,6 +90,6 @@ export class OrdersController {
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy đơn hàng' })
   detail(@Req() req: AuthRequest, @Param('orderId') id: string) {
-    return this.orders.detail(req.actor.userId, id);
+    return this.orders.detail({ studentId: req.actor.userId }, id);
   }
 }

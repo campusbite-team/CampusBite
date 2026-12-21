@@ -7,6 +7,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform, StatusBar, View } from 'react-native';
 import { queryClient } from '../src/shared/api/client';
+import { NotificationBridge, matchesRole } from '../src/features/notifications/NotificationBridge';
 import { useOrderSession } from '../src/features/orders/session';
 import { useRole } from '../src/stores/role';
 import { startNetworkSync } from '../src/shared/api/network';
@@ -15,8 +16,9 @@ import { colors } from '../src/shared/theme';
 startNetworkSync();
 
 export default function Layout() {
-  const student = useRole((state) => state.role === 'student');
-  const signedIn = useOrderSession((state) => !!state.session);
+  const actor = useOrderSession((s) => s.actor);
+  const role = useRole((s) => s.role);
+
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
@@ -39,10 +41,17 @@ export default function Layout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
       >
-        <Stack.Protected guard={student && signedIn}>
+        <Stack.Protected guard={role === 'student' && actor?.user.role === 'STUDENT'}>
           <Stack.Screen name="orders/[id]" />
         </Stack.Protected>
+        <Stack.Protected guard={matchesRole(actor, role)}>
+          <Stack.Screen name="notifications" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'shop' && actor?.user.role === 'SHOP'}>
+          <Stack.Screen name="shop-order/[id]" />
+        </Stack.Protected>
       </Stack>
+      <NotificationBridge />
     </QueryClientProvider>
   );
 }

@@ -36,9 +36,9 @@ export class OrdersService {
     return { items: items.map(toOrder), nextCursor };
   }
 
-  async detail(studentId: string, id: string) {
+  async detail(owner: { studentId: string } | { restaurantId: string }, id: string) {
     if (!isUUID(id)) invalid('orderId');
-    const row = await this.db.order.findFirst({ where: { id, studentId }, include });
+    const row = await this.db.order.findFirst({ where: { id, ...owner }, include });
     if (!row)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
     return toOrder(row);

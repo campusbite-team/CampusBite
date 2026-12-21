@@ -14,6 +14,7 @@ export type Actor = {
   userId: string;
   role: 'SHOP' | 'STUDENT';
   sessionId: string;
+  shopId?: string;
   recipient: string;
 };
 export type AuthRequest = { headers: { authorization?: string }; actor: Actor };
@@ -63,6 +64,7 @@ export class AccessGuard implements CanActivate {
     req.actor = {
       userId,
       role: claims.role,
+      ...(claims.role === 'SHOP' ? { shopId: claims.shopId.toLowerCase() } : {}),
       sessionId,
       recipient:
         claims.role === 'SHOP' ? 'shop:' + claims.shopId.toLowerCase() : 'student:' + userId,

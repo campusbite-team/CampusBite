@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
@@ -160,7 +163,7 @@ async function checkDelivery(app, db, base) {
     await Promise.all([tick(), tick()]);
     await tick();
     assert.equal(sent.length, 2);
-    await checkPush(ma, first, 'NEW_ORDER');
+    const shopPush = await checkPush(ma, first, 'NEW_ORDER');
     await checkPush(mb, second, 'NEW_ORDER');
     assert.equal((await list(a)).items.length, 0);
     const accepted = await transition(first, 'PREPARING', { etaMinutes: 20 });
@@ -170,7 +173,8 @@ async function checkDelivery(app, db, base) {
     assert.equal(conflict.currentStatus, 'PREPARING');
     await transition(second, 'REJECTED', { reason: 'PRIVATE' });
     await tick();
-    assert.ok((await checkPush(da, first, 'PREPARING')).body.includes(eta));
+    const studentPush = await checkPush(da, first, 'PREPARING');
+    assert.ok(studentPush.body.includes(eta));
     await checkPush(dbb, second, 'REJECTED');
     for (const [version, status] of [
       [3, 'DELIVERING'],
@@ -200,6 +204,34 @@ async function checkDelivery(app, db, base) {
     await list(a, '?cursor=' + page.nextCursor, 400);
     for (const query of ['?limit=51', '?unreadOnly=1', '?cursor=invalid'])
       await list(a, query, 400);
+    await api(a, '/shops/me/orders/' + first.id, 'GET', undefined, 403);
+    await api('invalid', '/shops/me/orders/' + first.id, 'GET', undefined, 401);
+    const actors = [a, b, merchantA, merchantB].map((accessToken, i) => ({
+      accessToken,
+      user: {
+        role: i < 2 ? 'STUDENT' : 'SHOP',
+        id: [students.A, students.B, seededId(21), seededId(23)][i],
+      },
+    }));
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [
+        fileURLToPath(import.meta.resolve('tsx/cli')),
+        '../mobile/test/notifications.integration.ts',
+      ],
+      {
+        env: {
+          ...process.env,
+          NOTICE_TEST: JSON.stringify({
+            base,
+            actors,
+            shopPush: shopPush.data,
+            studentPush: studentPush.data,
+          }),
+        },
+      },
+    );
+    console.log(stdout.trim());
     await due({ ticketId: { not: null } });
     await tick();
     assert.equal(await db.pushDelivery.count({ where: { outcome: 'PROVIDER_ACCEPTED' } }), 6);

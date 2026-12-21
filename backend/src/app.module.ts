@@ -1,3 +1,4 @@
+import { ShopOrderController } from './modules/orders/shop-order.controller';
 import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { Store } from './store';
@@ -15,6 +16,7 @@ import { ExpoService } from './modules/notifications/expo.service';
 @Module({
   controllers: [
     CustomerController,
+    ShopOrderController,
     ShopController,
     PickupPointsController,
     OrdersController,

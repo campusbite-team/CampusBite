@@ -1,0 +1,141 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { FlatList, Linking, View } from 'react-native';
+import { colors } from '../../shared/theme';
+import { AppText } from '../../shared/ui/AppText';
+import { Button } from '../../shared/ui/Button';
+import { Card } from '../../shared/ui/Card';
+import { Screen } from '../../shared/ui/Screen';
+import { ScreenHeader } from '../../shared/ui/ScreenHeader';
+import { useRole } from '../../stores/role';
+import { localTime } from '../orders/model';
+import { useOrderSession, type Session } from '../orders/session';
+import { s } from '../orders/ui';
+import { inbox, reference, type Notice } from './api';
+import { matchesRole, openNotice, refreshDevice, usePushState } from './NotificationBridge';
+
+const titles: Record<Notice['type'], string> = {
+  PAYMENT_CONFIRMED: 'Quán đã xác nhận thanh toán',
+  PAYMENT_REJECTED: 'Quán đã từ chối thanh toán',
+  NEW_ORDER: 'Quán có đơn mới',
+  PREPARING: 'Quán đã nhận đơn',
+  DELIVERING: 'Đơn đang được giao',
+  ARRIVED: 'Đơn đã tới điểm nhận',
+  REJECTED: 'Quán đã từ chối đơn',
+};
+
+function PermissionCard() {
+  const state = usePushState((s) => s.status);
+  if (state === 'unsupported') return null;
+  const explanation = {
+    ready: 'Đã bật thông báo trên thiết bị này.',
+    busy: 'Đang kiểm tra cài đặt…',
+    ask: 'Bật thông báo để biết khi đơn hàng thay đổi, kể cả khi bạn rời ứng dụng.',
+    blocked: 'Thông báo đang tắt trong cài đặt Android. Bạn vẫn có thể xem đơn tại đây.',
+    denied: 'Bạn vẫn có thể xem đơn trong ứng dụng khi chưa cấp quyền.',
+    unconfigured: 'Bản cài này chưa được cấu hình nhận thông báo. Bạn vẫn xem được hộp thư.',
+    granted: 'Đang đăng ký thiết bị…',
+    error: 'Chưa đăng ký được thiết bị. Kiểm tra mạng rồi thử lại.',
+  };
+  return (
+    <Card tone="cream" style={s.card}>
+      <AppText variant="bodyStrong">Thông báo trên điện thoại</AppText>
+      <AppText>{explanation[state]}</AppText>
+      {state === 'ready' || state === 'blocked' ? (
+        <Button
+          variant="secondary"
+          label="Mở cài đặt"
+          onPress={() =>
+            void Linking.openSettings().catch(() => usePushState.setState({ status: 'error' }))
+          }
+        />
+      ) : (
+        state !== 'unconfigured' && (
+          <Button
+            loading={state === 'busy'}
+            label={state === 'error' ? 'Thử lại' : 'Bật thông báo'}
+            onPress={() => void refreshDevice(true)}
+          />
+        )
+      )}
+    </Card>
+  );
+}
+export default function InboxScreen() {
+  const actor = useOrderSession((s) => s.actor);
+  const role = useRole((s) => s.role);
+  return actor && matchesRole(actor, role) ? (
+    <Inbox key={actor.user.role + actor.user.id} actor={actor} />
+  ) : null;
+}
+function Inbox({ actor }: { actor: Session }) {
+  const query = useInfiniteQuery(inbox(actor));
+  const data = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const reload = () => void query.refetch();
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <ScreenHeader
+        title="Thông báo"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
+      <FlatList
+        contentContainerStyle={s.content}
+        data={data}
+        keyExtractor={(n) => n.id}
+        refreshing={query.isRefetching}
+        onRefresh={reload}
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <PermissionCard />
+            <View style={s.row}>
+              <AppText variant="section">Cập nhật đơn hàng</AppText>
+              <Button label="Làm mới" variant="secondary" onPress={reload} />
+            </View>
+            {(query.isError || query.fetchStatus === 'paused') && (
+              <AppText accessibilityRole="alert">
+                Chưa thể cập nhật hộp thư. Kiểm tra kết nối và thử làm mới.
+              </AppText>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          query.isPending || query.isSuccess ? (
+            <AppText>
+              {query.isPending ? 'Đang tải thông báo…' : 'Chưa có thông báo về đơn hàng.'}
+            </AppText>
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <Card style={s.card} onPress={() => openNotice(item)}>
+            <View style={s.row}>
+              <AppText variant="bodyStrong">{titles[item.type]}</AppText>
+              {!item.isRead && (
+                <AppText variant="captionStrong" color={colors.brand}>
+                  Chưa đọc
+                </AppText>
+              )}
+            </View>
+            <View style={s.row}>
+              <AppText color={colors.muted} variant="caption">
+                {reference(actor, item.orderId)} · {localTime(item.createdAt)}
+              </AppText>
+              <AppText color={colors.brand} variant="bodyStrong">
+                Xem đơn
+              </AppText>
+            </View>
+          </Card>
+        )}
+        ListFooterComponent={
+          query.hasNextPage ? (
+            <Button
+              label="Xem thêm"
+              variant="secondary"
+              loading={query.isFetchingNextPage}
+              onPress={() => void query.fetchNextPage()}
+            />
+          ) : null
+        }
+      />
+    </Screen>
+  );
+}
