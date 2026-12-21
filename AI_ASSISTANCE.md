@@ -95,6 +95,9 @@ Pull Request liên kết với Issue #16.
 ## Thực đơn của quán trên H08 (#21)
 
 - Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
-- Phạm vi: route `mobile/app/shop/menu.tsx`, màn hình, thẻ món, kiểm tra dữ liệu và client trong `mobile/src/features/shop-menu/`, cùng `mobile/test/shop-menu.test.ts`. AI dùng OpenAPI và các component, token của khung mobile hiện có.
-- Người yêu cầu chọn #21 và yêu cầu bám quy trình của repo. Phạm vi H08 và API do nhóm xác định trong issue và contract. Chưa ghi nhận chỉnh sửa, review hay kiểm thử độc lập của Tính cho bản nháp này.
-- Kiểm chứng: test với phản hồi Axios giả lập kiểm tra GET thực đơn, lỗi PATCH rồi thử lại, bật/tắt và phản hồi GET cũ đến trong lúc lưu. Chạy bản Expo web trên Chrome với API giả lập để kiểm tra danh sách, lỗi lưu, thử lại và hai lần gạt liên tiếp. Nghiệm thu với PostgreSQL và hai tài khoản thật còn phụ thuộc #16, #18 và #23. Kiểm tra phía sinh viên dùng màn thực đơn của #19.
+- Phạm vi: route `mobile/app/shop/menu.tsx`, màn hình, thẻ món, kiểm tra dữ liệu và client trong `mobile/src/features/shop-menu/`, cùng `mobile/test/shop-menu.test.ts` và bộ ca API trong `backend/test/shop-menu.integration.mjs`. AI dùng OpenAPI và các component, token của khung mobile hiện có.
+- Người yêu cầu chọn #21 và yêu cầu bám quy trình của repo. Phạm vi H08 và API do nhóm xác định trong issue và contract.
+- Kiểm thử độc lập do người dùng báo cáo: đã tự mở H08 trên bản web chạy local với API giả lập. Các ca bật/tắt, tải lại trang, lỗi lưu giả lập giữ trạng thái cũ và thử lại đều đạt. Kết quả này ghi nhận phần kiểm thử của người dùng. Mức L3 vẫn mô tả phần mã và kiểm thử tự động do AI tạo.
+- Kiểm chứng tự động H08: test với phản hồi Axios giả lập và bản Expo web trên Chrome kiểm tra tải thực đơn, lỗi lưu rồi thử lại, bật/tắt, gạt nhanh và phản hồi GET cũ đến trong lúc lưu.
+- Kiểm thử tích hợp do Codex chạy trên checkout tạm dùng backend #43 và PostgreSQL 16: quán A và B nhận đúng thực đơn, yêu cầu sửa món khác quán bị từ chối, thực đơn sinh viên thấy cả hai trạng thái và dữ liệu vẫn đúng sau khi khởi động lại NestJS.
+- Bản Expo web ghép S03 từ #44 đã chạy trong Chromium. Sau khi tắt món từ H08, S03 hiển thị hết món và bỏ nút thêm. Khi bật lại, nút thêm xuất hiện lại. Các phiên là dữ liệu thử do runner local cấp. Chạy lại với xác thực và phiên mobile thật sau #18 và #23.
