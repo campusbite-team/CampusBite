@@ -1,9 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 import { create } from 'axios';
+import { measurement } from '../analytics/runtime';
 import { MissingApiUrlError } from './errors';
 import { retryRead } from './retry';
 
 export const api = create({ baseURL: process.env.EXPO_PUBLIC_API_URL, timeout: 10000 });
+measurement.observe(api);
 
 /** Gọi trước mỗi request; báo lỗi cấu hình rõ ràng thay vì để axios gọi nhầm sang host của app. */
 export function requireApiUrl() {
