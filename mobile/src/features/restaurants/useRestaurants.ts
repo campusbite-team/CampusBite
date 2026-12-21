@@ -1,15 +1,85 @@
-import { useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { api, requireApiUrl } from '../../shared/api/client';
-import { restaurantPage } from './model';
+import { useCart } from '../../stores/cart';
+import { menu, restaurant, restaurantPage, type Restaurant } from './model';
 
-/** Trang đầu danh sách quán. Phân trang theo nextCursor làm ở #19. */
+const PAGE_SIZE = 20;
+
+export const restaurantKeys = {
+  list: ['restaurants', 'list', { limit: PAGE_SIZE }] as const,
+  detail: (id: string) => ['restaurants', 'detail', id] as const,
+  /** Khoá gồm id quán nên đổi quán không bao giờ hiện thực đơn của quán trước. */
+  menu: (id: string) => ['restaurants', 'detail', id, 'dishes'] as const,
+};
+
+type Page = ReturnType<typeof restaurantPage.parse>;
+
+/** Danh sách quán, tải thêm trang theo nextCursor. Kéo để tải lại sẽ bắt đầu lại từ trang đầu. */
 export function useRestaurants() {
-  return useQuery({
-    queryKey: ['restaurants', { limit: 20 }],
-    queryFn: async ({ signal }) => {
+  return useInfiniteQuery({
+    queryKey: restaurantKeys.list,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) => {
       requireApiUrl();
-      const { data } = await api.get<unknown>('/restaurants', { params: { limit: 20 }, signal });
+      const params = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
+      const { data } = await api.get<unknown>('/restaurants', { params, signal });
       return restaurantPage.parse(data);
     },
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+}
+
+/** Chi tiết quán. Hiện ngay bản trong danh sách (nếu có) trong lúc tải bản mới. */
+export function useRestaurant(id: string | undefined) {
+  const client = useQueryClient();
+  const fromList = findInList(client.getQueryData(restaurantKeys.list), id);
+  return useQuery({
+    queryKey: restaurantKeys.detail(id ?? ''),
+    enabled: !!id,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      requireApiUrl();
+      const { data } = await api.get<unknown>(`/restaurants/${id}`, { signal });
+      return restaurant.parse(data);
+    },
+    placeholderData: fromList,
+  });
+}
+
+/**
+ * Thực đơn của quán. Tình trạng còn/hết đổi thường xuyên nên luôn coi là cũ: TanStack tải lại khi app
+ * về foreground, còn màn chi tiết quán chủ động tải lại khi người dùng quay về.
+ * Mỗi lần có thực đơn mới thì cập nhật giá và tình trạng các món đang nằm trong giỏ.
+ */
+export function useMenu(id: string | undefined) {
+  const query = useQuery({
+    queryKey: restaurantKeys.menu(id ?? ''),
+    enabled: !!id,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      requireApiUrl();
+      const { data } = await api.get<unknown>(`/restaurants/${id}/dishes`, { signal });
+      return menu.parse(data);
+    },
+  });
+  const reconcile = useCart((state) => state.reconcile);
+  useEffect(() => {
+    if (id && query.data) reconcile(id, query.data);
+  }, [id, query.data, reconcile]);
+  return query;
+}
+
+function findInList(data: InfiniteData<Page> | undefined, id: string | undefined) {
+  if (!data || !id) return undefined;
+  for (const page of data.pages) {
+    const hit = page.items.find((item: Restaurant) => item.id === id);
+    if (hit) return hit;
+  }
+  return undefined;
 }
