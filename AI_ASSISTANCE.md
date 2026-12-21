@@ -17,7 +17,40 @@
 
 ## Lưu trữ backend và đối chiếu API (#16)
 
-- Người phụ trách theo phân công: Nguyễn Thành Nam. Công cụ: OpenAI Codex trong ChatGPT. Mức **L3** cho bản vá này.
-- Nam cung cấp nhiệm vụ, tiêu chí nghiệm thu và chọn tự quản lý việc push. Chưa ghi nhận bước tự sửa mã, review hay chạy thử độc lập của Nam.
-- AI soạn schema, migration và seed trong `backend/prisma`, Store, DTO, controller, Swagger trong `backend/src`, kiểm thử `backend/test`, scripts, CI, README và đối chiếu `docs/api/issue-16.md`.
-- Kiểm chứng tự động trên Linux, PostgreSQL 16.16 và Node 24.24.0. Format, lint, typecheck, contract, build và test tích hợp hai tiến trình đạt. Lệnh tổng hợp pnpm check gặp EPERM khi tsx mở socket IPC. Đã chạy trực tiếp `node --import tsx --test test/*.test.ts` trong backend và mobile. Cần cập nhật kết quả kiểm chứng của thành viên và CI khi có PR.
+- Người phụ trách: Nguyễn Thành Nam.
+- Công cụ: OpenAI Codex trong ChatGPT.
+- Mức sử dụng AI: L3 — phần lớn mã nguồn ban đầu do AI tạo.
+
+### Phạm vi hỗ trợ của AI
+
+- Thiết kế Prisma Schema, migration và dữ liệu seed.
+- Chuyển cơ chế lưu trữ dữ liệu từ RAM sang PostgreSQL.
+- Hỗ trợ xây dựng Store, DTO, Controller và Swagger.
+- Xây dựng kiểm thử đơn vị và kiểm thử tích hợp.
+- Soạn tài liệu README và đối chiếu API với OpenAPI Contract.
+
+### Phần công việc của thành viên
+
+- Phân tích yêu cầu và tiêu chí nghiệm thu của Issue #16.
+- Áp dụng và kiểm tra bản vá trên branch feat/16-postgres.
+- Thiết lập môi trường phát triển trên Windows và Docker Desktop.
+- Thực hiện migration, seed và kiểm tra dữ liệu PostgreSQL.
+- Kiểm thử API thông qua Swagger và PowerShell.
+- Kiểm tra kết quả tính tiền, trạng thái đơn hàng và khả năng
+  lưu trữ dữ liệu sau khi khởi động lại backend.
+- Xử lý cấu hình định dạng mã nguồn và thực hiện kiểm thử local.
+- Quản lý commit, push branch và chuẩn bị Pull Request.
+
+### Kiểm chứng
+
+- Môi trường thành viên: Windows, Docker Desktop, PostgreSQL 16.
+- pnpm check: thành công.
+- pnpm --dir backend build: thành công.
+- pnpm test:integration: thành công.
+- Kiểm tra seed chạy lại không nhân bản dữ liệu.
+- Kiểm tra dữ liệu đơn hàng và trạng thái món sau khi restart API.
+- Kiểm tra các trường hợp sai tổng tiền, món hết hàng và
+  chuyển trạng thái không hợp lệ.
+
+Kết quả CI và review của thành viên khác được theo dõi tại
+Pull Request liên kết với Issue #16.
