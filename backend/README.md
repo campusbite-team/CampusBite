@@ -83,3 +83,28 @@ try {
 ```
 
 Test tạo schema riêng, chạy migration một lần và seed hai lần, chạy API ở hai tiến trình nối tiếp rồi dọn schema thử. Xem [lệnh Bash](../CONTRIBUTING.md#4-kiểm-tra-trước-pr).
+
+### Thử đối soát QR sau review #43
+
+Chạy từ root trên DB local đã seed. Dừng API cũ, giữ đúng DATABASE_URL, chạy `pnpm db:migrate` rồi `pnpm db:generate` trước khi khởi động lại. Migration bổ sung hai cột nullable trên Payment. Không sửa migration đã chạy. Các đơn QR cũ chưa có Payment vẫn có thể xác nhận.
+
+Hai route POST sử dụng token thử theo tài khoản seed trong lúc chờ #18. Chúng từ chối token thiếu, không hợp lệ, trùng giữa tài khoản hoặc khi NODE_ENV là production. Không đưa token vào Git, log hoặc ảnh. Mỗi token sinh dưới đây chỉ dùng cho lần chạy local này. Các route cũ vẫn dùng danh tính demo, không công khai server.
+
+```powershell
+$env:DEMO_STUDENT_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:DEMO_SHOP_1_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:DEMO_SHOP_2_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:API_HOST = "127.0.0.1"
+pnpm dev:backend
+```
+
+Trong Swagger, chọn Authorize và nhập giá trị token tương ứng, không thêm chữ Bearer. Đổi tài khoản bằng Logout rồi Authorize lại. Cả hai POST đều không có body và yêu cầu If-Match là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` theo phần kiểm thử để thử tự động với cả đơn mẫu và đơn QR mới.
+
+| Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
+| --- | --- | --- |
+| GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | Sinh viên demo | PREPARING, UNPAID, v2 |
+| POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | DEMO_STUDENT_TOKEN | REPORTED, v3 |
+| POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | DEMO_SHOP_1_TOKEN | PAID, v4, lưu người và thời điểm |
+| PATCH /api/v1/shops/{shopId}/orders/{id} lần lượt DELIVERING, ARRIVED, COMPLETED | Quán 1 | COMPLETED, PAID, v7 |
+
+Đơn đang ARRIVED cũng có thể báo và xác nhận trước khi hoàn thành. Luôn lấy version thực tế, đặc biệt khi đã dùng seed trước đó. Nếu nhận 412 STALE_ORDER, tải lại đơn và kiểm tra kết quả trước khi thao tác tiếp. Gửi lại cùng thao tác ở phiên bản hiện tại đã đạt đích không tăng version. QR chỉ là mô phỏng, không chuyển tiền thật.

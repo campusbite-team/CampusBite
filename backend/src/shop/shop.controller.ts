@@ -69,13 +69,22 @@ export class ShopController {
   })
   @ApiOkResponse({ type: Order })
   @ApiForbiddenResponse({ description: 'Đơn không thuộc cửa hàng này' })
-  @ApiConflictResponse({ description: 'Chuyển trạng thái không hợp lệ' })
+  @ApiConflictResponse({
+    description: 'Không thể chuyển trạng thái. Tải lại đơn.',
+    schema: {
+      example: {
+        code: 'INVALID_TRANSITION',
+        message: 'Không thể chuyển trạng thái. Tải lại đơn.',
+        currentStatus: 'PREPARING',
+      },
+    },
+  })
   patchOrder(
     @Param('shopId', ParseUUIDPipe) shopId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateShopOrderStatusDto,
   ) {
-    return this.store.transitionOrder(id, body, shopId);
+    return this.store.transitionOrder(id, body, { shopId });
   }
 
   @Get('dishes')

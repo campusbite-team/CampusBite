@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
+import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
 const url = new URL(process.env.DATABASE_URL);
@@ -21,9 +22,12 @@ const schema = 'run_' + crypto.randomUUID().replaceAll('-', '');
 url.searchParams.set('schema', schema);
 process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
+for (const key of ['DEMO_STUDENT_TOKEN', 'DEMO_SHOP_1_TOKEN', 'DEMO_SHOP_2_TOKEN'])
+  process.env[key] = crypto.randomUUID();
+
 async function api(fn) {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, PORT: '0', API_HOST: '127.0.0.1' },
+    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
     silent: true,
   });
   child.stderr.pipe(process.stderr);
@@ -38,6 +42,21 @@ async function api(fn) {
     ]);
     const swagger = await (await fetch(url + '/docs-json')).json();
     assert.ok(swagger.paths['/api/v1/orders']);
+    for (const path of [
+      '/orders/{orderId}/payment/report',
+      '/shops/me/orders/{orderId}/payment/confirm',
+    ]) {
+      const operation = swagger.paths['/api/v1' + path].post;
+      // Swagger UI sends every declared header. HTTP field names are case insensitive.
+      const headers = operation.parameters.filter((p) => p.in === 'header');
+      const versions = headers.filter((p) => p.name.toLowerCase() === 'if-match');
+      assert.equal(versions.length, 1, path);
+      assert.equal(versions[0].required, true);
+      assert.ok(!headers.some((p) => p.name.toLowerCase() === 'authorization'));
+      assert.ok(operation.security.some((s) => 'bearer' in s));
+      for (const status of Object.keys(contract.paths[path].post.responses))
+        assert.ok(operation.responses[status], status);
+    }
     for (const [actual, expected] of Object.entries({
       Order: 'Order',
       Restaurant: 'Restaurant',
@@ -80,6 +99,38 @@ async function api(fn) {
     await exit;
   }
 }
+
+// Exercise the same Store interface as #39 without adding a second login mechanism.
+async function checkStudentOwnership() {
+  const store = new Store(db);
+  const demoId = '00000000-0000-4000-8000-000000000020';
+  const secondId = '00000000-0000-4000-8000-000000000022';
+  const { restaurantId, pickupPoint, items, total } =
+    contract.components.examples.QR_PREPARING.value;
+  const input = {
+    restaurantId,
+    pickupPointId: pickupPoint.id,
+    paymentMethod: 'QR',
+    expectedTotal: total,
+    items: items.map(({ dishId, quantity }) => ({ dishId, quantity })),
+  };
+  const order = await store.createOrder(input, secondId);
+  assert.deepEqual(await store.findOrder(order.id, secondId), order);
+  assert.equal(order.pickupPoint.name, pickupPoint.name);
+  await assert.rejects(store.findOrder(order.id, demoId), { status: 404 });
+  const cancel = { status: 'CANCELLED' };
+  await assert.rejects(store.transitionOrder(order.id, cancel, { studentId: demoId }), {
+    status: 404,
+  });
+  await assert.rejects(store.changePayment(order.id, 'report', demoId, order.version), {
+    status: 403,
+  });
+  const cancelled = await store.transitionOrder(order.id, cancel, { studentId: secondId });
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(cancelled.version, order.version + 1);
+  console.log('PASS Store: second student owns receipt and cancellation, other student denied');
+}
+
 try {
   await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy']);
   for (let i = 0; i < 2; i++) await run(process.execPath, ['prisma/seed.mjs']);
@@ -104,6 +155,14 @@ try {
   );
   const state = await api(suite.smoke);
   await api((base) => suite.verifyRestart(base, state));
+  const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
+  const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
+  assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');
+  assert.equal(second.confirmedById, '00000000-0000-4000-8000-000000000023');
+  assert.ok(first.confirmedAt && second.confirmedAt);
+  assert.equal(second.amount, 35000);
+  console.log('PASS persisted confirmation time and shop account after restart');
+  await checkStudentOwnership();
 } finally {
   try {
     await db.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');

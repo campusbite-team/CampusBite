@@ -72,12 +72,16 @@ async function smoke(base) {
     call(shop + path, 'PATCH', { status, ...extra }, expected);
   await advance('PREPARING', {}, 400);
   await advance('PREPARING', { etaMinutes: 17 }, 400);
-  await advance('DELIVERING', {}, 409);
+  const skipped = await advance('DELIVERING', {}, 409);
+  assert.equal(skipped.code, 'INVALID_TRANSITION');
+  assert.equal(skipped.currentStatus, 'PENDING');
   await advance('DONE', {}, 400);
   await advance('CANCELLED', {}, 403);
   const accepted = await advance('PREPARING', { etaMinutes: 20 });
   assert.equal(Date.parse(accepted.etaAt) - Date.parse(accepted.history[1].at), 1200000);
-  await call(path, 'PATCH', { status: 'CANCELLED' }, 409);
+  const lateCancel = await call(path, 'PATCH', { status: 'CANCELLED' }, 409);
+  assert.equal(lateCancel.code, 'INVALID_TRANSITION');
+  assert.equal(lateCancel.currentStatus, 'PREPARING');
   await call(path, 'PATCH', { status: 'COMPLETED' }, 403);
   await advance('PREPARING', { etaMinutes: 15 }, 409);
   await advance('DELIVERING');
@@ -112,7 +116,12 @@ async function smoke(base) {
     ),
   );
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
-  assert.equal((await call(race)).history.length, 2);
+  const winner = await call(race);
+  assert.equal(winner.history.length, 2);
+  const conflict = await responses.find((r) => r.status === 409).json();
+  assert.equal(conflict.code, 'INVALID_TRANSITION');
+  assert.equal(conflict.currentStatus, winner.status);
+  console.log('PASS INVALID_TRANSITION and currentStatus including concurrent cancel/accept');
   await call(shop + '/dishes/' + id(13), 'PATCH', { price: 20000 }, 404);
   await call(shop + '/dishes', 'POST', { name: 'X', price: -1 }, 400);
   const dish = await call(shop + '/dishes', 'POST', { name: 'Món thử', price: 35000 }, 201);
@@ -125,16 +134,90 @@ async function smoke(base) {
   const qr = shop + '/orders/' + id(6);
   await call(qr, 'PATCH', { status: 'DELIVERING' });
   await call(qr, 'PATCH', { status: 'ARRIVED' });
+  const qrPayment = async (orderId, action, version, token, expected = 200) => {
+    const prefix = action === 'confirm' ? '/shops/me' : '';
+    const res = await fetch(base + prefix + '/orders/' + orderId + '/payment/' + action, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        ...(version !== undefined ? { 'If-Match': version } : {}),
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await res.json();
+    if (expected)
+      assert.equal(res.status, expected, action + ' returned ' + res.status + ' ' + data.code);
+    return { status: res.status, data };
+  };
+  const student = process.env.DEMO_STUDENT_TOKEN;
+  const owner = process.env.DEMO_SHOP_1_TOKEN;
+  const other = process.env.DEMO_SHOP_2_TOKEN;
+  const qrId = id(6);
+  const report = (version, expected = 200) => qrPayment(qrId, 'report', version, student, expected);
+  const confirm = (version, expected = 200) => qrPayment(qrId, 'confirm', version, owner, expected);
+  const blocked = await call(qr, 'PATCH', { status: 'COMPLETED' }, 409);
+  assert.equal(blocked.code, 'INVALID_TRANSITION');
+  assert.equal(blocked.currentStatus, 'ARRIVED');
+  await qrPayment(qrId, 'report', '"4"', undefined, 401);
+  await qrPayment(qrId, 'report', '"4"', owner, 403);
+  await qrPayment(qrId, 'confirm', '"4"', student, 403);
+  await qrPayment(qrId, 'confirm', '"4"', other, 403);
+  await report(undefined, 400);
+  await report('4', 400);
+  assert.equal((await report('"2"', 412)).data.currentVersion, 4);
+  assert.equal((await confirm('"4"', 409)).data.code, 'PAYMENT_CONFLICT');
+  await qrPayment(receipt.id, 'report', '"1"', student, 409);
+  const reported = (await report('"4"')).data;
+  assert.equal(reported.paymentStatus, 'REPORTED');
+  assert.equal(reported.status, 'ARRIVED');
+  assert.equal(reported.version, 5);
+  assert.deepEqual((await report('"5"')).data, reported);
+  assert.equal((await report('"4"', 412)).data.code, 'STALE_ORDER');
   await call(qr, 'PATCH', { status: 'COMPLETED' }, 409);
+  const pair = await Promise.all([confirm('"5"', 0), confirm('"5"', 0)]);
+  assert.deepEqual(pair.map((r) => r.status).sort(), [200, 412]);
+  const paid = pair.find((r) => r.status === 200).data;
+  assert.equal(pair.find((r) => r.status === 412).data.currentVersion, 6);
+  assert.equal(paid.status, 'ARRIVED');
+  assert.equal(paid.paymentStatus, 'PAID');
+  assert.equal(paid.version, 6);
+  assert.deepEqual(paid.history, reported.history);
+  assert.deepEqual((await confirm('"6"')).data, paid);
+  const qrCompleted = await call(qr, 'PATCH', { status: 'COMPLETED' });
+  assert.equal(qrCompleted.paymentStatus, 'PAID');
+  assert.equal(qrCompleted.status, 'COMPLETED');
+  assert.equal(qrCompleted.history.length, 5);
+  assert.equal(qrCompleted.version, 7);
+  // New QR order without a seeded payment, for shop 2.
+  const fresh = await create({
+    restaurantId: id(11),
+    items: [{ dishId: id(13), quantity: 1 }],
+    paymentMethod: 'QR',
+    expectedTotal: 35000,
+  });
+  await qrPayment(fresh.id, 'report', '"1"', student, 409);
+  await call('/shops/' + id(11) + '/orders/' + fresh.id, 'PATCH', {
+    status: 'PREPARING',
+    etaMinutes: 15,
+  });
+  await qrPayment(fresh.id, 'report', '"2"', student);
+  await qrPayment(fresh.id, 'confirm', '"3"', owner, 403);
+  const second = await qrPayment(fresh.id, 'confirm', '"3"', other);
+  assert.equal(second.data.paymentStatus, 'PAID');
+  assert.equal(second.data.status, 'PREPARING');
+  console.log(
+    'PASS QR report/confirm, both shops, retry, stale/concurrent requests, COD and unpaid QR guards, completion',
+  );
+
   await call('/nope', 'GET', undefined, 404);
   console.log(
     'PASS HTTP filters, totals, ownership, validation, ETA, COD, rejection, cancellation, concurrent accept/cancel',
   );
-  return { receipt, completed, dish };
+  return { receipt, completed, dish, qrCompleted, secondId: fresh.id };
 }
 
-async function verifyRestart(base, { receipt, completed, dish }) {
-  for (const order of [receipt, completed])
+async function verifyRestart(base, { receipt, completed, dish, qrCompleted }) {
+  for (const order of [receipt, completed, qrCompleted])
     assert.deepEqual(await request(base, '/orders/' + order.id), order);
   const updated = (await request(base, shop + '/dishes')).find((d) => d.id === dish.id);
   assert.equal(updated.price, 39000);

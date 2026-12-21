@@ -54,3 +54,10 @@
 
 Kết quả CI và review của thành viên khác được theo dõi tại
 Pull Request liên kết với Issue #16.
+
+### Sửa theo review PR #43 (L3)
+
+- Nguyễn Thành Nam cung cấp phản hồi review. OpenAI Codex soạn bản sửa trong `backend/src`, migration Payment, ánh xạ Prisma, seed, test và tài liệu. Chưa ghi nhận kiểm thử độc lập của Nam cho riêng phần sửa này.
+- Codex đã kiểm tra trên Linux với PostgreSQL 16.16. Test HTTP bao gồm báo chuyển, xác nhận đồng thời, kiểm tra quán, hoàn tất QR, lỗi INVALID_TRANSITION và đọc lại sau restart. Đã thử riêng list/detail của OrdersService #39 (2312943) với seed QR. Đây chưa phải kiểm thử toàn bộ nhánh #39 sau rebase. Token demo cần thay bằng phiên #18 trước khi tích hợp thật.
+- Sau khi Minh cập nhật #39, Nam yêu cầu đồng bộ mã, nâng cấp môi trường local và cập nhật PR. Codex giữ `OrderLine` và `pickupName`, đồng bộ `Store` và các controller với #39 ở `2bf0df8`, bổ sung test quyền sở hữu giữa hai sinh viên trong `backend/test/integration.mjs` và sửa hướng dẫn trong hai README cùng `docs/api/issue-16.md`.
+- Codex đã sao lưu, nâng cấp và seed DB local trên Windows với PostgreSQL 16.16. `pnpm check`, build backend và `pnpm test:integration` đều đạt. Kiểm tra riêng TypeScript và chạy `OrdersService.list/detail` của Minh với Prisma và Store của #43 cho kết quả khớp biên lai qua HTTP, truy cập đơn của sinh viên khác trả 404. Cần chạy lại toàn bộ #39 sau rebase. Đây là kết quả tự động, chưa ghi nhận Nam tự kiểm thử phần đồng bộ.

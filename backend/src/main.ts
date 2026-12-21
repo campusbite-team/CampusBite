@@ -17,8 +17,9 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
     .setDescription(
-      'API local PostgreSQL chưa có xác thực. Dùng một sinh viên demo cố định. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Các thao tác quán dùng /shops/{shopId}.',
+      'API local PostgreSQL chưa có xác thực. Dùng một sinh viên demo cố định. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Đối soát QR dùng Bearer demo local, các thao tác quán khác dùng /shops/{shopId}.',
     )
+    .addBearerAuth()
     .setVersion('1.0')
     .addTag('Khách hàng (Sinh viên)', 'Luồng đặt món của sinh viên')
     .addTag('Cửa hàng', 'Luồng tiếp nhận và xử lý đơn của từng quán')
@@ -32,7 +33,7 @@ async function bootstrap() {
       docExpansion: 'list',
       filter: true,
       displayRequestDuration: true,
-      persistAuthorization: true,
+      persistAuthorization: false,
       tagsSorter: 'alpha',
     },
   });

@@ -27,7 +27,7 @@ Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấ
 - `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
 - Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.
 - Trên PowerShell dùng `if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }` thay cho lệnh `cp -n`. Làm tương tự cho mobile.
-- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md) và [test khởi động lại API](backend/README.md#kiểm-thử).
+- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Riêng hai thao tác báo chuyển và xác nhận dùng token demo tạo cho từng lần chạy cùng header `If-Match`.
 
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 

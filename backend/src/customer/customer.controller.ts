@@ -13,6 +13,9 @@ import { Dish, Order, Restaurant, RestaurantPage } from '../models';
 import { Store } from '../store';
 import { CreateOrderDto, QueryRestaurantsDto, UpdateOrderStatusDto } from './customer.dto';
 
+// Replace with the authenticated principal in #18. Never read this ID from the body.
+const demoStudentId = '00000000-0000-4000-8000-000000000020';
+
 @ApiTags('Khách hàng (Sinh viên)')
 @Controller()
 export class CustomerController {
@@ -45,7 +48,7 @@ export class CustomerController {
   @ApiConflictResponse({ description: 'Quán đóng cửa, món hết hoặc tổng thay đổi' })
   @ApiBadRequestResponse({ description: 'Món không hợp lệ hoặc sai dữ liệu' })
   create(@Body() body: CreateOrderDto) {
-    return this.store.createOrder(body);
+    return this.store.createOrder(body, demoStudentId);
   }
 
   @Get('orders/:id')
@@ -53,15 +56,24 @@ export class CustomerController {
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse({ description: 'Không tìm thấy đơn' })
   getOrder(@Param('id', ParseUUIDPipe) id: string) {
-    return this.store.findOrder(id);
+    return this.store.findOrder(id, demoStudentId);
   }
 
   @Patch('orders/:id')
   @ApiOperation({ summary: 'Khách huỷ đơn: PATCH status=CANCELLED (chỉ khi đơn còn PENDING)' })
   @ApiOkResponse({ type: Order })
   @ApiForbiddenResponse({ description: 'Khách chỉ được đặt CANCELLED' })
-  @ApiConflictResponse({ description: 'Đơn đã được cửa hàng xử lý' })
+  @ApiConflictResponse({
+    description: 'Không thể chuyển trạng thái. Tải lại đơn.',
+    schema: {
+      example: {
+        code: 'INVALID_TRANSITION',
+        message: 'Không thể chuyển trạng thái. Tải lại đơn.',
+        currentStatus: 'PREPARING',
+      },
+    },
+  })
   patchOrder(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateOrderStatusDto) {
-    return this.store.transitionOrder(id, body);
+    return this.store.transitionOrder(id, body, { studentId: demoStudentId });
   }
 }

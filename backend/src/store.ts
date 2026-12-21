@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,8 +13,15 @@ import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, QueryRestaurantsDto } from './customer/customer.dto';
 import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
 
-// Temporary demo identity. Replace with authenticated principal in #18.
-const studentId = '00000000-0000-4000-8000-000000000020';
+type OrderActor = { studentId: string } | { shopId: string };
+
+function orderConflict(
+  currentStatus: OrderStatus,
+  message = 'Không thể chuyển trạng thái. Tải lại đơn.',
+) {
+  return new ConflictException({ code: 'INVALID_TRANSITION', message, currentStatus });
+}
+
 const transitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['PREPARING', 'REJECTED', 'CANCELLED'],
   PREPARING: ['DELIVERING'],
@@ -23,12 +32,30 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
-export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
-  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
-  if (!transitions[from].includes(to)) throw new ConflictException('Sai thứ tự xử lý đơn');
+function paymentConflict() {
+  return new ConflictException({
+    code: 'PAYMENT_CONFLICT',
+    message: 'Phương thức hoặc trạng thái không cho phép thao tác này.',
+  });
 }
 
-const receipt = {
+function staleOrder(currentVersion: number) {
+  return new HttpException(
+    {
+      code: 'STALE_ORDER',
+      message: 'Đơn đã thay đổi. Tải lại trước khi tiếp tục.',
+      currentVersion,
+    },
+    HttpStatus.PRECONDITION_FAILED,
+  );
+}
+
+export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
+  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
+  if (!transitions[from].includes(to)) throw orderConflict(from);
+}
+
+export const receipt = {
   items: {
     orderBy: { position: 'asc' },
     select: { dishId: true, name: true, quantity: true, unitPrice: true, note: true },
@@ -36,7 +63,7 @@ const receipt = {
   history: { orderBy: { version: 'asc' }, select: { status: true, at: true, reason: true } },
 } satisfies Prisma.OrderInclude;
 
-function present(row: Prisma.OrderGetPayload<{ include: typeof receipt }>) {
+export function present(row: Prisma.OrderGetPayload<{ include: typeof receipt }>) {
   const {
     customerName,
     customerPhone,
@@ -170,7 +197,7 @@ export class Store {
     return changed;
   }
 
-  createOrder(input: CreateOrderDto) {
+  createOrder(input: CreateOrderDto, studentId: string) {
     return this.db.$transaction(
       async (tx) => {
         const { restaurantId, pickupPointId, paymentMethod } = input;
@@ -181,9 +208,14 @@ export class Store {
         if (!restaurant) throw new NotFoundException();
         if (!restaurant.isOpen || !restaurant.owner)
           throw new ConflictException('Quán chưa nhận đơn');
-        const student = await tx.user.findUniqueOrThrow({
+        const student = await tx.user.findUnique({
           where: { id: studentId, role: 'STUDENT' },
         });
+        if (!student)
+          throw new ForbiddenException({
+            code: 'FORBIDDEN',
+            message: 'Tài khoản sinh viên không hợp lệ.',
+          });
         const point = await tx.pickupPoint.findUnique({ where: { id: pickupPointId } });
         if (!point) throw new BadRequestException('Điểm nhận không hợp lệ');
         const ids = input.items.map((i) => i.dishId.toLowerCase());
@@ -244,7 +276,7 @@ export class Store {
     );
   }
 
-  async findOrder(id: string) {
+  async findOrder(id: string, studentId: string) {
     const row = await this.db.order.findUnique({ where: { id, studentId }, include: receipt });
     if (!row) throw new NotFoundException();
     return present(row);
@@ -260,29 +292,41 @@ export class Store {
     return rows.map(present);
   }
 
-  transitionOrder(id: string, action: UpdateShopOrderStatusDto, shopId?: string) {
+  transitionOrder(id: string, action: UpdateShopOrderStatusDto, actor: OrderActor) {
     return this.db.$transaction(async (tx) => {
+      const shop = 'shopId' in actor;
+      const owner = shop
+        ? { restaurantId: actor.shopId.toLowerCase() }
+        : { studentId: actor.studentId };
       const row = await tx.order.findUnique({ where: { id } });
-      if (!row) throw new NotFoundException();
-      if (shopId ? row.restaurantId !== shopId.toLowerCase() : row.studentId !== studentId)
-        throw new ForbiddenException();
+      if (!row || (!shop && row.studentId !== actor.studentId))
+        throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
+      if (shop && row.restaurantId !== owner.restaurantId) throw new ForbiddenException();
       const { status, etaMinutes, reason } = action;
-      checkTransition(row.status, status, !!shopId);
+      checkTransition(row.status, status, shop);
       if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
-        throw new ConflictException('QR chưa đối soát');
+        throw orderConflict(row.status, 'QR chưa đối soát');
       const at = new Date();
       const version = row.version + 1;
       const result = await tx.order.updateMany({
-        where: { id, version: row.version },
+        where: { id, ...owner, status: row.status, version: row.version },
         data: {
           status,
           version,
           updatedAt: at,
           etaAt: status === 'PREPARING' ? new Date(at.getTime() + etaMinutes * 60000) : undefined,
-          paymentStatus: status === 'COMPLETED' ? 'PAID' : undefined,
+          paymentStatus: status === 'COMPLETED' && row.paymentMethod === 'COD' ? 'PAID' : undefined,
         },
       });
-      if (!result.count) throw new ConflictException('Đơn đã thay đổi');
+      if (!result.count) {
+        const latest = await tx.order.findUnique({
+          where: { id, ...owner },
+          select: { status: true },
+        });
+        if (!latest)
+          throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
+        throw orderConflict(latest.status);
+      }
       await tx.orderEvent.create({
         data: {
           orderId: id,
@@ -292,6 +336,74 @@ export class Store {
           reason: status === 'REJECTED' ? reason.trim() : undefined,
         },
       });
+      return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
+    });
+  }
+
+  changePayment(
+    id: string,
+    action: 'report' | 'confirm',
+    actorId: string,
+    expectedVersion: number,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const reporting = action === 'report';
+      const actor = await tx.user.findUnique({
+        where: { id: actorId },
+        select: { role: true, shopId: true },
+      });
+      const row = await tx.order.findUnique({ where: { id }, include: receipt });
+      if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn.' });
+      if (
+        !actor ||
+        (reporting
+          ? actor.role !== 'STUDENT' || row.studentId !== actorId
+          : actor.role !== 'SHOP' || row.restaurantId !== actor.shopId)
+      )
+        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Không có quyền với đơn này.' });
+
+      if (row.version !== expectedVersion) throw staleOrder(row.version);
+      const target = reporting ? 'REPORTED' : 'PAID';
+      if (row.paymentMethod !== 'QR') throw paymentConflict();
+      if (row.paymentStatus === target) return present(row);
+      if (
+        !['PREPARING', 'DELIVERING', 'ARRIVED'].includes(row.status) ||
+        row.paymentStatus !== (reporting ? 'UNPAID' : 'REPORTED')
+      )
+        throw paymentConflict();
+
+      const at = new Date();
+      const result = await tx.order.updateMany({
+        where: { id, version: expectedVersion },
+        data: {
+          paymentStatus: target,
+          version: { increment: 1 },
+          updatedAt: at,
+          paymentRejectionReason: null,
+        },
+      });
+      if (!result.count) {
+        const latest = await tx.order.findUniqueOrThrow({
+          where: { id },
+          select: { version: true },
+        });
+        throw staleOrder(latest.version);
+      }
+      // Also support QR orders created before this migration, without a Payment row.
+      if (!reporting) {
+        const audit = { confirmedAt: at, confirmedById: actorId };
+        await tx.payment.upsert({
+          where: { orderId: id },
+          update: audit,
+          create: {
+            orderId: id,
+            amount: row.total,
+            reference: row.code,
+            qrPayload: 'CAMPUSBITE-TEST:' + row.code + ':' + row.total,
+            ...audit,
+          },
+        });
+      }
       return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
     });
   }
