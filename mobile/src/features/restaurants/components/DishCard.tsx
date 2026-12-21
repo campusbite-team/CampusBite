@@ -20,11 +20,20 @@ type Props = {
 export function DishCard({ item, shopOpen, inCart, onOpen, onQuickAdd }: Props) {
   const soldOut = !item.isAvailable;
   const status = soldOut ? 'đã hết' : shopOpen ? 'còn món' : 'quán đang đóng';
+  const canAdd = !soldOut && shopOpen;
+  const addLabel = `Thêm một ${item.name} vào giỏ`;
+  const cartNote = inCart > 0 && !soldOut ? `, đã có ${inCart} trong giỏ` : '';
   return (
+    // Thẻ là một nút nên trình đọc màn hình không vào được nút "+" bên trong.
+    // Đưa thao tác thêm nhanh lên thẻ để VoiceOver/TalkBack vẫn dùng được.
     <Card
       onPress={onOpen}
-      accessibilityLabel={`${item.name}, ${formatVnd(item.price)}, ${status}`}
+      accessibilityLabel={`${item.name}, ${formatVnd(item.price)}, ${status}${cartNote}`}
       accessibilityHint="Mở chi tiết món"
+      accessibilityActions={canAdd ? [{ name: 'quickAdd', label: addLabel }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (canAdd && event.nativeEvent.actionName === 'quickAdd') onQuickAdd();
+      }}
       style={s.card}
     >
       <RemoteImage uri={item.imageUrl} style={s.media} dimmed={soldOut} />
@@ -60,7 +69,7 @@ export function DishCard({ item, shopOpen, inCart, onOpen, onQuickAdd }: Props) 
             shopOpen && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Thêm một ${item.name} vào giỏ`}
+                accessibilityLabel={addLabel}
                 onPress={onQuickAdd}
                 hitSlop={4}
                 style={({ pressed }) => [s.add, pressed && s.pressed]}
