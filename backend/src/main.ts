@@ -18,7 +18,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
     .setDescription(
-      'Đơn sinh viên dùng Bearer JWT và PostgreSQL. Route quán vẫn dùng shopId demo. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Các thao tác quán dùng /shops/{shopId}.',
+      'Đơn sinh viên dùng Bearer JWT và PostgreSQL. Route quán vẫn dùng shopId demo. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Đối soát QR dùng Bearer demo local, các thao tác quán khác dùng /shops/{shopId}.',
     )
     .setVersion('1.0')
     .addBearerAuth()
@@ -34,7 +34,7 @@ async function bootstrap() {
       docExpansion: 'list',
       filter: true,
       displayRequestDuration: true,
-      persistAuthorization: true,
+      persistAuthorization: false,
       tagsSorter: 'alpha',
     },
   });

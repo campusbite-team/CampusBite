@@ -87,7 +87,7 @@ Test tạo schema riêng, chạy migration một lần và seed hai lần, chạ
 
 ## Đơn hàng của sinh viên
 
-Tất cả thao tác trên `/api/v1/orders` lấy sinh viên từ Bearer JWT HS256 có `sub` UUID, `role=STUDENT`, `iss=campusbite`, `aud=campusbite-api` và `exp`. Cấp `JWT_ACCESS_SECRET` ngẫu nhiên tối thiểu 32 byte từ môi trường backend. Đây là guard tạm chờ #18. Khi ghép #23, gọi `setOrderSession` sau khi đăng nhập, khôi phục, làm mới token và truyền null khi đăng xuất.
+Tạo, đọc và hủy đơn trên `/api/v1/orders` lấy sinh viên từ Bearer JWT HS256 có `sub` UUID, `role=STUDENT`, `iss=campusbite`, `aud=campusbite-api` và `exp`. Cấp `JWT_ACCESS_SECRET` ngẫu nhiên tối thiểu 32 byte từ môi trường backend. Đây là guard tạm chờ #18. Khi ghép #23, gọi `setOrderSession` sau khi đăng nhập, khôi phục, làm mới token và truyền null khi đăng xuất.
 
 - POST tạo đơn và sự kiện PENDING trong cùng giao dịch. GET hỗ trợ `group=active`, `group=closed`, `limit` từ 1 đến 50 và `cursor` theo tài khoản và bộ lọc.
 - GET và PATCH /orders/{orderId} trả 404 cho đơn của người khác. Để hủy gửi `{"status":"CANCELLED"}`. Chỉ PENDING được hủy. Backend kiểm tra chủ đơn, trạng thái và version khi cập nhật, sau đó ghi OrderEvent trong cùng giao dịch. Khi quán nhận trước, tải lại đơn theo lỗi 409 INVALID_TRANSITION và currentStatus.
@@ -131,3 +131,28 @@ Store ghi OrderEvent cùng giao dịch tạo và chuyển trạng thái của Or
 1. Đặt `DATABASE_URL` trỏ đến PostgreSQL trống trên localhost, tên kết thúc bằng `_test`. Từ root chạy `pnpm db:migrate`, `pnpm --dir backend build`, `pnpm test:integration`. Bài test tạo đơn và đổi trạng thái qua HTTP trên NestJS thật, dùng PostgreSQL và chỉ giả lập phản hồi Expo. Worker chạy theo từng lượt để kiểm tra kết quả. Xem `test/notifications.integration.mjs`.
 2. Khi thử trên điện thoại, cấp biến môi trường backend theo [mẫu](.env.example). Mặc định chỉ lưu hộp thư. Để gửi, đặt `EXPO_PUSH_ENABLED=true` trước khi tạo sự kiện và cấp `EXPO_ACCESS_TOKEN` từ kho secret nếu dự án bật bảo mật push. Chạy `pnpm dev:backend` từ root. Dùng DB riêng đã migrate và seed. Cần bản dev đã cấu hình FCM hoặc APNs. Đăng ký thiết bị thử, tạo đơn thử qua luồng PostgreSQL rồi kiểm tra thông báo trên máy. Che token, ID và thông tin cá nhân trước khi lưu bằng chứng.
 3. Worker thử tối đa 5 lần mỗi giai đoạn nếu lỗi mạng, HTTP 429 hoặc 5xx. Bỏ push chưa gửi nếu trạng thái đã thay đổi. Có ticket thì kiểm tra receipt sau 15 phút. `DeviceNotRegistered` gỡ đúng liên kết lỗi. `PROVIDER_ACCEPTED` cho biết nhà cung cấp đã nhận, vẫn cần xác minh trên điện thoại. Xem [hướng dẫn Expo](https://docs.expo.dev/push-notifications/sending-notifications/).
+
+## Thử đối soát QR sau review #43
+
+Chạy từ root trên DB local đã seed. Dừng API cũ, giữ đúng DATABASE_URL, chạy `pnpm db:migrate` rồi `pnpm db:generate` trước khi khởi động lại. Migration bổ sung hai cột nullable trên Payment. Không sửa migration đã chạy. Các đơn QR cũ chưa có Payment vẫn có thể xác nhận.
+
+Hai route POST sử dụng token thử theo tài khoản seed trong lúc chờ #18. Chúng từ chối token thiếu, không hợp lệ, trùng giữa tài khoản hoặc khi NODE_ENV là production. Không đưa token vào Git, log hoặc ảnh. Mỗi token sinh dưới đây chỉ dùng cho lần chạy local này. Các route cũ vẫn dùng danh tính demo, không công khai server.
+
+```powershell
+$env:DEMO_STUDENT_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:DEMO_SHOP_1_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:DEMO_SHOP_2_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:API_HOST = "127.0.0.1"
+pnpm dev:backend
+```
+
+Trong Swagger, chọn Authorize và nhập giá trị token tương ứng, không thêm chữ Bearer. Đổi tài khoản bằng Logout rồi Authorize lại. Cả hai POST đều không có body và yêu cầu If-Match là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` theo phần kiểm thử để thử tự động với cả đơn mẫu và đơn QR mới.
+
+| Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
+| --- | --- | --- |
+| GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | JWT sinh viên seed có ID kết thúc bằng 020 | PREPARING, UNPAID, v2 |
+| POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | DEMO_STUDENT_TOKEN | REPORTED, v3 |
+| POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | DEMO_SHOP_1_TOKEN | PAID, v4, lưu người và thời điểm |
+| PATCH /api/v1/shops/{shopId}/orders/{id} lần lượt DELIVERING, ARRIVED, COMPLETED | Quán 1 | COMPLETED, PAID, v7 |
+
+Đơn đang ARRIVED cũng có thể báo và xác nhận trước khi hoàn thành. Luôn lấy version thực tế, đặc biệt khi đã dùng seed trước đó. Nếu nhận 412 STALE_ORDER, tải lại đơn và kiểm tra kết quả trước khi thao tác tiếp. Gửi lại cùng thao tác ở phiên bản hiện tại đã đạt đích không tăng version. QR chỉ là mô phỏng, không chuyển tiền thật.
