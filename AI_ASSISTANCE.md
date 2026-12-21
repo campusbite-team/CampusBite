@@ -91,3 +91,10 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh yêu cầu triển khai và tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
 - Codex viết bộ đo trong mobile/src/shared/analytics, tích hợp API client, hàm gửi đơn ở mobile/src/features/checkout, cấu hình Firebase Android, kiểm thử và [hướng dẫn đo](docs/testing/32/README.md).
 - Kiểm chứng bằng pnpm check, kiểm thử HTTP trên máy, ba tình huống với bộ thu thử và xuất gói JavaScript Android. Cần ghép #26, kiểm tra APK và xác nhận Firebase DebugView trên dự án thử. Chưa đo người dùng thật.
+
+## Thực đơn của quán trên H08 (#21)
+
+- Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
+- Phạm vi: route `mobile/app/shop/menu.tsx`, màn hình, thẻ món, kiểm tra dữ liệu và client trong `mobile/src/features/shop-menu/`, cùng `mobile/test/shop-menu.test.ts`. AI dùng OpenAPI và các component, token của khung mobile hiện có.
+- Người yêu cầu chọn #21 và yêu cầu bám quy trình của repo. Phạm vi H08 và API do nhóm xác định trong issue và contract. Chưa ghi nhận chỉnh sửa, review hay kiểm thử độc lập của Tính cho bản nháp này.
+- Kiểm chứng: test với phản hồi Axios giả lập kiểm tra GET thực đơn, lỗi PATCH rồi thử lại, bật/tắt và phản hồi GET cũ đến trong lúc lưu. Chạy bản Expo web trên Chrome với API giả lập để kiểm tra danh sách, lỗi lưu, thử lại và hai lần gạt liên tiếp. Nghiệm thu với PostgreSQL và hai tài khoản thật còn phụ thuộc #16, #18 và #23. Kiểm tra phía sinh viên dùng màn thực đơn của #19.
