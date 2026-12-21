@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { BadRequestException, ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -10,17 +10,31 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, prefix: 'v', defaultVersion: '1' });
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      validationError: { target: false, value: false },
+      exceptionFactory: (errors) =>
+        new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          message: 'Dữ liệu không hợp lệ.',
+          errors: errors.map(({ property, constraints }) => ({
+            field: property,
+            message: Object.values(constraints ?? {})[0] ?? 'Dữ liệu không hợp lệ.',
+          })),
+        }),
+    }),
   );
   app.enableCors();
 
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
     .setDescription(
-      'API local PostgreSQL chưa có xác thực. Dùng một sinh viên demo cố định. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Đối soát QR dùng Bearer demo local, các thao tác quán khác dùng /shops/{shopId}.',
+      'Đăng nhập ở POST /auth/login. Dùng accessToken trong Authorize. Quyền sinh viên và quán lấy từ phiên. Xem docs/api/issue-18.md.',
     )
     .addBearerAuth()
-    .setVersion('1.0')
+    .setVersion('1.1.0')
     .addTag('Khách hàng (Sinh viên)', 'Luồng đặt món của sinh viên')
     .addTag('Cửa hàng', 'Luồng tiếp nhận và xử lý đơn của từng quán')
     .build();

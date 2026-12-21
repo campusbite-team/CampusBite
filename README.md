@@ -19,15 +19,17 @@ cp -n mobile/.env.example mobile/.env
 docker compose up -d --wait postgres
 pnpm db:migrate
 pnpm db:seed
+pnpm --dir backend auth:setup
 pnpm dev:backend
 ```
 
-Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Bản local dùng một sinh viên mẫu cố định và mã quán trên URL cho tới #18. Chưa có xác thực. Chỉ dùng dữ liệu giả và không công khai API.
+Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Đăng nhập bằng `POST /api/v1/auth/login` với `student1@example.invalid` hoặc `shop1@example.invalid` và mật khẩu tương ứng trong `backend/.env.auth.local`. Dán riêng `accessToken` vào **Authorize**. Xem [phiên và phân quyền cho mobile #23](docs/api/issue-18.md).
 
-- `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
+- `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Không chuyển tiền thật.
+- `pnpm --dir backend auth:setup` sinh khóa JWT và cấp mật khẩu ngẫu nhiên cho bốn tài khoản mẫu chưa có mật khẩu. Chạy lại giữ nguyên khóa và mật khẩu đã cấp. Giữ file `.env.auth.local` trên máy, không đưa vào Git, ảnh chụp hoặc log.
 - Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.
 - Trên PowerShell dùng `if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }` thay cho lệnh `cp -n`. Làm tương tự cho mobile.
-- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Riêng hai thao tác báo chuyển và xác nhận dùng token demo tạo cho từng lần chạy cùng header `If-Match`.
+- Xem [đối chiếu Swagger tại #16](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Hai thao tác báo chuyển và xác nhận dùng phiên đúng vai trò cùng header `If-Match`.
 
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 
