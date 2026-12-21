@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,13 +15,13 @@ import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './s
 
 type OrderActor = { studentId: string } | { shopId: string };
 
-function orderConflict(currentStatus: OrderStatus) {
-  return new ConflictException({
-    code: 'INVALID_TRANSITION',
-    message: 'Không thể chuyển trạng thái. Tải lại đơn.',
-    currentStatus,
-  });
+function orderConflict(
+  currentStatus: OrderStatus,
+  message = 'Không thể chuyển trạng thái. Tải lại đơn.',
+) {
+  return new ConflictException({ code: 'INVALID_TRANSITION', message, currentStatus });
 }
+
 const transitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['PREPARING', 'REJECTED', 'CANCELLED'],
   PREPARING: ['DELIVERING'],
@@ -29,6 +31,24 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
   REJECTED: [],
   CANCELLED: [],
 };
+
+function paymentConflict() {
+  return new ConflictException({
+    code: 'PAYMENT_CONFLICT',
+    message: 'Phương thức hoặc trạng thái không cho phép thao tác này.',
+  });
+}
+
+function staleOrder(currentVersion: number) {
+  return new HttpException(
+    {
+      code: 'STALE_ORDER',
+      message: 'Đơn đã thay đổi. Tải lại trước khi tiếp tục.',
+      currentVersion,
+    },
+    HttpStatus.PRECONDITION_FAILED,
+  );
+}
 
 export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
   if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
@@ -256,6 +276,12 @@ export class Store {
     );
   }
 
+  async findOrder(id: string, studentId: string) {
+    const row = await this.db.order.findUnique({ where: { id, studentId }, include: receipt });
+    if (!row) throw new NotFoundException();
+    return present(row);
+  }
+
   async listShopOrders(restaurantId: string, status?: OrderStatus) {
     await this.findRestaurant(restaurantId);
     const rows = await this.db.order.findMany({
@@ -279,7 +305,7 @@ export class Store {
       const { status, etaMinutes, reason } = action;
       checkTransition(row.status, status, shop);
       if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
-        throw new ConflictException('QR chưa đối soát');
+        throw orderConflict(row.status, 'QR chưa đối soát');
       const at = new Date();
       const version = row.version + 1;
       const result = await tx.order.updateMany({
@@ -289,7 +315,7 @@ export class Store {
           version,
           updatedAt: at,
           etaAt: status === 'PREPARING' ? new Date(at.getTime() + etaMinutes * 60000) : undefined,
-          paymentStatus: status === 'COMPLETED' ? 'PAID' : undefined,
+          paymentStatus: status === 'COMPLETED' && row.paymentMethod === 'COD' ? 'PAID' : undefined,
         },
       });
       if (!result.count) {
@@ -310,6 +336,74 @@ export class Store {
           reason: status === 'REJECTED' ? reason.trim() : undefined,
         },
       });
+      return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
+    });
+  }
+
+  changePayment(
+    id: string,
+    action: 'report' | 'confirm',
+    actorId: string,
+    expectedVersion: number,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const reporting = action === 'report';
+      const actor = await tx.user.findUnique({
+        where: { id: actorId },
+        select: { role: true, shopId: true },
+      });
+      const row = await tx.order.findUnique({ where: { id }, include: receipt });
+      if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn.' });
+      if (
+        !actor ||
+        (reporting
+          ? actor.role !== 'STUDENT' || row.studentId !== actorId
+          : actor.role !== 'SHOP' || row.restaurantId !== actor.shopId)
+      )
+        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Không có quyền với đơn này.' });
+
+      if (row.version !== expectedVersion) throw staleOrder(row.version);
+      const target = reporting ? 'REPORTED' : 'PAID';
+      if (row.paymentMethod !== 'QR') throw paymentConflict();
+      if (row.paymentStatus === target) return present(row);
+      if (
+        !['PREPARING', 'DELIVERING', 'ARRIVED'].includes(row.status) ||
+        row.paymentStatus !== (reporting ? 'UNPAID' : 'REPORTED')
+      )
+        throw paymentConflict();
+
+      const at = new Date();
+      const result = await tx.order.updateMany({
+        where: { id, version: expectedVersion },
+        data: {
+          paymentStatus: target,
+          version: { increment: 1 },
+          updatedAt: at,
+          paymentRejectionReason: null,
+        },
+      });
+      if (!result.count) {
+        const latest = await tx.order.findUniqueOrThrow({
+          where: { id },
+          select: { version: true },
+        });
+        throw staleOrder(latest.version);
+      }
+      // Also support QR orders created before this migration, without a Payment row.
+      if (!reporting) {
+        const audit = { confirmedAt: at, confirmedById: actorId };
+        await tx.payment.upsert({
+          where: { orderId: id },
+          update: audit,
+          create: {
+            orderId: id,
+            amount: row.total,
+            reference: row.code,
+            qrPayload: 'CAMPUSBITE-TEST:' + row.code + ':' + row.total,
+            ...audit,
+          },
+        });
+      }
       return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
     });
   }
