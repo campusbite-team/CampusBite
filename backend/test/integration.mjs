@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { PrismaClient } from '@prisma/client';
@@ -109,7 +110,17 @@ try {
   );
   const state = await api(suite.smoke);
   await api((base) => suite.verifyRestart(base, state, token));
-  await api((base) => checkOrders(db, base));
+  await api(async (base) => {
+    await checkOrders(db, base);
+    const { stdout } = await run(
+      process.execPath,
+      [fileURLToPath(import.meta.resolve('tsx/cli')), '../mobile/test/tracking.integration.ts'],
+      {
+        env: { ...process.env, ORDER_TEST_URL: base, ORDER_TEST_TOKEN: token },
+      },
+    );
+    console.log(stdout.trim());
+  });
 } finally {
   try {
     await db.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
