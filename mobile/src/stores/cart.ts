@@ -14,7 +14,7 @@ export type CartLine = {
   imageUrl: string;
   quantity: number;
   note?: string;
-  /** Lần tải thực đơn gần nhất cho thấy món đã hết hoặc bị ẩn. Giỏ (#20) yêu cầu bỏ trước khi đặt. */
+  /** Lần tải thực đơn gần nhất cho thấy món đã hết hoặc bị ẩn. Phải bỏ khỏi giỏ trước khi đặt. */
   soldOut?: boolean;
 };
 
@@ -77,6 +77,16 @@ export function addToCart(cart: Cart, input: AddInput): AddResult {
   return { ok: true, cart: { shop: { id: input.shop.id, name: input.shop.name }, lines } };
 }
 
+/** Đổi số lượng ngay trong giỏ; ghi chú và các món khác giữ nguyên. */
+export function setLineQuantity(cart: Cart, dishId: string, quantity: number): Cart {
+  return {
+    ...cart,
+    lines: cart.lines.map((line) =>
+      line.dishId === dishId ? { ...line, quantity: clampQuantity(quantity) } : line,
+    ),
+  };
+}
+
 export function removeFromCart(cart: Cart, dishId: string): Cart {
   const lines = cart.lines.filter((line) => line.dishId !== dishId);
   return lines.length ? { ...cart, lines } : emptyCart;
@@ -119,6 +129,30 @@ export function cartTotals(cart: Cart) {
   );
 }
 
+/**
+ * Số tiền phải trả: bỏ món đã hết vì không đặt được. Phí giao tính một lần cho cả đơn, không theo
+ * số món; không còn món nào thì không có phí.
+ */
+export function orderTotals(cart: Cart, deliveryFee: number) {
+  const lines = cart.lines.filter((line) => !line.soldOut);
+  const { count, subtotal } = cartTotals({ ...cart, lines });
+  const fee = count > 0 ? deliveryFee : 0;
+  return { count, subtotal, deliveryFee: fee, total: subtotal + fee };
+}
+
+export type CartBlocker = 'empty' | 'closed' | 'sold-out' | 'pickup';
+
+/** Lý do đầu tiên khiến giỏ chưa đặt được, theo thứ tự người dùng cần xử lý. */
+export function cartBlocker(
+  cart: Cart,
+  { shopOpen, pickupReady }: { shopOpen: boolean; pickupReady: boolean },
+): CartBlocker | null {
+  if (cart.lines.length === 0) return 'empty';
+  if (!shopOpen) return 'closed';
+  if (cart.lines.some((line) => line.soldOut)) return 'sold-out';
+  return pickupReady ? null : 'pickup';
+}
+
 /** Mảng `items` gửi kèm POST /orders/preview và POST /orders. */
 export function toOrderLines(cart: Cart) {
   return cart.lines.map(({ dishId, quantity, note }) => ({
@@ -131,12 +165,13 @@ export function toOrderLines(cart: Cart) {
 type CartState = Cart & {
   /** `replace`: người dùng đã đồng ý bỏ giỏ của quán khác. */
   add: (input: AddInput, options?: { replace?: boolean }) => AddResult;
+  setQuantity: (dishId: string, quantity: number) => void;
   remove: (dishId: string) => void;
   clear: () => void;
   reconcile: (shopId: string, dishes: (DishLike & { isHidden?: boolean })[]) => void;
 };
 
-/** Giỏ chỉ giữ trong RAM của phiên hiện tại; có lưu lại sau khi tắt app hay không sẽ quyết ở #20. */
+/** Bản lưu trên máy theo từng tài khoản nằm ở stores/draft.ts. */
 export const useCart = create<CartState>((set, get) => ({
   ...emptyCart,
   add: (input, options) => {
@@ -146,6 +181,7 @@ export const useCart = create<CartState>((set, get) => ({
     if (result.ok) set(result.cart);
     return result;
   },
+  setQuantity: (dishId, quantity) => set((state) => setLineQuantity(state, dishId, quantity)),
   remove: (dishId) => set((state) => removeFromCart(state, dishId)),
   clear: () => set(emptyCart),
   reconcile: (shopId, dishes) => {
