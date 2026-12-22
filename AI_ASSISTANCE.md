@@ -121,6 +121,26 @@ Pull Request liên kết với Issue #16.
 - Codex viết bộ đo trong mobile/src/shared/analytics, tích hợp API client, hàm gửi đơn ở mobile/src/features/checkout, cấu hình Firebase Android, kiểm thử và [hướng dẫn đo](docs/testing/32/README.md).
 - Kiểm chứng bằng pnpm check, kiểm thử HTTP trên máy, ba tình huống với bộ thu thử và xuất gói JavaScript Android. Cần ghép #26, kiểm tra APK và xác nhận Firebase DebugView trên dự án thử. Chưa đo người dùng thật.
 
+## Tiếp nhận đơn của quán (#27)
+
+- Người phụ trách là Triệu Quốc Tính (`t1nh233`). OpenAI Codex hỗ trợ ở mức **L3 — phần lớn mã ban đầu do AI tạo**.
+- Tính chọn triển khai #27 theo kế hoạch, mở PR để nhóm xem trước và đợi các phụ thuộc trước khi merge. Codex viết màn danh sách, chi tiết, nhận hoặc từ chối đơn trong `mobile/src/features/shop-orders/`, nối điều hướng tại `mobile/app/shop/`, thêm thẻ đơn chờ ở màn tổng quan và viết `mobile/test/shop-orders.test.ts`.
+- Codex chạy `pnpm check` trên Windows. 21 test mobile và 3 test backend đạt. Bốn test mới bao phủ lựa chọn ETA và lý do, phân trang và phiên bản đơn, cache theo phiên và các phản hồi API theo hợp đồng.
+- Codex xuất bundle Expo Web và Android. Chrome với viewport điện thoại và API mô phỏng đã qua các ca tải đơn mới, lọc và phân trang, tải lại sau lỗi, nhận và từ chối đơn, bỏ thao tác lặp và tải lại sau xung đột 409. [Ảnh kiểm thử dùng dữ liệu giả](docs/testing/27/).
+- Nguyễn Hữu Thời review #27, hòa giải Tổng quan quán với phiên #52 và kiểm tra nhận đơn với ETA 20 phút trên web bằng tài khoản thử. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7938819251)
+- Codex (L3) đồng bộ `main` có #24 và #25, tái hiện việc mở lại chi tiết ở lượt thứ hai và đặt danh sách làm màn gốc của stack khi vào chi tiết từ Tổng quan. Chromium với NestJS và PostgreSQL thử đạt hai lượt mở từ Tổng quan rồi quay về danh sách, cùng ca mở và quay lại từ danh sách. `pnpm check` và `pnpm test:integration` đạt. [Ảnh danh sách dùng dữ liệu thử](docs/testing/27/orders-after-home-back.png)
+- Codex đồng bộ #51 với `main` có #28 và kiểm thử ba đơn qua hai hồ sơ Chromium tách riêng, NestJS và PostgreSQL 16. Hai phía cùng thấy ETA 20 phút và lý do từ chối “Quá tải”. Khi sinh viên hủy thắng, yêu cầu nhận trả `409`, màn quán tải lại và không còn cho nhận. PostgreSQL chỉ lưu `CANCELLED` cho chuyển trạng thái của đơn hủy. Bài thử cũng qua hai lượt mở chi tiết từ Tổng quan và quay về danh sách. [Biên lai thử phía sinh viên](docs/testing/27/student-rejected-api.png)
+- Nguyễn Hữu Thời phát hiện và sửa việc dùng `AbortSignal.throwIfAborted()` trong `mobile/src/features/shop-orders/orderQueries.ts`. Sau sửa, Thời kiểm tra nhận, từ chối, hủy và điều hướng trên máy ảo Pixel 8 Android 15 với API thật. Thời đăng nhập lần lượt hai vai trên cùng một máy ảo và tạo, hủy đơn qua API. Dev build cũ cần thay tạm `expo-crypto` lúc chạy và thay đổi đó chỉ dùng trong máy ảo. [Báo cáo kiểm thử của Thời](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7940677601)
+- Chưa ghi nhận Tính tự kiểm thử bản sau review. Nghiệm thu còn ca Android và đối chiếu hai thiết bị với người phụ trách #28.
+
+## #35 — Thông báo Android cho sinh viên và quán
+
+- Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh chọn task và yêu cầu tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
+- Codex viết luồng nhận, đăng ký, kiểm tra phiên và mở đơn trong mobile/src/features/notifications, nối route và màn vào app, bổ sung GET chi tiết đơn theo quán trong backend/src/modules/orders, phiên xem thử cục bộ và kiểm thử.
+- Kiểm chứng bằng pnpm check, build backend, kiểm thử client với PostgreSQL, Chrome và xuất gói JavaScript Android. [Kịch bản và giới hạn](docs/testing/35/README.md). Chưa chạy trên Android 13 hoặc nhận push thật. Đã ghép #23, #27 và #28.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, dùng API chi tiết đơn quán của #25, bỏ phiên và máy chủ xem thử, cập nhật test.
+- Minh (`hminh1805`) dùng OpenAI Codex mức L3. Codex đồng bộ với #51 sau khi gộp vào main, giữ hộp thư và đơn chờ ở `ShopHomeScreen`, đổi đích `NotificationBridge` sang màn đơn của quán và bỏ route, màn đọc đơn tạm cùng truy vấn riêng. Đối chiếu bằng TypeScript, test mobile và bài tích hợp thông báo. Chưa kiểm tra trên Android thật.
+
 ## Thực đơn của quán trên H08 (#21)
 
 - Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
@@ -139,10 +159,3 @@ Pull Request liên kết với Issue #16.
 - AI viết schema trong `backend/prisma/`, xác thực và phân trang dùng chung trong `backend/src/common/`, cập nhật `modules/orders/`, thêm API, worker và kết nối Expo trong `modules/notifications/`, nối vào Nest, cập nhật cấu hình mẫu, README và bài kiểm thử trong `backend/test/`.
 - Kiểm chứng bằng `pnpm check`, build backend, `pnpm test:integration` với PostgreSQL riêng, migration thông báo sau #43, POST/PATCH qua HTTP và Expo giả lập. Cần ghép #18, #24, #25, #35 và lưu bằng chứng đã che dữ liệu khi nhận push thật trên điện thoại.
 - Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard và phiên #18, gắn thiết bị vào `AuthSession`, bỏ bảng thu hồi phiên và route đăng xuất riêng, đổi mốc migration, cập nhật test.
-
-## #35 — Thông báo Android cho sinh viên và quán
-
-- Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh chọn task và yêu cầu tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
-- Codex viết luồng nhận, đăng ký, kiểm tra phiên và mở đơn trong mobile/src/features/notifications, nối route và màn vào app, bổ sung GET chi tiết đơn theo quán trong backend/src/modules/orders, phiên xem thử cục bộ và kiểm thử.
-- Kiểm chứng bằng pnpm check, build backend, kiểm thử client với PostgreSQL, Chrome và xuất gói JavaScript Android. [Kịch bản và giới hạn](docs/testing/35/README.md). Chưa chạy trên Android 13 hoặc nhận push thật. Cần ghép #23, #27 và #28.
-- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, dùng API chi tiết đơn quán của #25, bỏ phiên và máy chủ xem thử, cập nhật test.

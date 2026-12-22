@@ -1,6 +1,6 @@
 # #35 · Thông báo đơn hàng trên Android
 
-Màn sinh viên dùng `/orders/[id]` (#22, #28). Màn quán tạm thời chỉ đọc đơn qua `GET /shops/me/orders/{orderId}`. Khi #27 vào `main`, đổi đích trong `NotificationBridge.tsx` sang `/shop/orders/[id]` và bỏ `ShopOrderScreen.tsx`.
+Màn sinh viên dùng `/orders/[id]` (#22, #28). Thông báo đơn mới mở màn xử lý đơn của quán `/shop/orders/[id]` (#27). Từ Tổng quan, kiểm tra cả nút hộp thư và ô đơn chờ. Vào hộp thư, chạm một đơn mới và kiểm tra có thể nhận đơn hoặc từ chối. Quay lại danh sách đơn, mở lại hộp thư rồi chọn một đơn khác để kiểm tra điều hướng.
 
 ## Chạy lại trên máy
 

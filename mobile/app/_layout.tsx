@@ -65,7 +65,6 @@ export default function Layout() {
         </Stack.Protected>
         <Stack.Protected guard={role === 'SHOP'}>
           <Stack.Screen name="shop" />
-          <Stack.Screen name="shop-order/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={role !== null}>
           <Stack.Screen name="notifications" />

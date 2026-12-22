@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, queryClient, requireApiUrl } from '../../shared/api/client';
 import { orderSchema, type Order } from '../orders/model';
@@ -68,22 +68,14 @@ export function reference(actor: Account, id: string) {
   const cached = queryClient.getQueryData<Order>(orderKey(actor, id));
   return cached ? 'Đơn ' + cached.code : 'ID …' + id.slice(-6).toUpperCase();
 }
-async function readOrder(actor: Account, id: string, signal?: AbortSignal) {
+async function readOrder(actor: Account, id: string) {
   requireApiUrl();
   const path = actor.role === 'SHOP' ? '/shops/me/orders/' : '/orders/';
-  const { data } = await api.get<unknown>(path + z.uuid().parse(id), { signal });
+  const { data } = await api.get<unknown>(path + z.uuid().parse(id));
   const order = orderSchema.parse(data);
   if (order.id !== id) throw Error('Order mismatch');
   const prior = queryClient.getQueryData<Order>(orderKey(actor, id));
   return prior && prior.version > order.version ? prior : order;
-}
-
-export function shopOrder(actor: Account, id: string) {
-  return queryOptions({
-    queryKey: orderKey(actor, id),
-    queryFn: ({ signal }) => readOrder(actor, id, signal),
-    staleTime: 0,
-  });
 }
 
 // Never navigate using an arbitrary URL or a cached order from a push.
