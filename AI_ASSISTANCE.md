@@ -86,6 +86,13 @@ Pull Request liên kết với Issue #16.
 - Sau khi Minh cập nhật #39, Nam yêu cầu đồng bộ mã, nâng cấp môi trường local và cập nhật PR. Codex giữ `OrderLine` và `pickupName`, đồng bộ `Store` và các controller với #39 ở `2bf0df8`, bổ sung test quyền sở hữu giữa hai sinh viên trong `backend/test/integration.mjs` và sửa hướng dẫn trong hai README cùng `docs/api/issue-16.md`.
 - Codex đã sao lưu, nâng cấp và seed DB local trên Windows với PostgreSQL 16.16. `pnpm check`, build backend và `pnpm test:integration` đều đạt. Kiểm tra riêng TypeScript và chạy `OrdersService.list/detail` của Minh với Prisma và Store của #43 cho kết quả khớp biên lai qua HTTP, truy cập đơn của sinh viên khác trả 404. Cần chạy lại toàn bộ #39 sau rebase. Đây là kết quả tự động, chưa ghi nhận Nam tự kiểm thử phần đồng bộ.
 
+## #22 — Đơn hàng và biên lai sinh viên
+
+- Người phụ trách theo phân công là Minh (`hminh1805`). Công cụ OpenAI Codex, mức L3 (phần lớn bản nháp do AI tạo). Minh chọn issue và yêu cầu giải thích cách sửa. Chưa ghi nhận code, review hoặc kiểm thử độc lập của Minh.
+- AI tích hợp schema #43, nối JWT với tạo, đọc và hủy đơn ở `backend/src/modules/orders/` và `backend/src/store.ts`, nối `mobile/app/student/orders.tsx` với danh sách, bảo vệ `mobile/app/orders/[id].tsx` và dùng giao diện chung trong `mobile/src/features/orders/`, cập nhật README và test ở hai workspace.
+- Kiểm chứng bằng `pnpm check`, build backend, test tích hợp PostgreSQL riêng và [kịch bản hai sinh viên](backend/README.md#xem-thử-hai-sinh-viên-trên-máy-cá-nhân). Test HTTP kiểm tra hai người dùng, hủy và nhận đơn đồng thời, 409 INVALID_TRANSITION và lịch sử. Chưa thử trên APK Android có NetInfo.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard #18, giữ route tạo, xem và hủy đơn của #24 và #25, chuyển app sang phiên #23, bỏ guard, máy chủ và đăng nhập xem thử, viết lại test phiên ở hai workspace.
+
 ## Báo giá và tạo đơn một lần (#24)
 
 - Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì AI soạn phần lớn mã và kiểm thử trong thay đổi này.

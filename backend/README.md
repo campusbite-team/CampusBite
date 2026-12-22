@@ -41,6 +41,7 @@ Khách hàng
 | GET | `/restaurants/{id}/dishes` | Thực đơn |
 | POST | `/orders/preview` | Kiểm tra giỏ và báo giá, không lưu đơn |
 | POST | `/orders` | Tạo đơn PENDING với header `Idempotency-Key` (UUID) |
+| GET | `/orders` | Đơn của tôi `{items,nextCursor}`, hỗ trợ `group` (`active`, `closed`), `limit`, `cursor` |
 | GET | `/orders/{id}` | Xem đơn + lịch sử trạng thái |
 | PATCH | `/orders/{id}` | Gửi `status: CANCELLED` khi còn chờ nhận |
 
