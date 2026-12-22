@@ -1,6 +1,4 @@
-import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useRole } from '../../../stores/role';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
@@ -8,12 +6,11 @@ import { Card } from '../../../shared/ui/Card';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
+import { confirmSignOut } from '../../auth/confirmSignOut';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 
 /** H01 · Tổng quan quán với đơn chờ mới nhất. */
 export default function ShopHomeScreen() {
-  const router = useRouter();
-  const setRole = useRole((state) => state.setRole);
   return (
     <Screen>
       <ScreenHeader title="Quán của bạn" />
@@ -58,14 +55,7 @@ export default function ShopHomeScreen() {
           <SectionHeader title="Đơn cần xử lý" />
           <PendingShopOrder />
         </View>
-        <Button
-          variant="secondary"
-          label="Chuyển sang giao diện sinh viên"
-          onPress={() => {
-            setRole('student');
-            router.replace('/student');
-          }}
-        />
+        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );

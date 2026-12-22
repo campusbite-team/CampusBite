@@ -6,12 +6,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "dev": "pnpm build && pnpm start",
+    "dev": "pnpm build && node --env-file-if-exists=.env --env-file-if-exists=.env.auth.local dist/main.js",
+    "auth:setup": "pnpm build && node --env-file-if-exists=.env prisma/setup-auth.mjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node prisma/seed.mjs",
-    "format": "prettier --write src test prisma/seed.mjs",
-    "format:check": "prettier --check src test prisma/seed.mjs",
+    "format": "prettier --write src test \"prisma/*.mjs\"",
+    "format:check": "prettier --check src test \"prisma/*.mjs\"",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
@@ -22,13 +23,16 @@
     "@nestjs/core": "^11.2.8",
     "@nestjs/platform-express": "^11.2.8",
     "@nestjs/swagger": "^11.4.7",
+    "@nestjs/throttler": "^6.8.0",
     "@prisma/client": "6.19.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "jsonwebtoken": "9.0.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "9.0.10",
     "@types/node": "^22.10.0",
     "prisma": "6.19.2",
     "typescript": "^5.7.0"

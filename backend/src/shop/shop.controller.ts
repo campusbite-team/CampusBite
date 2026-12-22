@@ -12,6 +12,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ORDER_STATUSES, Dish, Order, Restaurant, ShopSummary } from '../models';
+import { CurrentShop, RequireAccess } from '../common/access.guard';
 import { Store } from '../store';
 import {
   ShopFilter,
@@ -22,10 +23,11 @@ import {
 } from './shop.dto';
 
 @ApiTags('Cửa hàng')
+@RequireAccess('SHOP')
 @ApiParam({
   name: 'shopId',
-  example: '00000000-0000-4000-8000-000000000001',
-  description: 'Mã cửa hàng, lấy từ GET /api/v1/restaurants',
+  example: 'me',
+  description: 'Dùng me hoặc UUID của chính quán trong phiên',
 })
 @Controller('shops/:shopId')
 export class ShopController {
@@ -34,7 +36,7 @@ export class ShopController {
   @ApiOperation({ summary: 'Thông tin cửa hàng' })
   @ApiOkResponse({ type: Restaurant })
   @ApiNotFoundResponse({ description: 'Không tìm thấy cửa hàng' })
-  getShop(@Param('shopId', ParseUUIDPipe) shopId: string) {
+  getShop(@CurrentShop() shopId: string) {
     return this.store.findRestaurant(shopId);
   }
 
@@ -42,7 +44,7 @@ export class ShopController {
   @ApiOperation({ summary: 'Cập nhật cửa hàng (mở / tạm đóng)' })
   @ApiOkResponse({ type: Restaurant })
   @ApiNotFoundResponse({ description: 'Không tìm thấy cửa hàng' })
-  patchShop(@Param('shopId', ParseUUIDPipe) shopId: string, @Body() body: UpdateShopDto) {
+  patchShop(@CurrentShop() shopId: string, @Body() body: UpdateShopDto) {
     return this.store.patchShop(shopId, body);
   }
 
@@ -50,7 +52,7 @@ export class ShopController {
   @ApiOperation({ summary: 'Số liệu tổng quan trong ngày của cửa hàng' })
   @ApiOkResponse({ type: ShopSummary })
   @ApiNotFoundResponse({ description: 'Không tìm thấy cửa hàng' })
-  summary(@Param('shopId', ParseUUIDPipe) shopId: string) {
+  summary(@CurrentShop() shopId: string) {
     return this.store.shopSummary(shopId);
   }
 
@@ -58,7 +60,7 @@ export class ShopController {
   @ApiOperation({ summary: 'Danh sách đơn của cửa hàng, lọc theo trạng thái' })
   @ApiQuery({ name: 'status', enum: ORDER_STATUSES, required: false, example: 'PENDING' })
   @ApiOkResponse({ type: [Order] })
-  getOrders(@Param('shopId', ParseUUIDPipe) shopId: string, @Query() query: ShopFilter) {
+  getOrders(@CurrentShop() shopId: string, @Query() query: ShopFilter) {
     return this.store.listShopOrders(shopId, query.status);
   }
 
@@ -80,7 +82,7 @@ export class ShopController {
     },
   })
   patchOrder(
-    @Param('shopId', ParseUUIDPipe) shopId: string,
+    @CurrentShop() shopId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateShopOrderStatusDto,
   ) {
@@ -90,7 +92,7 @@ export class ShopController {
   @Get('dishes')
   @ApiOperation({ summary: 'Thực đơn của cửa hàng' })
   @ApiOkResponse({ type: [Dish] })
-  getDishes(@Param('shopId', ParseUUIDPipe) shopId: string) {
+  getDishes(@CurrentShop() shopId: string) {
     return this.store.listDishes(shopId, true);
   }
 
@@ -98,7 +100,7 @@ export class ShopController {
   @ApiOperation({ summary: 'Thêm món vào thực đơn' })
   @ApiCreatedResponse({ type: Dish })
   @ApiBadRequestResponse({ description: 'Dữ liệu món không hợp lệ' })
-  createDish(@Param('shopId', ParseUUIDPipe) shopId: string, @Body() body: CreateDishDto) {
+  createDish(@CurrentShop() shopId: string, @Body() body: CreateDishDto) {
     return this.store.addDish(shopId, body);
   }
 
@@ -107,7 +109,7 @@ export class ShopController {
   @ApiOkResponse({ type: Dish })
   @ApiNotFoundResponse({ description: 'Không tìm thấy món của cửa hàng' })
   patchDish(
-    @Param('shopId', ParseUUIDPipe) shopId: string,
+    @CurrentShop() shopId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateDishDto,
   ) {

@@ -1,13 +1,33 @@
 # CampusBite API (NestJS)
 
-API MVP cho CampusBite, chia **2 nhóm collection**: `Khách hàng (Sinh viên)` và `Cửa hàng`.
+API MVP cho CampusBite gồm tài khoản, phiên và nghiệp vụ của sinh viên và quán.
 Swagger UI có **Try it out** để gọi API trực tiếp tại `/docs`.
 
 ## Chạy local
 
 Dùng [hướng dẫn ở root](../README.md#chạy-ứng-dụng-từ-bản-clone-mới) để cài pnpm, PostgreSQL và chạy API. Build Docker từ root với `docker build -f backend/Dockerfile .`. Khi chạy container, cấp `DATABASE_URL` trỏ tới PostgreSQL mà container truy cập được.
 
-Dữ liệu lưu trong PostgreSQL. Chưa có xác thực (#18). Không dùng dữ liệu cá nhân thật hoặc công khai server này. [Đặc tả mới](../docs/api/openapi.yaml) mô tả đích triển khai, không phải mọi route đã có trong demo.
+Khi chạy ngoài môi trường dev, cấp thêm `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` qua biến môi trường. Dùng hai khóa ngẫu nhiên khác nhau, mỗi khóa tối thiểu 32 byte. API dừng khi thiếu khóa, khóa quá ngắn hoặc trùng nhau. Chỉ dùng dữ liệu giả trên server demo.
+
+### Giới hạn đăng nhập khi triển khai sau proxy
+
+Đăng nhập và đăng ký có bộ đếm riêng, mỗi API giới hạn 10 yêu cầu/phút/IP trên một tiến trình. `LoginLimit` dùng `req.ip` do Express xác định. Cấu hình `TRUST_PROXY` ở **backend** rồi khởi động lại API.
+
+| Đường đi của request | Giá trị `TRUST_PROXY` |
+| --- | --- |
+| Gọi trực tiếp, kể cả máy dev | Để trống hoặc `0`. API bỏ qua `X-Forwarded-For` do client gửi. |
+| Biết IP hoặc dải mạng của reverse proxy | Ghi IP hoặc CIDR của đúng các proxy, cách nhau bằng dấu phẩy. Ví dụ `192.0.2.10,192.0.2.16/30` là địa chỉ minh họa. |
+| Mọi request đều bắt buộc đi qua đúng một proxy | Có thể dùng `1` khi đã chặn truy cập trực tiếp đến cổng API và proxy ghi IP thật của client vào cuối `X-Forwarded-For`. |
+
+Không bật tin cậy mọi nguồn. Kiểm tra proxy xử lý đúng các header chuyển tiếp theo [hướng dẫn Express](https://expressjs.com/en/guide/behind-proxies/). Khi chuẩn bị demo #36, thử từ hai IP mạng khác nhau. Sau 10 lượt đăng nhập của IP thứ nhất, lượt tiếp theo phải nhận `429 RATE_LIMITED` trong cùng phút và IP thứ hai vẫn đăng nhập được. Nhiều thiết bị dùng chung IP công cộng vẫn chia sẻ hạn mức.
+
+### Đăng nhập trên máy dev
+
+Sau khi lấy mã mới, chạy `pnpm install --frozen-lockfile`, `pnpm db:migrate`, `pnpm db:seed` và `pnpm --dir backend auth:setup` từ root. Bước cuối chỉ chạy với DB `campusbite` trên localhost. Lệnh `pnpm dev:backend` nạp cấu hình từ `backend/.env` và `backend/.env.auth.local`.
+
+1. Chọn một trong các tài khoản `student1@example.invalid`, `student2@example.invalid`, `shop1@example.invalid` hoặc `shop2@example.invalid`. Mật khẩu nằm trong `backend/.env.auth.local`, theo tên tương ứng từ `STUDENT1_PASSWORD` đến `SHOP2_PASSWORD`.
+2. Gọi `POST /api/v1/auth/login` với `email` và `password`. Trong Swagger, chọn **Authorize**, chỉ dán giá trị `accessToken`. Gọi `GET /api/v1/me` để kiểm tra danh tính.
+3. Khi đổi tài khoản, gọi `POST /api/v1/auth/logout` để thu hồi phiên rồi xóa token trong Swagger và đăng nhập lại. Xem [luồng refresh và mã lỗi](../docs/api/issue-18.md).
 
 ## Endpoints demo (`/api/v1`)
 
@@ -23,7 +43,7 @@ Khách hàng
 | GET | `/orders/{id}` | Xem đơn + lịch sử trạng thái |
 | PATCH | `/orders/{id}` | Gửi `status: CANCELLED` khi còn chờ nhận |
 
-Cửa hàng dùng UUID lấy từ danh sách quán.
+Cửa hàng dùng `me` ở vị trí `{shopId}`. Các URL cũ vẫn nhận UUID của chính quán gắn với phiên.
 
 | Method | Path | Mô tả |
 |---|---|---|
@@ -39,7 +59,7 @@ Thao tác đơn của quán khác trả `403`. Xem [các khác biệt với #37]
 
 ### Thử tạo đơn COD
 
-Sau khi migrate và seed trên DB mới, mở Swagger và gửi body sau tới `POST /api/v1/orders`. Nếu đã có điểm nhận trước khi seed, lấy UUID thực từ `GET /api/v1/pickup-points`.
+Sau khi đăng nhập bằng tài khoản sinh viên, mở Swagger và gửi body sau tới `POST /api/v1/orders`. Nếu đã có điểm nhận trước khi seed, lấy UUID thực từ `GET /api/v1/pickup-points`.
 
 ```json
 {
@@ -82,29 +102,17 @@ try {
 }
 ```
 
-Test tạo schema riêng, chạy migration một lần và seed hai lần, chạy API ở hai tiến trình nối tiếp rồi dọn schema thử. Xem [lệnh Bash](../CONTRIBUTING.md#4-kiểm-tra-trước-pr).
+Test tạo schema riêng, chạy migration, seed và cấp tài khoản hai lần, chạy API ở hai tiến trình nối tiếp rồi dọn schema thử. Khóa JWT và mật khẩu test sinh riêng khi chạy. Test kiểm tra quyền giữa hai sinh viên và hai quán, phiên hết hạn, refresh đồng thời, đăng xuất, log API và dữ liệu trước/sau yêu cầu bị từ chối. Xem [lệnh Bash](../CONTRIBUTING.md#4-kiểm-tra-trước-pr).
 
 ### Thử đối soát QR sau review #43
 
-Chạy từ root trên DB local đã seed. Dừng API cũ, giữ đúng DATABASE_URL, chạy `pnpm db:migrate` rồi `pnpm db:generate` trước khi khởi động lại. Migration bổ sung hai cột nullable trên Payment. Không sửa migration đã chạy. Các đơn QR cũ chưa có Payment vẫn có thể xác nhận.
-
-Hai route POST sử dụng token thử theo tài khoản seed trong lúc chờ #18. Chúng từ chối token thiếu, không hợp lệ, trùng giữa tài khoản hoặc khi NODE_ENV là production. Không đưa token vào Git, log hoặc ảnh. Mỗi token sinh dưới đây chỉ dùng cho lần chạy local này. Các route cũ vẫn dùng danh tính demo, không công khai server.
-
-```powershell
-$env:DEMO_STUDENT_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
-$env:DEMO_SHOP_1_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
-$env:DEMO_SHOP_2_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
-$env:API_HOST = "127.0.0.1"
-pnpm dev:backend
-```
-
-Trong Swagger, chọn Authorize và nhập giá trị token tương ứng, không thêm chữ Bearer. Đổi tài khoản bằng Logout rồi Authorize lại. Cả hai POST đều không có body và yêu cầu If-Match là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` theo phần kiểm thử để thử tự động với cả đơn mẫu và đơn QR mới.
+Đăng nhập theo hướng dẫn trên và đổi tài khoản trước bước xác nhận. Cả hai POST đều không có body và yêu cầu `If-Match` là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` để thử tự động với cả đơn mẫu và đơn QR mới.
 
 | Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
 | --- | --- | --- |
-| GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | Sinh viên demo | PREPARING, UNPAID, v2 |
-| POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | DEMO_STUDENT_TOKEN | REPORTED, v3 |
-| POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | DEMO_SHOP_1_TOKEN | PAID, v4, lưu người và thời điểm |
+| GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | student1@example.invalid | PREPARING, UNPAID, v2 |
+| POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | student1@example.invalid | REPORTED, v3 |
+| POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | shop1@example.invalid | PAID, v4, lưu người và thời điểm |
 | PATCH /api/v1/shops/{shopId}/orders/{id} lần lượt DELIVERING, ARRIVED, COMPLETED | Quán 1 | COMPLETED, PAID, v7 |
 
 Đơn đang ARRIVED cũng có thể báo và xác nhận trước khi hoàn thành. Luôn lấy version thực tế, đặc biệt khi đã dùng seed trước đó. Nếu nhận 412 STALE_ORDER, tải lại đơn và kiểm tra kết quả trước khi thao tác tiếp. Gửi lại cùng thao tác ở phiên bản hiện tại đã đạt đích không tăng version. QR chỉ là mô phỏng, không chuyển tiền thật.

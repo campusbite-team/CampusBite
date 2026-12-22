@@ -1,8 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from './prisma.service';
+import { RequireAccess } from './common/access.guard';
 
 @ApiTags('Điểm nhận')
+@RequireAccess('STUDENT')
 @Controller('pickup-points')
 export class PickupPointsController {
   constructor(private readonly prisma: PrismaService) {}
