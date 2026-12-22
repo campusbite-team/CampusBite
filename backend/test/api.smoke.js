@@ -34,6 +34,8 @@ async function smoke(base, tokens) {
   assert.notEqual(page.items[0].id, next.items[0].id);
   assert.equal((await call('/restaurants?openOnly=true')).items.length, 2);
   assert.equal((await call('/restaurants?q=' + encodeURIComponent('Cơm'))).items.length, 1);
+  assert.equal((await call('/restaurants?q=com%20tam')).items.length, 1);
+  await call('/restaurants?q=' + 'a'.repeat(101), 'GET', undefined, 400);
   assert.equal(
     (await call('/restaurants?area=' + encodeURIComponent('Ký túc xá khu A'))).items.length,
     1,

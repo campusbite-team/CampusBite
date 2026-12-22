@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, requireApiUrl } from '../../shared/api/client';
 import { usePickupSelection } from '../../stores/pickup';
-import { pickupPoints } from './model';
+import { pickupPoints, resolvePickup } from './model';
 
 export function usePickupPoints() {
   return useQuery({
@@ -14,9 +14,14 @@ export function usePickupPoints() {
   });
 }
 
-/** Tên điểm nhận đang chọn, hoặc undefined nếu chưa chọn / chưa tải xong. */
-export function useSelectedPickupName() {
+export function usePickup() {
   const { data } = usePickupPoints();
   const selectedId = usePickupSelection((state) => state.selectedId);
-  return data?.find((point) => point.id === selectedId)?.name;
+  return resolvePickup(data, selectedId);
+}
+
+/** Tên điểm nhận đang chọn, hoặc undefined nếu chưa chọn / chưa tải xong. */
+export function useSelectedPickupName() {
+  const pickup = usePickup();
+  return pickup.kind === 'ready' ? pickup.point.name : undefined;
 }

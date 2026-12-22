@@ -1,1 +1,1 @@
-export { default } from '../src/features/cart/CartPreviewScreen';
+export { default } from '../src/features/cart/CartScreen';

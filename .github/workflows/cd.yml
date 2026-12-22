@@ -1,0 +1,52 @@
+name: Deploy API
+# Chỉ chạy sau khi "Check application" đạt trên main.
+on:
+  workflow_run:
+    workflows: [Check application]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  REVISION: ${{ github.event.workflow_run.head_sha }}
+  IMAGE: docker.io/thoinguyenhuu/campusbite-api
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: Build and push image
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login -u thoinguyenhuu --password-stdin
+          docker build -f backend/Dockerfile --build-arg APP_REVISION="$REVISION" -t "$IMAGE:$REVISION" .
+          docker push "$IMAGE:$REVISION"
+      - name: Deploy on VPS
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_KEY: api.campusbite.thoint.site ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILngYtNhA9BWm5E3pKzjyfwVjJkuSnPGlLu00ffNfuOo
+        run: |
+          umask 077
+          echo "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/key"
+          echo "$HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          # Khóa này chỉ chạy được deploy.sh.
+          ssh -n -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o StrictHostKeyChecking=yes \
+            ubuntu@api.campusbite.thoint.site "$REVISION"
+      - name: Check public HTTPS
+        run: |
+          curl -fsS --retry 5 --retry-all-errors -D - https://api.campusbite.thoint.site/api/v1/health |
+            grep -i "x-campusbite-commit: $REVISION"

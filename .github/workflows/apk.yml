@@ -1,0 +1,129 @@
+name: Build Android APK
+# main: thay bản thử ở link cố định "apk-main". Tag v*: bản phát hành. PR sửa cấu hình build: chỉ tạo artifact.
+on:
+  workflow_run:
+    workflows: [Check application]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: [.github/workflows/apk.yml, mobile/app.config.ts, mobile/package.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REVISION: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  build:
+    # Khóa ký không có trong PR từ fork.
+    if: >-
+      (github.event_name == 'push') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HUSKY: '0'
+      EXPO_PUBLIC_API_URL: https://api.campusbite.thoint.site/api/v1
+      EXPO_NO_TELEMETRY: '1'
+      APP_REVISION: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
+      # Tăng dần theo lượt chạy để bản mới luôn cài đè được bản cũ.
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag must be on main and match the app version
+        if: github.event_name == 'push'
+        run: |
+          git merge-base --is-ancestor "$REVISION" origin/main
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./mobile/package.json').version")"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir mobile typecheck && pnpm --dir mobile test
+      - name: Build release APK
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            printf '%s' "$GOOGLE_SERVICES" > "$RUNNER_TEMP/google-services.json"
+            export GOOGLE_SERVICES_JSON="$RUNNER_TEMP/google-services.json"
+            if [ "$GITHUB_EVENT_NAME" = push ]; then export EAS_BUILD_PROFILE=production; fi
+          else
+            echo '::warning::Chưa có GOOGLE_SERVICES_JSON: APK không nhận push và không gửi số liệu Firebase.'
+          fi
+          cd mobile
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Sign APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.p12"
+          # Gradle ký tạm bằng khóa debug. apksigner thay bằng khóa phát hành.
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.p12" --ks-pass env:KS_PASS \
+            --out campusbite.apk mobile/android/app/build/outputs/apk/release/app-release.apk
+          rm "$RUNNER_TEMP/release.p12"
+          "$tools/apksigner" verify --print-certs campusbite.apk | tee certs.txt
+          grep -qi 45a44ce30dac3f0f75b0da178a9313355645713ed595ef9eb7cc9dde8a4897bf certs.txt
+          "$tools/aapt2" dump badging campusbite.apk | grep -E '^package|SdkVersion'
+          sha256sum campusbite.apk | tee campusbite.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campusbite-apk
+          path: |
+            campusbite.apk
+            campusbite.apk.sha256
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: campusbite-apk
+      - name: Publish release for tag
+        if: github.event_name == 'push'
+        run: |
+          gh release create "$GITHUB_REF_NAME" campusbite.apk campusbite.apk.sha256 --verify-tag \
+            --title "CampusBite $GITHUB_REF_NAME" --generate-notes
+      - name: Replace test build of main
+        if: github.event_name == 'workflow_run'
+        run: |
+          gh release delete apk-main --yes --cleanup-tag 2>/dev/null || true
+          gh release create apk-main campusbite.apk campusbite.apk.sha256 --prerelease --target "$REVISION" \
+            --title "Bản thử mới nhất từ main" \
+            --notes "APK build từ commit $REVISION (lượt $GITHUB_RUN_NUMBER). Dùng API https://api.campusbite.thoint.site."

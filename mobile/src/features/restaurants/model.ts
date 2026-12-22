@@ -41,19 +41,3 @@ export function visibleDishes(items: Dish[]) {
 export function canOrder(shop: Pick<Restaurant, 'isOpen'>, item: Pick<Dish, 'isAvailable'>) {
   return shop.isOpen && item.isAvailable;
 }
-
-/** Lọc tại máy theo tên hoặc địa chỉ, không phân biệt dấu và hoa thường. */
-export function matchRestaurant(item: Restaurant, keyword: string) {
-  const needle = normalize(keyword);
-  if (!needle) return true;
-  return normalize(`${item.name} ${item.address}`).includes(needle);
-}
-
-function normalize(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase()
-    .trim();
-}
