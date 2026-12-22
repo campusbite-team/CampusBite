@@ -15,6 +15,7 @@ export const colors = {
   success: '#007A53',
   warning: '#8A4B08',
   danger: '#B42318',
+  dangerSoft: '#FDECEA',
   onBrand: '#FFFFFF',
   onSky: '#2F4372',
   onPink: '#2C3A63',

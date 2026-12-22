@@ -8,11 +8,10 @@ import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { orderDetail } from './api';
 import { groupOf, localTime, payments, vnd, type Order } from './model';
-import type { StudentSession } from './session';
 import { Feedback, Status, s } from './ui';
 
-export default function OrderScreen({ id, session }: { id: string; session: StudentSession }) {
-  const query = useQuery(orderDetail(session, id));
+export default function OrderScreen({ id, userId }: { id: string; userId: string }) {
+  const query = useQuery(orderDetail(userId, id));
   const order = query.data;
   const missing =
     isAxiosError(query.error) && [400, 404].includes(query.error.response?.status ?? 0);

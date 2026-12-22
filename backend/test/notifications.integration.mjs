@@ -8,8 +8,8 @@ import {
   cleanOrders,
   createStudents,
   seededId,
+  openSession,
   seedOrder,
-  session,
   students,
 } from './order-fixtures.mjs';
 
@@ -39,11 +39,10 @@ async function checkDelivery(app, db, base) {
   const tick = () => worker.runOnce();
   const shopA = seededId(1),
     shopB = seededId(11);
-  const sid = randomUUID();
-  const a = session(students.A, 'STUDENT', 3600, { sid }).accessToken;
-  const b = session(students.B).accessToken;
-  const merchantA = session(seededId(21), 'SHOP', 3600, { shopId: shopA }).accessToken;
-  const merchantB = session(seededId(23), 'SHOP', 3600, { shopId: shopB }).accessToken;
+  const a = await openSession(db, students.A);
+  const b = await openSession(db, students.B);
+  const merchantA = await openSession(db, seededId(21), { shopId: shopA });
+  const merchantB = await openSession(db, seededId(23), { shopId: shopB });
   const http = globalThis.fetch;
   const sent = [];
   let reply;
@@ -58,7 +57,11 @@ async function checkDelivery(app, db, base) {
   async function api(auth, path, method = 'GET', body, expected = 200) {
     const res = await http(base + path, {
       method,
-      headers: { Authorization: 'Bearer ' + auth, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + auth,
+        'Content-Type': 'application/json',
+        ...(path === '/orders' ? { 'Idempotency-Key': randomUUID() } : {}),
+      },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, expected, method + ' ' + path.split('?')[0]);
@@ -87,7 +90,7 @@ async function checkDelivery(app, db, base) {
   const transition = (order, status, extra = {}) =>
     api(
       order.restaurantId === shopA ? merchantA : merchantB,
-      '/shops/' + order.restaurantId + '/orders/' + order.id,
+      '/shops/me/orders/' + order.id,
       'PATCH',
       { status, ...extra },
     );
@@ -128,7 +131,6 @@ async function checkDelivery(app, db, base) {
     sent.push(body);
     return reply ? reply() : Response.json({ data: { status: 'ok', id: randomUUID() } });
   };
-  let revoked;
   try {
     await list('invalid', '', 401);
     await api(a, '/devices/bad', 'PUT', { expoPushToken: da.token }, 400);
@@ -279,11 +281,10 @@ async function checkDelivery(app, db, base) {
     await put({ ...da, auth: b, token: dbb.token });
     assert.equal(await device(dbb.id), null);
     await put(da);
-    revoked = (await device(da.id)).sessionId;
     await api(a, '/auth/logout', 'POST', undefined, 204);
     assert.equal(await device(da.id), null);
-    await list(session(students.A, 'STUDENT', 7200, { sid }).accessToken, '', 401);
-    const fresh = session(students.A, 'STUDENT', 3600, { sid: randomUUID() }).accessToken;
+    await list(a, '', 401);
+    const fresh = await openSession(db, students.A);
     const count = sent.length;
     await transition(delayed, 'DELIVERING');
     await tick();
@@ -307,6 +308,6 @@ async function checkDelivery(app, db, base) {
     if (enabled === undefined) delete process.env.EXPO_PUSH_ENABLED;
     else process.env.EXPO_PUSH_ENABLED = enabled;
     await db.pushDevice.deleteMany({ where: { deviceId: { in: ids } } });
-    if (revoked) await db.revokedSession.deleteMany({ where: { sessionId: revoked } });
+    await db.authSession.deleteMany();
   }
 }

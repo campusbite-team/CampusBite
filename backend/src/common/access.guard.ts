@@ -1,85 +1,64 @@
-import { createHash } from 'node:crypto';
 import {
+  applyDecorators,
   CanActivate,
+  createParamDecorator,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
-  UnauthorizedException,
+  SetMetadata,
 } from '@nestjs/common';
-import { isUUID } from 'class-validator';
-import { verify, type JwtPayload } from 'jsonwebtoken';
-import { PrismaService } from '../prisma.service';
+import { Reflector } from '@nestjs/core';
+import { ApiBearerAuth, ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import type { Role } from '@prisma/client';
+import type { IncomingMessage } from 'node:http';
+import type { User } from '../modules/auth/auth.dto';
+import { AuthService } from '../modules/auth/auth.service';
+import { forbidden, unauthenticated } from './access.errors';
 
-export type Actor = {
-  userId: string;
-  role: 'SHOP' | 'STUDENT';
-  sessionId: string;
-  recipient: string;
-};
-export type AuthRequest = { headers: { authorization?: string }; actor: Actor };
+export type Actor = { sessionId: string; user: User };
+type AuthRequest = IncomingMessage & { actor: Actor; params: { shopId?: string } };
+const access = Symbol('access');
+export const Public = () => SetMetadata(access, 'public');
+export const RequireAccess = (role?: Role) =>
+  applyDecorators(
+    SetMetadata(access, role ?? 'authenticated'),
+    ApiBearerAuth(),
+    ApiUnauthorizedResponse({ description: 'UNAUTHENTICATED' }),
+    ...(role ? [ApiForbiddenResponse({ description: 'FORBIDDEN' })] : []),
+  );
 
-// Replace this adapter with the shared access guard once #18 is merged.
+export const CurrentActor = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthRequest>().actor,
+);
+
+export const CurrentShop = createParamDecorator((_data: unknown, ctx: ExecutionContext) => {
+  const { user } = ctx.switchToHttp().getRequest<AuthRequest>().actor;
+  if (user.role !== 'SHOP' || !user.shopId) throw forbidden();
+  return user.shopId;
+});
+
 @Injectable()
 export class AccessGuard implements CanActivate {
-  constructor(private readonly db: PrismaService) {}
-  async canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest<AuthRequest>();
-    const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
-    const secret = process.env.JWT_ACCESS_SECRET;
-    const unauthorized = new UnauthorizedException({
-      code: 'UNAUTHENTICATED',
-      message: 'Phiên không hợp lệ.',
-    });
-    if (!token || !secret || Buffer.byteLength(secret) < 32) throw unauthorized;
-    let claims: JwtPayload | string;
-    try {
-      claims = verify(token, secret, {
-        algorithms: ['HS256'],
-        audience: 'campusbite-api',
-        issuer: 'campusbite',
-      });
-    } catch {
-      throw unauthorized;
-    }
-    if (
-      typeof claims === 'string' ||
-      !claims.sub ||
-      !isUUID(claims.sub) ||
-      (claims.sid !== undefined && !isUUID(claims.sid)) ||
-      typeof claims.exp !== 'number'
-    )
-      throw unauthorized;
-    if (claims.role !== 'STUDENT' && (claims.role !== 'SHOP' || !isUUID(claims.shopId)))
-      throw new ForbiddenException({
-        code: 'FORBIDDEN',
-        message: 'Tài khoản không có quyền truy cập.',
-      });
-    // #18 should keep sid stable across refresh. Legacy #22 tokens have no refresh session.
-    const userId = claims.sub.toLowerCase();
-    const sessionId = createHash('sha256')
-      .update(JSON.stringify([userId, claims.sid?.toLowerCase() ?? token]))
-      .digest('hex');
-    if (await this.db.revokedSession.findUnique({ where: { sessionId } })) throw unauthorized;
-    req.actor = {
-      userId,
-      role: claims.role,
-      sessionId,
-      recipient:
-        claims.role === 'SHOP' ? 'shop:' + claims.shopId.toLowerCase() : 'student:' + userId,
-    };
-    return true;
-  }
-}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly reflector: Reflector,
+  ) {}
 
-@Injectable()
-export class StudentGuard implements CanActivate {
-  canActivate(context: ExecutionContext) {
-    const { actor } = context.switchToHttp().getRequest<AuthRequest>();
-    if (actor.role !== 'STUDENT')
-      throw new ForbiddenException({
-        code: 'FORBIDDEN',
-        message: 'Chỉ sinh viên được xem đơn của mình.',
-      });
+  async canActivate(ctx: ExecutionContext) {
+    const policy = this.reflector.getAllAndOverride<Role | 'authenticated' | 'public'>(access, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (policy === 'public') return true;
+    const request = ctx.switchToHttp().getRequest<AuthRequest>();
+    const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
+    if (!token) throw unauthenticated();
+    const actor = await this.auth.authenticate(token);
+    if (policy !== 'authenticated' && policy !== actor.user.role) throw forbidden();
+    // The legacy path can only narrow access. Store always receives the DB identity.
+    const target = request.params.shopId;
+    if (target !== undefined && target !== 'me' && target.toLowerCase() !== actor.user.shopId)
+      throw forbidden();
+    request.actor = actor;
     return true;
   }
 }

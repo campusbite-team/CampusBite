@@ -80,7 +80,10 @@ export class NotificationWorker implements OnModuleDestroy {
       });
       if (!this.expo.enabled || !notifications.length) return;
       const devices = await tx.pushDevice.findMany({
-        where: { recipient: { in: notifications.map((n) => n.recipient) } },
+        where: {
+          recipient: { in: notifications.map((n) => n.recipient) },
+          session: { expiresAt: { gt: new Date() } },
+        },
         select: { recipient: true, id: true, registeredAt: true },
       });
       // Use the polling clock for new work as well as retries.

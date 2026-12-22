@@ -1,6 +1,4 @@
-import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useRole } from '../../../stores/role';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
@@ -10,14 +8,15 @@ import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
 import { StateView } from '../../../shared/ui/StateView';
+import { confirmSignOut } from '../../auth/confirmSignOut';
+import { useCurrentUser } from '../../auth/session';
 
 /**
- * H01 · Tổng quan quán. Chỉ dựng bố cục: GET /shops/me và /shops/me/orders cần đăng nhập (#23),
- * nối dữ liệu ở #21/#27. Không hiện số liệu giả.
+ * H01 · Tổng quan quán. Chỉ dựng bố cục: GET /shops/me và /shops/me/orders nối dữ liệu ở #21/#27.
+ * Không hiện số liệu giả.
  */
 export default function ShopHomeScreen() {
-  const router = useRouter();
-  const setRole = useRole((state) => state.setRole);
+  const user = useCurrentUser();
   return (
     <Screen>
       <ScreenHeader title="Quán của bạn" />
@@ -26,7 +25,7 @@ export default function ShopHomeScreen() {
           <View style={s.flex}>
             <AppText variant="section">Nhận đơn</AppText>
             <AppText variant="caption" color={colors.muted}>
-              Đăng nhập tài khoản quán để mở hoặc tạm dừng
+              Mở hoặc tạm dừng nhận đơn mới
             </AppText>
           </View>
           <Switch
@@ -59,8 +58,9 @@ export default function ShopHomeScreen() {
           </View>
         </Card>
         <NoticeCard
-          title="Chưa đăng nhập tài khoản quán"
-          detail="Sau khi đăng nhập, đơn mới và doanh thu hôm nay sẽ hiện ở đây."
+          icon="store"
+          title={user ? `Đang đăng nhập: ${user.name}` : 'Tài khoản quán'}
+          detail="Đơn mới và doanh thu hôm nay sẽ hiện ở đây khi quán bắt đầu nhận đơn."
         />
         <View style={s.group}>
           <SectionHeader title="Đơn cần xử lý" />
@@ -71,14 +71,7 @@ export default function ShopHomeScreen() {
             detail="Đơn mới từ sinh viên sẽ hiện ở đây để bạn xác nhận."
           />
         </View>
-        <Button
-          variant="secondary"
-          label="Chuyển sang giao diện sinh viên"
-          onPress={() => {
-            setRole('student');
-            router.replace('/student');
-          }}
-        />
+        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );

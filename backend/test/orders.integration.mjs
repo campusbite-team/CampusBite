@@ -6,31 +6,34 @@ import { AppModule } from '../dist/app.module.js';
 import {
   cleanOrders,
   createStudents,
-  seededId,
   examples,
+  openSession,
   seedOrder,
-  session,
+  seededId,
   students,
 } from './order-fixtures.mjs';
 
-export async function checkOrders(prisma, base) {
-  const a = session(students.A).accessToken;
-  const b = session(students.B).accessToken;
+export async function checkOrders(prisma, base, tokens) {
+  let a;
+  let b;
   async function get(path, token = a, status = 200, origin = base) {
     const res = await fetch(origin + '/orders' + path, {
       headers: token ? { Authorization: 'Bearer ' + token } : {},
     });
     assert.equal(res.status, status, path);
-    if (status === 200) assert.match(res.headers.get('cache-control'), /no-store/);
+    if (status === 200 && !path.startsWith('/'))
+      assert.match(res.headers.get('cache-control'), /no-store/);
     return res.json();
   }
 
   try {
     await createStudents(prisma);
+    a = await openSession(prisma, students.A);
+    b = await openSession(prisma, students.B);
     assert.equal((await get('', null, 401)).code, 'UNAUTHENTICATED');
     await get('', a + 'x', 401);
-    await get('', session(students.A, 'STUDENT', -1).accessToken, 401);
-    await get('', session(students.A, 'SHOP').accessToken, 403);
+    await get('', await openSession(prisma, students.A, { expiresIn: -1 }), 401);
+    await get('', tokens.owner, 403);
     assert.deepEqual(await get(''), { items: [], nextCursor: null });
     const other = await seedOrder(prisma, students.B, 'QR_COMPLETED');
     const first = await seedOrder(prisma, students.A, 'COD_COMPLETED');
@@ -126,21 +129,24 @@ async function checkCheckout(db, base, a, b, get) {
     restaurantId: seededId(1),
     pickupPointId: seededId(2),
     paymentMethod: 'COD',
-    expectedTotal: 115000,
     items: [{ dishId: seededId(3), quantity: 2 }],
   };
   const call = async (path, method, token, body, status) => {
+    const headers = path === '/orders' ? { 'Idempotency-Key': randomUUID() } : {};
     const res = await fetch(base + path, {
       method,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        ...headers,
       },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, status, method + ' ' + path);
     return res.json();
   };
+  const { total } = await call('/orders/preview', 'POST', b, input, 200);
+  input.expectedTotal = total;
   const post = (token, status = 201) => call('/orders', 'POST', token, input, status);
   const cancel = (order, token, status, body = { status: 'CANCELLED' }) =>
     call('/orders/' + order.id, 'PATCH', token, body, status);

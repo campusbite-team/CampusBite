@@ -2,19 +2,11 @@
 CREATE TYPE "NotificationType" AS ENUM ('NEW_ORDER', 'PREPARING', 'DELIVERING', 'ARRIVED', 'REJECTED');
 
 -- CreateTable
-CREATE TABLE "revoked_sessions" (
-    "session_id" TEXT NOT NULL,
-    "revoked_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "revoked_sessions_pkey" PRIMARY KEY ("session_id")
-);
-
--- CreateTable
 CREATE TABLE "push_devices" (
     "id" UUID NOT NULL,
     "device_id" UUID NOT NULL,
     "token" TEXT NOT NULL,
-    "session_id" TEXT NOT NULL,
+    "session_id" UUID NOT NULL,
     "recipient" TEXT NOT NULL,
     "registered_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -70,6 +62,9 @@ CREATE INDEX "push_deliveries_next_attempt_idx" ON "push_deliveries"("next_attem
 
 -- CreateIndex
 CREATE UNIQUE INDEX "push_deliveries_event_id_binding_id_key" ON "push_deliveries"("event_id", "binding_id");
+
+-- AddForeignKey
+ALTER TABLE "push_devices" ADD CONSTRAINT "push_devices_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "AuthSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_order_id_version_fkey" FOREIGN KEY ("order_id", "version") REFERENCES "OrderEvent"("orderId", "version") ON DELETE CASCADE ON UPDATE CASCADE;

@@ -19,15 +19,17 @@ cp -n mobile/.env.example mobile/.env
 docker compose up -d --wait postgres
 pnpm db:migrate
 pnpm db:seed
+pnpm --dir backend auth:setup
 pnpm dev:backend
 ```
 
-Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Quán, món, điểm nhận, tài khoản, đơn, lịch sử và thanh toán thử dùng PostgreSQL. Bản local dùng một sinh viên mẫu cố định và mã quán trên URL cho tới #18. Chưa có xác thực. Chỉ dùng dữ liệu giả và không công khai API.
+Mở `http://localhost:3000/docs` để thử API hoặc `/docs-json` để lấy Swagger. Đăng nhập bằng `POST /api/v1/auth/login` với `student1@example.invalid` hoặc `shop1@example.invalid` và mật khẩu tương ứng trong `backend/.env.auth.local`. Dán riêng `accessToken` vào **Authorize**. Xem [phiên và phân quyền cho mobile #23](docs/api/issue-18.md).
 
-- `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Tài khoản mẫu chưa có mật khẩu. Không chuyển tiền thật.
+- `pnpm db:migrate` áp dụng migration còn thiếu. `pnpm db:seed` tạo dữ liệu mẫu và giữ nguyên bản ghi đã có. Chạy seed trên DB local dành cho demo. Hai quán có phí thực thu 5.000đ và 0đ, mỗi quán có một tài khoản và món còn/hết. Có hai sinh viên, hai điểm nhận và đơn QR thử CB8843. Không chuyển tiền thật.
+- `pnpm --dir backend auth:setup` sinh khóa JWT và cấp mật khẩu ngẫu nhiên cho bốn tài khoản mẫu chưa có mật khẩu. Chạy lại giữ nguyên khóa và mật khẩu đã cấp. Giữ file `.env.auth.local` trên máy, không đưa vào Git, ảnh chụp hoặc log.
 - Nếu đã dùng `db:push` trước #16, đọc [hướng dẫn nâng cấp](backend/README.md#nâng-cấp-db-local-cũ) trước khi migrate. Không xóa volume.
 - Trên PowerShell dùng `if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }` thay cho lệnh `cp -n`. Làm tương tự cho mobile.
-- Xem [đối chiếu Swagger với OpenAPI](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Riêng hai thao tác báo chuyển và xác nhận dùng token demo tạo cho từng lần chạy cùng header `If-Match`.
+- Xem [đối chiếu Swagger tại #16](docs/api/issue-16.md), [test khởi động lại API](backend/README.md#kiểm-thử) và [hướng dẫn thử QR](backend/README.md#thử-đối-soát-qr-sau-review-43). Hai thao tác báo chuyển và xác nhận dùng phiên đúng vai trò cùng header `If-Match`.
 
 Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng thiết bị: Android Emulator dùng `http://10.0.2.2:3000/api/v1`, trình duyệt trên máy dev dùng `http://localhost:3000/api/v1`. Với điện thoại thật, dùng URL HTTPS truy cập được từ điện thoại. Không đặt secret vào biến `EXPO_PUBLIC_*`.
 
@@ -36,7 +38,7 @@ Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng 
 - Thư viện native mới (`@react-native-community/netinfo` từ #17) chỉ có trong APK dev build sau khi thêm. APK build trước đó phải build lại.
 - Route: màn sinh viên trong `mobile/app/student/`, màn quán trong `mobile/app/shop/`. Màn xem tiếp nội dung của một tab nằm trong stack riêng của tab đó để thanh tab luôn hiện và đổi tab không mất chỗ đang xem, ví dụ tab Khám phá `student/(discover)/` gồm chi tiết quán `restaurants/[id]/index.tsx` và chi tiết món `restaurants/[id]/dishes/[dishId].tsx`; bấm lại tab đang mở thì về đầu stack. Luồng cần tập trung (chọn điểm nhận `pickup.tsx`, giỏ `cart.tsx`, sau này là thanh toán) đặt thẳng trong `mobile/app/` và mở toàn màn, ẩn thanh tab. File route chỉ re-export screen từ `mobile/src/features/<tính năng>/screens/`. Tab mới thêm vào danh sách trong `_layout.tsx` của vai trò đó.
 - Giỏ hàng (`mobile/src/stores/cart.ts`) chỉ chứa món của một quán, tối đa 10 món khác nhau, mỗi món 1–20 phần, ghi chú tối đa 200 ký tự, theo schema `PreviewInput` của contract. Thêm món quán khác thì app hỏi trước khi xoá giỏ cũ. Giỏ chỉ giữ trong phiên đang mở.
-- Chưa có đăng nhập (#23): mở app vào giao diện sinh viên, đổi vai trò bằng nút cuối màn Cá nhân hoặc Tổng quan quán. Theo contract, `GET /restaurants` cần token nên server đúng contract sẽ trả 401 và app hiện "Cần đăng nhập lại" cho tới khi có #23.
+- Đăng nhập bằng tài khoản sinh viên hoặc quán đã được cấp. App mở giao diện theo vai trò của phiên. Chọn **Đổi tài khoản** ở màn Cá nhân hoặc Tổng quan quán để đăng xuất và đăng nhập lại. Development APK giữ refresh token và hồ sơ trong SecureStore. Bản web giữ phiên trong bộ nhớ và cần đăng nhập lại khi tải lại trang.
 - Firebase cần đường dẫn `GOOGLE_SERVICES_JSON` khi build Android cho `vn.campusbite.app`. Không commit file cấu hình. Cài thư viện không đồng nghĩa đã thu thập được số liệu.
 
 Kiểm tra trước khi mở PR: `pnpm check`. Xem [hướng dẫn test tích hợp](CONTRIBUTING.md#4-kiểm-tra-trước-pr).
