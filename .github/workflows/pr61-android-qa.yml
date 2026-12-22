@@ -60,7 +60,14 @@ jobs:
           test -x "$sdkmanager"
           tools="$(dirname "$sdkmanager")"
           "$sdkmanager" --install 'emulator' 'system-images;android-35;google_apis;x86_64' >/tmp/pr61-sdk.log 2>&1 || { tail -n 80 /tmp/pr61-sdk.log; exit 1; }
-          echo no | "$tools/avdmanager" create avd -n campusbite-pr61 -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          export ANDROID_USER_HOME="$RUNNER_TEMP/pr61-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$tools/avdmanager" --verbose create avd --force --name CampusBite_Pr61 \
+            --package 'system-images;android-35;google_apis;x86_64' --path "$ANDROID_AVD_HOME/CampusBite_Pr61.avd"
+          test -s "$ANDROID_AVD_HOME/CampusBite_Pr61.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx CampusBite_Pr61
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - uses: actions/cache/restore@v4
         id: qa-apk
@@ -102,7 +109,7 @@ jobs:
           export PR61_PROOF="$RUNNER_TEMP/pr61-proof"
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          "$ANDROID_HOME/emulator/emulator" -avd campusbite-pr61 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -cores 2 -memory 2048 -port 5554 > /tmp/pr61-emulator.log 2>&1 </dev/null &
+          "$ANDROID_HOME/emulator/emulator" -avd CampusBite_Pr61 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -cores 2 -memory 2048 -port 5554 > /tmp/pr61-emulator.log 2>&1 </dev/null &
           emulator_pid=$!
           trap 'code=$?; if [ "$code" -ne 0 ]; then tail -n 100 /tmp/pr61-emulator.log; timeout 12 adb logcat -d -t 600 -s ReactNativeJS:E AndroidRuntime:E || true; fi; kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=false
