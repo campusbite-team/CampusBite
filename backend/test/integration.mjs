@@ -6,8 +6,14 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
+import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
 import { checkOrders } from './orders.integration.mjs';
-import { seededId, session } from './order-fixtures.mjs';
+import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
+import {
+  checkTransitionDocs,
+  checkTransitions,
+  verifyTransitionsRestart,
+} from './transitions.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -24,17 +30,29 @@ const schema = 'run_' + crypto.randomUUID().replaceAll('-', '');
 url.searchParams.set('schema', schema);
 process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
-for (const key of ['DEMO_STUDENT_TOKEN', 'DEMO_SHOP_1_TOKEN', 'DEMO_SHOP_2_TOKEN'])
-  process.env[key] = crypto.randomUUID();
 
-const token = session(seededId(20)).accessToken;
+// Each API process gets its own proxy configuration. Never inherit the host's proxy.
+let trustProxy = '0';
+let tokens;
+let checkout;
+let transitions;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '0',
+      API_HOST: '127.0.0.1',
+      TRUST_PROXY: trustProxy,
+    },
     silent: true,
   });
-  child.stderr.pipe(process.stderr);
-  child.stdout.resume();
+  // Check both streams without exposing credentials in CI on failure.
+  let logs = '';
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding('utf8').on('data', (chunk) => (logs += chunk));
+  }
+  const closed = once(child, 'close');
   const exit = once(child, 'exit');
   try {
     const [{ url }] = await Promise.race([
@@ -43,8 +61,23 @@ async function api(fn) {
         throw new Error('API exited before startup');
       }),
     ]);
+    // The proxy-only run must not repeat checkout replay on an already accepted order.
+    if (fn === checkProxyLimit) return await checkProxyLimit(url + '/api/v1');
     const swagger = await (await fetch(url + '/docs-json')).json();
-    assert.ok(swagger.paths['/api/v1/orders']);
+    checkTransitionDocs(swagger, contract);
+    for (const path of ['/orders', '/orders/preview']) {
+      const operation = swagger.paths['/api/v1' + path].post;
+      for (const status of Object.keys(contract.paths[path].post.responses))
+        assert.ok(operation.responses[status], path + ' ' + status);
+      const keys = operation.parameters.filter(
+        (p) => p.in === 'header' && p.name.toLowerCase() === 'idempotency-key',
+      );
+      assert.equal(keys.length, path === '/orders' ? 1 : 0);
+      if (keys.length) {
+        assert.equal(keys[0].required, true);
+        assert.equal(keys[0].schema.format, 'uuid');
+      }
+    }
     for (const path of [
       '/orders/{orderId}/payment/report',
       '/shops/me/orders/{orderId}/payment/confirm',
@@ -61,6 +94,11 @@ async function api(fn) {
         assert.ok(operation.responses[status], status);
     }
     for (const [actual, expected] of Object.entries({
+      Register: 'Register',
+      Credentials: 'Credentials',
+      Refresh: 'Refresh',
+      Session: 'Session',
+      User: 'User',
       Order: 'Order',
       Restaurant: 'Restaurant',
       Dish: 'Dish',
@@ -68,6 +106,8 @@ async function api(fn) {
       Event: 'Event',
       Contact: 'Contact',
       Pickup: 'Pickup',
+      PreviewInput: 'PreviewInput',
+      Quote: 'Quote',
       CreateOrderDto: 'Checkout',
       CreateOrderItemDto: 'Line',
     })) {
@@ -82,8 +122,9 @@ async function api(fn) {
     }
     const example = contract.components.examples.QR_PREPARING.value;
     if (fn === suite.smoke) {
+      tokens = await checkAuth(url + '/api/v1', db, swagger);
       const response = await fetch(url + '/api/v1/orders/' + example.id, {
-        headers: { Authorization: 'Bearer ' + token },
+        headers: { Authorization: 'Bearer ' + tokens.student },
       });
       const normalize = (o) =>
         JSON.parse(
@@ -94,14 +135,18 @@ async function api(fn) {
           ),
         );
       assert.deepEqual(normalize(await response.json()), normalize(example));
-      console.log(
-        'PASS Swagger required fields and properties for 9 schemas, QR_PREPARING example',
-      );
+      console.log('PASS Swagger checkout headers, fields for 16 schemas and QR_PREPARING example');
+      checkout = await checkCheckout(url + '/api/v1', tokens, db, contract);
+      transitions = await checkTransitions(url + '/api/v1', tokens, db, contract);
+    } else {
+      await verifyCheckoutRestart(url + '/api/v1', tokens, db, checkout);
+      await verifyTransitionsRestart(url + '/api/v1', tokens, transitions);
     }
-    return await fn(url + '/api/v1', token);
+    return await fn(url + '/api/v1', tokens);
   } finally {
     child.kill();
-    await exit;
+    await closed;
+    checkLogs(logs);
   }
 }
 
@@ -119,7 +164,7 @@ async function checkStudentOwnership() {
     expectedTotal: total,
     items: items.map(({ dishId, quantity }) => ({ dishId, quantity })),
   };
-  const order = await store.createOrder(input, secondId);
+  const order = await store.createOrder(input, secondId, crypto.randomUUID());
   assert.deepEqual(await store.findOrder(order.id, secondId), order);
   assert.equal(order.pickupPoint.name, pickupPoint.name);
   await assert.rejects(store.findOrder(order.id, demoId), { status: 404 });
@@ -158,9 +203,16 @@ try {
   console.log(
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
+  await prepareAccounts(db);
   const state = await api(suite.smoke);
-  await api((base) => suite.verifyRestart(base, state, token));
-  await api((base) => checkOrders(db, base));
+  trustProxy = '127.0.0.1/32';
+  await api(async (base, access) => {
+    await suite.verifyRestart(base, access, state);
+    await checkOrders(db, base, access);
+    await checkProxyLimit(base);
+  });
+  trustProxy = '1';
+  await api(checkProxyLimit);
   const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
   const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
   assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');

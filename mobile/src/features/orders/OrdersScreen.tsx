@@ -9,50 +9,24 @@ import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { StateView } from '../../shared/ui/StateView';
 import { colors } from '../../shared/theme';
+import { useCurrentUser } from '../auth/session';
 import { orderList } from './api';
 import { groups, localTime, newestOrders, vnd, type Group, type Order } from './model';
-import { setOrderSession, useOrderSession, type StudentSession } from './session';
 import { Feedback, Status, s } from './ui';
-import { PreviewLogin } from './PreviewLogin';
 
-const preview = __DEV__ && process.env.EXPO_PUBLIC_ORDER_PREVIEW === '1';
 export default function OrdersScreen() {
-  const session = useOrderSession((state) => state.session);
+  const user = useCurrentUser();
   return (
     <Screen>
       <ScreenHeader title="Đơn hàng" />
-      {session ? (
-        <>
-          {preview && (
-            <Button
-              variant="secondary"
-              label="Đổi tài khoản thử"
-              onPress={() => setOrderSession(null)}
-            />
-          )}
-          <OrderList key={session.user.id} session={session} />
-        </>
-      ) : (
-        <View style={s.content}>
-          {preview ? (
-            <PreviewLogin />
-          ) : (
-            <StateView
-              state="empty"
-              icon="orders"
-              title="Đăng nhập để xem đơn hàng"
-              detail="Dùng tài khoản sinh viên để theo dõi đơn và xem lại biên lai."
-            />
-          )}
-        </View>
-      )}
+      {user && <OrderList key={user.id} userId={user.id} />}
     </Screen>
   );
 }
 
-function OrderList({ session }: { session: StudentSession }) {
+function OrderList({ userId }: { userId: string }) {
   const [group, setGroup] = useState<Group>('active');
-  const query = useInfiniteQuery(orderList(session, group));
+  const query = useInfiniteQuery(orderList(userId, group));
   const orders = newestOrders(query.data?.pages.flatMap((page) => page.items) ?? [], group);
   const more = () => void query.fetchNextPage();
   return (
