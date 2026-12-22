@@ -39,6 +39,13 @@
 - Kiểm chứng: `pnpm check` (37 test mobile, trong đó 20 test phiên dùng axios giả). `/code-review` tìm 3 lỗi (request của tài khoản cũ bị gửi lại bằng token tài khoản mới, dùng chung lần làm mới của phiên trước, đăng xuất không thu hồi phiên khi thiếu hoặc hết hạn access token); đã sửa và thêm test. Cố ý phá từng chỗ sửa để chắc test bắt được. Chạy bản web với backend của PR #49 và PostgreSQL local: đăng nhập sai, mất mạng, sinh viên và quán vào đúng khu vực, mở đường dẫn khu vực khác vai bị đưa về khu của mình, đổi tài khoản rồi bấm Back không quay lại, phiên bị thu hồi trên server thì về màn đăng nhập với thông báo hết hạn. Chạy trên máy ảo Android 15 với bản dev: sinh viên và quán đăng nhập vào đúng khu vực, tắt hẳn app rồi mở lại vẫn vào thẳng (phiên khôi phục từ expo-secure-store), đổi tài khoản rồi bấm Back thì thoát app. Bản web giữ phiên trong bộ nhớ nên tải lại trang phải đăng nhập lại.
 - Khi ghép với đo lường #32 (PR #47): Claude Code đăng ký interceptor đo lường sau `installAuth` và sửa `observe` trong `mobile/src/shared/analytics/metrics.ts` để request được làm mới token rồi gửi lại chỉ đếm một lần theo kết quả cuối. Test mới trong `mobile/test/analytics.test.ts` đỏ trước khi sửa (đếm hai lần `ok`), xanh sau khi sửa; `pnpm check` 46 test mobile.
 
+## Giỏ hàng và điểm nhận mặc định (#20)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue và Figma S05, S16, S17.
+- Phạm vi: `mobile/src/features/cart/CartScreen.tsx`, `mobile/src/stores/cart.ts`, `draft.ts`, `draftFiles*.ts`, phần đối chiếu điểm nhận trong `mobile/src/features/pickup/`, nối lưu giỏ với phiên trong `mobile/src/features/auth/session.ts` và màn giữ chỗ `CheckoutScreen.tsx` cho #26.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng. Dev build cũ cần thay tạm `expo-crypto` lúc chạy, thay đổi đó không commit. [Ảnh](docs/testing/20/).
+- Chưa ghi nhận Thời tự kiểm thử độc lập. Chưa thử trên điện thoại thật.
+
 ## Lưu trữ backend và đối chiếu API (#16)
 
 - Người phụ trách: Nguyễn Thành Nam.

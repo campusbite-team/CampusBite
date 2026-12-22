@@ -20,6 +20,7 @@ import { Screen } from '../../../shared/ui/Screen';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
 import { StateView } from '../../../shared/ui/StateView';
 import { PickupSelector } from '../../pickup/PickupSelector';
+import { CartBar } from '../components/CartBar';
 import { ShopCard } from '../components/ShopCard';
 import { matchRestaurant } from '../model';
 import { useRestaurants } from '../useRestaurants';
@@ -166,6 +167,7 @@ export default function DiscoverScreen() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={s.content}
       />
+      <CartBar />
     </Screen>
   );
 }

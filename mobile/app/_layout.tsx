@@ -60,6 +60,7 @@ export default function Layout() {
         <Stack.Protected guard={role === 'STUDENT'}>
           <Stack.Screen name="student" />
           <Stack.Screen name="cart" />
+          <Stack.Screen name="checkout" />
           <Stack.Screen name="pickup" />
           <Stack.Screen name="orders/[id]" />
         </Stack.Protected>
