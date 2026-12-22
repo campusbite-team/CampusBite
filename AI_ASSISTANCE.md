@@ -173,3 +173,10 @@ Pull Request liên kết với Issue #16.
 - Thành viên quyết định: dùng VPS và tên miền riêng, build trên GitHub Actions, VPS chỉ nhận image.
 - Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`.
 - Kiểm chứng: `test:integration`, `test:container`, đặt và xử lý một đơn qua HTTPS công khai, khởi động lại rồi đối chiếu, thử khóa deploy bị từ chối và thử tự quay về khi image hỏng.
+
+## Build và phát hành APK Android (#36)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Thành viên quyết định: build APK release trên GitHub Actions cùng luồng CD, dùng API trên VPS.
+- Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README.
+- Kiểm chứng: xem kết quả build, chữ ký và cài thử ghi trong PR. Chưa thử trên máy Android 13 thật.

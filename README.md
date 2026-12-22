@@ -41,6 +41,13 @@ Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng 
 - Đăng nhập bằng tài khoản sinh viên hoặc quán đã được cấp. App mở giao diện theo vai trò của phiên. Chọn **Đổi tài khoản** ở màn Cá nhân hoặc Tổng quan quán để đăng xuất và đăng nhập lại. Development APK giữ refresh token và hồ sơ trong SecureStore. Bản web giữ phiên trong bộ nhớ và cần đăng nhập lại khi tải lại trang.
 - Firebase cần đường dẫn `GOOGLE_SERVICES_JSON` khi build Android cho `vn.campusbite.app`. Không commit file cấu hình. Cài thư viện không đồng nghĩa đã thu thập được số liệu.
 
+### Tải và phát hành APK
+
+- Bản thử mới nhất từ `main`: [tải campusbite.apk](https://github.com/campusbite-team/CampusBite/releases/download/apk-main/campusbite.apk). Mở file trên điện thoại Android rồi cho phép cài từ nguồn này. Đăng nhập bằng `student1@example.invalid` hoặc `shop1@example.invalid`, mật khẩu xin riêng người phụ trách VPS.
+- [`apk.yml`](.github/workflows/apk.yml) build và ký APK trên GitHub Actions sau khi CI đạt trên `main`. Để phát hành, tăng `version` trong `mobile/package.json`, merge, rồi gắn tag trùng phiên bản trên `main`: `git tag v0.1.0 && git push origin v0.1.0`.
+- Khóa ký nằm trong GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`), người phụ trách #36 giữ bản gốc. Mất khóa thì bản mới không cài đè được bản cũ.
+- Khi chưa có secret `GOOGLE_SERVICES_JSON`, APK không nhận push và không gửi số liệu Firebase.
+
 Kiểm tra trước khi mở PR: `pnpm check`. Xem [hướng dẫn test tích hợp](CONTRIBUTING.md#4-kiểm-tra-trước-pr).
 
 ## 1. Problem Statement
