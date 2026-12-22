@@ -4,13 +4,11 @@ import { test } from 'node:test';
 import { parse } from 'yaml';
 import { groupOf, newestOrders, orderSchema, payments, vnd } from '../src/features/orders/model';
 import { orderDetail, orderList } from '../src/features/orders/api';
-import { setOrderSession } from '../src/features/orders/session';
-import { queryClient } from '../src/shared/api/client';
+import { api, queryClient } from '../src/shared/api/client';
 
 const { examples } = parse(readFileSync('../docs/api/openapi.yaml', 'utf8')).components;
 const completed = orderSchema.parse(examples.COD_COMPLETED.value);
 const active = orderSchema.parse(examples.QR_ARRIVED.value);
-const session = (id: string) => ({ user: { id, role: 'STUDENT' as const }, accessToken: 'test' });
 
 test('OpenAPI examples cover seven statuses and preserve prices and payment states', () => {
   for (const name of ['COD_PENDING', 'COD_PREPARING', 'COD_DELIVERING', 'QR_ARRIVED']) {
@@ -44,37 +42,42 @@ test('Newest first with a stable ID tie-breaker, no duplicate or outdated versio
     [],
   );
 });
-test('Switching accounts clears both lists and details, including in-flight responses', async () => {
-  const a = session('a'),
-    b = session('b');
-  setOrderSession(a);
-  const list = orderList(a, 'active');
-  assert.notDeepEqual(list.queryKey, orderList(a, 'closed').queryKey);
-  assert.notDeepEqual(list.queryKey, orderList(b, 'active').queryKey);
-  queryClient.setQueryData(list.queryKey, {
-    pages: [{ items: [active], nextCursor: null }],
-    pageParams: [undefined],
-  });
-  const detail = orderDetail(a, completed.id);
-  queryClient.setQueryData(detail.queryKey, completed);
+test('Switching accounts drops cached orders and a late response of the previous account', async () => {
+  const detail = orderDetail('a', completed.id);
+  const list = orderList('a', 'active');
+  assert.notDeepEqual(list.queryKey, orderList('a', 'closed').queryKey);
+  assert.notDeepEqual(list.queryKey, orderList('b', 'active').queryKey);
+  const { adapter, baseURL } = api.defaults;
   let finish!: () => void;
   const blocked = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  const pending = queryClient.fetchQuery({
-    ...detail,
-    queryFn: async () => {
-      await blocked;
-      return completed;
-    },
+  let sent!: () => void;
+  const started = new Promise<void>((resolve) => {
+    sent = resolve;
   });
-  setOrderSession(b);
-  finish();
-  await assert.rejects(pending);
-  assert.equal(queryClient.getQueryData(detail.queryKey), undefined);
-  assert.equal(queryClient.getQueryData(list.queryKey), undefined);
-  assert.equal(queryClient.getQueryData(orderDetail(b, completed.id).queryKey), undefined);
-  queryClient.setQueryData(orderDetail(b, active.id).queryKey, active);
-  setOrderSession(null);
-  assert.equal(queryClient.getQueryCache().getAll().length, 0);
+  api.defaults.baseURL = 'http://api.test';
+  // Answers even after the request was cancelled, like a response already on its way.
+  api.defaults.adapter = async (config) => {
+    sent();
+    await blocked;
+    const data = { items: [active], nextCursor: null };
+    return { data, status: 200, statusText: 'OK', headers: {}, config };
+  };
+  try {
+    queryClient.setQueryData(detail.queryKey, completed);
+    const pending = assert.rejects(queryClient.fetchInfiniteQuery(list));
+    await started;
+    // The same two calls as clearPrivateData in features/auth/session.ts.
+    void queryClient.cancelQueries();
+    queryClient.removeQueries();
+    finish();
+    await pending;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(queryClient.getQueryCache().getAll().length, 0);
+  } finally {
+    api.defaults.adapter = adapter;
+    api.defaults.baseURL = baseURL;
+    queryClient.clear();
+  }
 });

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import { receipt as include, present as toOrder } from '../../store';
@@ -72,13 +72,5 @@ export class OrdersService {
       nextCursor = position + '~' + signCursor(studentId, filter ?? 'all', position);
     }
     return { items, nextCursor };
-  }
-
-  async detail(studentId: string, id: string) {
-    if (!isUUID(id)) invalid('orderId');
-    const row = await this.db.order.findFirst({ where: { id, studentId }, include });
-    if (!row)
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
-    return toOrder(row);
   }
 }

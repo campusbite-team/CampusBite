@@ -11,17 +11,21 @@ import {
   trackingInterval,
 } from '../src/features/orders/api';
 import { orderSchema, type Order } from '../src/features/orders/model';
-import { setOrderSession } from '../src/features/orders/session';
 import { dialUrl, timeline } from '../src/features/orders/tracking';
-import { api, queryClient } from '../src/shared/api/client';
+import { api, configureAuth, queryClient } from '../src/shared/api/client';
 
 const { examples } = parse(readFileSync('../docs/api/openapi.yaml', 'utf8')).components;
 function fixture(status: Order['status']) {
   return orderSchema.parse(examples['COD_' + status].value);
 }
-const session = { user: { id: 'A', role: 'STUDENT' as const }, accessToken: 'test-only' };
+const userId = 'A';
+configureAuth({
+  accessToken: () => 'test-only',
+  epoch: () => 0,
+  refresh: () => Promise.resolve(undefined),
+});
 const pending = fixture('PENDING');
-const detail = orderDetail(session, pending.id);
+const detail = orderDetail(userId, pending.id);
 const originalUrl = api.defaults.baseURL;
 const originalAdapter = api.defaults.adapter;
 function response(config: InternalAxiosRequestConfig, data: unknown, status = 200) {
@@ -29,13 +33,11 @@ function response(config: InternalAxiosRequestConfig, data: unknown, status = 20
 }
 beforeEach(() => {
   api.defaults.baseURL = 'http://127.0.0.1:3022/api/v1';
-  setOrderSession(session);
   queryClient.setQueryData(detail.queryKey, pending);
 });
 afterEach(() => {
   api.defaults.baseURL = originalUrl;
   api.defaults.adapter = originalAdapter;
-  setOrderSession(null);
   queryClient.clear();
 });
 
@@ -78,12 +80,12 @@ test('cancel only PENDING, send one authenticated PATCH and invalidate active an
     assert.deepEqual(JSON.parse(config.data), { status: 'CANCELLED' });
     return response(config, fixture('CANCELLED'));
   };
-  const keys = (['active', 'closed'] as const).map((group) => orderList(session, group).queryKey);
+  const keys = (['active', 'closed'] as const).map((group) => orderList(userId, group).queryKey);
   for (const key of keys) queryClient.setQueryData(key, { pages: [], pageParams: [] });
-  await cancelOrder(session, pending.id);
+  await cancelOrder(userId, pending.id);
   assert.equal(queryClient.getQueryData(detail.queryKey)?.status, 'CANCELLED');
   for (const key of keys) assert.equal(queryClient.getQueryState(key)?.isInvalidated, true);
-  await assert.rejects(cancelOrder(session, pending.id));
+  await assert.rejects(cancelOrder(userId, pending.id));
   assert.equal(calls, 1);
 });
 
@@ -101,7 +103,7 @@ test('409 invalidates the detail, refreshing shows shop acceptance and a late GE
     }
     return response(config, methods.length === 2 ? fixture('PREPARING') : pending);
   };
-  await assert.rejects(cancelOrder(session, pending.id), isTransitionConflict);
+  await assert.rejects(cancelOrder(userId, pending.id), isTransitionConflict);
   assert.equal(queryClient.getQueryData(detail.queryKey)?.status, 'PENDING');
   assert.equal(queryClient.getQueryState(detail.queryKey)?.isInvalidated, true);
   assert.equal((await queryClient.fetchQuery(detail)).status, 'PREPARING');
@@ -115,7 +117,7 @@ test('failed reads preserve the last successful order. No PATCH is replayed afte
     attempts++;
     throw new AxiosError('timeout', 'ETIMEDOUT');
   };
-  await assert.rejects(cancelOrder(session, pending.id));
+  await assert.rejects(cancelOrder(userId, pending.id));
   assert.equal(attempts, 1);
   await assert.rejects(queryClient.fetchQuery({ ...detail, retry: false }));
   assert.equal(queryClient.getQueryData(detail.queryKey)?.status, 'PENDING');
@@ -123,10 +125,12 @@ test('failed reads preserve the last successful order. No PATCH is replayed afte
 
 test('switching accounts during a cancellation cannot reinsert the previous order', async () => {
   api.defaults.adapter = async (config) => {
-    setOrderSession({ ...session, user: { ...session.user, id: 'B' } });
+    // The same two calls as clearPrivateData in features/auth/session.ts.
+    void queryClient.cancelQueries();
+    queryClient.removeQueries();
     return response(config, fixture('CANCELLED'));
   };
-  await assert.rejects(cancelOrder(session, pending.id));
+  await cancelOrder(userId, pending.id);
   assert.equal(queryClient.getQueryData(detail.queryKey), undefined);
 });
 
@@ -141,7 +145,7 @@ test('a pending read started before cancellation cannot bring the order back', a
     return response(config, pending);
   };
   const read = assert.rejects(queryClient.fetchQuery(detail));
-  await cancelOrder(session, pending.id);
+  await cancelOrder(userId, pending.id);
   finish();
   await read;
   const final = queryClient.getQueryState(detail.queryKey);
@@ -171,7 +175,7 @@ test('tracking stops on a missing order but allows recovery from a temporary out
 test('a successful response for another order cannot cancel or replace this one', async () => {
   api.defaults.adapter = async (config) =>
     response(config, { ...fixture('CANCELLED'), id: '00000000-0000-4000-8000-000000000099' });
-  await assert.rejects(cancelOrder(session, pending.id), /Unexpected cancellation response/);
+  await assert.rejects(cancelOrder(userId, pending.id), /Unexpected cancellation response/);
   assert.equal(queryClient.getQueryData(detail.queryKey)?.status, 'PENDING');
   assert.equal(queryClient.getQueryState(detail.queryKey)?.isInvalidated, true);
 });

@@ -4,21 +4,20 @@ import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { colors } from '../../shared/theme';
 import { cancelOrder, isTransitionConflict } from './api';
 import { localTime, statuses, type Order } from './model';
-import type { StudentSession } from './session';
 import { dialUrl, timeline } from './tracking';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { s } from './ui';
 
-type Props = { order: Order; session: StudentSession; stale: boolean };
+type Props = { order: Order; userId: string; stale: boolean };
 
-export default function OrderTracking({ order, session, stale }: Props) {
+export default function OrderTracking({ order, userId, stale }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [dialFailed, setDialFailed] = useState(false);
   const submitting = useRef(false);
   const cancel = useMutation({
-    mutationFn: () => cancelOrder(session, order.id),
+    mutationFn: () => cancelOrder(userId, order.id),
     networkMode: 'always',
     retry: false,
     gcTime: 0,

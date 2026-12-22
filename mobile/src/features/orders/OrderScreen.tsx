@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
@@ -7,16 +8,21 @@ import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { isMissingOrder, orderDetail } from './api';
 import { groupOf, localTime, payments, vnd, type Order } from './model';
-import type { StudentSession } from './session';
 import { Feedback, Status, s } from './ui';
 import OrderTracking from './OrderTracking';
 
-export default function OrderScreen({ id, session }: { id: string; session: StudentSession }) {
+export default function OrderScreen({ id, userId }: { id: string; userId: string }) {
   const focused = useIsFocused();
-  const query = useQuery({ ...orderDetail(session, id), enabled: focused });
+  const query = useQuery({ ...orderDetail(userId, id), enabled: focused });
   const order = query.data;
   const missing = isMissingOrder(query.error);
   const refresh = () => void query.refetch();
+  // Only a pull shows the spinner. The 10-second updates run quietly.
+  const [pulled, setPulled] = useState(false);
+  const pull = () => {
+    setPulled(true);
+    void query.refetch().finally(() => setPulled(false));
+  };
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader
@@ -25,7 +31,7 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
       />
       <ScrollView
         contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={refresh} />}
+        refreshControl={<RefreshControl refreshing={pulled} onRefresh={pull} />}
       >
         {missing ? (
           <AppText style={s.body} accessibilityRole="alert">
@@ -38,7 +44,7 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
               <OrderSummary
                 key={order.id}
                 order={order}
-                session={session}
+                userId={userId}
                 stale={query.isError || query.isPaused}
               />
             )}
@@ -49,18 +55,10 @@ export default function OrderScreen({ id, session }: { id: string; session: Stud
   );
 }
 
-function OrderSummary({
-  order,
-  session,
-  stale,
-}: {
-  order: Order;
-  session: StudentSession;
-  stale: boolean;
-}) {
+function OrderSummary({ order, userId, stale }: { order: Order; userId: string; stale: boolean }) {
   const active = groupOf(order.status) === 'active';
   const reason = order.history[order.history.length - 1].reason;
-  const progress = <OrderTracking key="tracking" order={order} session={session} stale={stale} />;
+  const progress = <OrderTracking key="tracking" order={order} userId={userId} stale={stale} />;
   return (
     <>
       <AppText accessibilityRole="header" style={s.title}>

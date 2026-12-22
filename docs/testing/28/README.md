@@ -7,7 +7,6 @@ Từ tab Đơn hàng của sinh viên (`/student/orders`), mở một đơn bằ
 - Chạy `pnpm check` tại thư mục gốc. Các ca của #28 nằm trong `mobile/test/tracking.test.ts`. Chạy riêng bằng `pnpm --dir mobile exec tsx --test test/tracking.test.ts`.
 - Hai phiên Chrome độc lập cùng dùng một sinh viên thử, đọc qua NestJS và PostgreSQL riêng. Mô phỏng các bước của quán bằng cách cập nhật đơn thử theo mẫu COD trong `docs/api/openapi.yaml`. Hai phiên cùng hiện đủ năm mốc, ETA 20 phút và biên lai khi mở lại lịch sử.
 - Dùng phản hồi API mô phỏng trên Expo web để kiểm tra hủy thành công, HTTP 409, HTTP 503, trở lại từ nền và lý do từ chối. [Ảnh xác nhận hủy](confirm.png) và [ảnh khi quán nhận trước](conflict.png) chỉ dùng đơn mẫu.
-- Server xem thử của #22 có thể hiển thị đơn đã tới điểm nhận. API hủy dùng JWT và ghi vào cùng PostgreSQL với danh sách đơn.
 
 ### Kiểm tra mobile với API thật
 
