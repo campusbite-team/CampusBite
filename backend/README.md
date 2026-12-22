@@ -9,6 +9,18 @@ Dùng [hướng dẫn ở root](../README.md#chạy-ứng-dụng-từ-bản-clon
 
 Khi chạy ngoài môi trường dev, cấp thêm `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` qua biến môi trường. Dùng hai khóa ngẫu nhiên khác nhau, mỗi khóa tối thiểu 32 byte. API dừng khi thiếu khóa, khóa quá ngắn hoặc trùng nhau. Chỉ dùng dữ liệu giả trên server demo.
 
+### Giới hạn đăng nhập khi triển khai sau proxy
+
+Đăng nhập và đăng ký có bộ đếm riêng, mỗi API giới hạn 10 yêu cầu/phút/IP trên một tiến trình. `LoginLimit` dùng `req.ip` do Express xác định. Cấu hình `TRUST_PROXY` ở **backend** rồi khởi động lại API.
+
+| Đường đi của request | Giá trị `TRUST_PROXY` |
+| --- | --- |
+| Gọi trực tiếp, kể cả máy dev | Để trống hoặc `0`. API bỏ qua `X-Forwarded-For` do client gửi. |
+| Biết IP hoặc dải mạng của reverse proxy | Ghi IP hoặc CIDR của đúng các proxy, cách nhau bằng dấu phẩy. Ví dụ `192.0.2.10,192.0.2.16/30` là địa chỉ minh họa. |
+| Mọi request đều bắt buộc đi qua đúng một proxy | Có thể dùng `1` khi đã chặn truy cập trực tiếp đến cổng API và proxy ghi IP thật của client vào cuối `X-Forwarded-For`. |
+
+Không bật tin cậy mọi nguồn. Kiểm tra proxy xử lý đúng các header chuyển tiếp theo [hướng dẫn Express](https://expressjs.com/en/guide/behind-proxies/). Khi chuẩn bị demo #36, thử từ hai IP mạng khác nhau. Sau 10 lượt đăng nhập của IP thứ nhất, lượt tiếp theo phải nhận `429 RATE_LIMITED` trong cùng phút và IP thứ hai vẫn đăng nhập được. Nhiều thiết bị dùng chung IP công cộng vẫn chia sẻ hạn mức.
+
 ### Đăng nhập trên máy dev
 
 Sau khi lấy mã mới, chạy `pnpm install --frozen-lockfile`, `pnpm db:migrate`, `pnpm db:seed` và `pnpm --dir backend auth:setup` từ root. Bước cuối chỉ chạy với DB `campusbite` trên localhost. Lệnh `pnpm dev:backend` nạp cấu hình từ `backend/.env` và `backend/.env.auth.local`.

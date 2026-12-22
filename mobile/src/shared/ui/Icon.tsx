@@ -18,6 +18,12 @@ const feather = {
   retry: 'refresh-cw',
   inbox: 'inbox',
   lock: 'lock',
+  plus: 'plus',
+  minus: 'minus',
+  cart: 'shopping-bag',
+  eye: 'eye',
+  eyeOff: 'eye-off',
+  logout: 'log-out',
 } as const;
 const community = { store: 'storefront-outline', menu: 'silverware-fork-knife' } as const;
 
