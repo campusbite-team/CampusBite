@@ -7,8 +7,9 @@ import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { isMissingOrder, orderDetail } from './api';
-import { groupOf, localTime, payments, vnd, type Order } from './model';
+import { groupOf, localTime, vnd, type Order } from './model';
 import { Feedback, Status, s } from './ui';
+import { OrderPayment } from './OrderPayment';
 import OrderTracking from './OrderTracking';
 
 export default function OrderScreen({ id, userId }: { id: string; userId: string }) {
@@ -42,10 +43,11 @@ export default function OrderScreen({ id, userId }: { id: string; userId: string
             <Feedback query={query} retry={refresh} />
             {order && (
               <OrderSummary
-                key={order.id}
+                key={`${userId}:${order.id}`}
                 order={order}
                 userId={userId}
                 stale={query.isError || query.isPaused}
+                refresh={async () => (await query.refetch({ cancelRefetch: false })).isSuccess}
               />
             )}
           </>
@@ -55,7 +57,17 @@ export default function OrderScreen({ id, userId }: { id: string; userId: string
   );
 }
 
-function OrderSummary({ order, userId, stale }: { order: Order; userId: string; stale: boolean }) {
+function OrderSummary({
+  order,
+  userId,
+  stale,
+  refresh,
+}: {
+  order: Order;
+  userId: string;
+  stale: boolean;
+  refresh: () => Promise<boolean>;
+}) {
   const active = groupOf(order.status) === 'active';
   const reason = order.history[order.history.length - 1].reason;
   const progress = <OrderTracking key="tracking" order={order} userId={userId} stale={stale} />;
@@ -110,16 +122,7 @@ function OrderSummary({ order, userId, stale }: { order: Order; userId: string; 
           <AppText style={s.title}>{vnd(order.total)}</AppText>
         </View>
       </Card>
-      <Card style={s.card}>
-        <AppText style={s.name}>Thanh toán</AppText>
-        <AppText style={s.body}>
-          {order.paymentMethod === 'COD' ? 'Tiền mặt khi nhận món' : 'Chuyển khoản QR'}
-        </AppText>
-        <AppText style={s.link}>{payments[order.paymentStatus]}</AppText>
-        {order.paymentRejectionReason && (
-          <AppText style={s.body}>Lý do từ chối đối soát: {order.paymentRejectionReason}</AppText>
-        )}
-      </Card>
+      <OrderPayment order={order} userId={userId} stale={stale} refresh={refresh} />
       {!active && progress}
     </>
   );

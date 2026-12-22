@@ -66,6 +66,7 @@ export const order = z.object({
   total: amount,
   paymentMethod: z.enum(['COD', 'QR']),
   paymentStatus: z.enum(['UNPAID', 'REPORTED', 'PAID']),
+  paymentRejectionReason: note.optional(),
   status: orderStatus,
   etaAt: dateTime.optional(),
   createdAt: dateTime,
@@ -74,6 +75,12 @@ export const order = z.object({
   updatedAt: dateTime,
 });
 export type ShopOrder = z.infer<typeof order>;
+
+export const paymentStatusLabels: Record<ShopOrder['paymentStatus'], string> = {
+  UNPAID: 'Chưa thanh toán',
+  REPORTED: 'Đang kiểm tra thanh toán',
+  PAID: 'Đã thanh toán',
+};
 
 export const orderPage = z.object({
   items: z.array(order),

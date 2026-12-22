@@ -2,6 +2,8 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { api, queryClient, requireApiUrl } from '../../shared/api/client';
+import { writePayment } from '../payments/api';
+import { canReportPayment } from '../payments/model';
 import { groupOf, orderSchema, pageSchema, type Group, type Order } from './model';
 
 const detailKey = (userId: string, id: string) => ['orders', userId, 'detail', id] as const;
@@ -84,6 +86,34 @@ export function isTransitionConflict(error: unknown) {
     error.response?.status === 409 &&
     error.response.data?.code === 'INVALID_TRANSITION'
   );
+}
+
+export async function reportOrderPayment(uid: string, viewed: Order, isCurrent: () => boolean) {
+  const key = detailKey(uid, viewed.id);
+  const current = queryClient.getQueryData<Order>(key);
+  if (
+    !isCurrent() ||
+    !current ||
+    current.version !== viewed.version ||
+    !canReportPayment(current)
+  ) {
+    throw new Error('Payment order changed');
+  }
+  const saved = orderSchema
+    .refine(
+      (order) =>
+        order.id === current.id &&
+        order.restaurantId === current.restaurantId &&
+        order.paymentMethod === 'QR' &&
+        order.paymentStatus === 'REPORTED' &&
+        order.version > current.version,
+    )
+    .parse(await writePayment(current, { kind: 'report' }));
+  if (!isCurrent()) return;
+  await queryClient.cancelQueries({ queryKey: key, exact: true }, { silent: true });
+  if (!isCurrent() || !queryClient.getQueryData(key)) return;
+  queryClient.setQueryData(key, latest(uid, saved));
+  void queryClient.invalidateQueries({ queryKey: listKey(uid) });
 }
 
 export async function cancelOrder(uid: string, id: string) {

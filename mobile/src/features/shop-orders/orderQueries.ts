@@ -1,8 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { queryClient } from '../../shared/api/client';
+import { writePayment, type Reconciliation } from '../payments/api';
+import { canReconcilePayment, isOpenQr } from '../payments/model';
 import { advanceShopOrder, getShopOrder, getShopOrders, type ShopOrderAccount } from './api/orders';
-import { newestOrder, type OrderAction, type OrderFilter, type ShopOrder } from './model';
+import { newestOrder, order, type OrderAction, type OrderFilter, type ShopOrder } from './model';
 import { applyOrderToCache, rememberOrder, shopOrderKeys } from './orderCache';
 
 function useOrdersFocused() {
@@ -55,8 +58,47 @@ export function useShopOrder(account: ShopOrderAccount, id: string) {
     structuralSharing: (old, next) => newestOrder(old as ShopOrder | undefined, next as ShopOrder),
     enabled: focused,
     staleTime: 0,
+    refetchInterval: ({ state }) => (state.data && isOpenQr(state.data) ? 10000 : false),
     refetchOnWindowFocus: 'always',
   });
+}
+
+export async function reconcileShopPayment(
+  account: ShopOrderAccount,
+  viewed: ShopOrder,
+  action: Reconciliation,
+  isCurrent: () => boolean,
+) {
+  const key = shopOrderKeys.detail(account, viewed.id);
+  const lists = shopOrderKeys.lists(account);
+  const current = queryClient.getQueryData<ShopOrder>(key);
+  if (
+    !isCurrent() ||
+    !current ||
+    current.version !== viewed.version ||
+    !canReconcilePayment(current)
+  ) {
+    throw new Error('Payment order changed');
+  }
+  const paymentStatus = action.kind === 'confirm' ? 'PAID' : 'UNPAID';
+  const saved = order
+    .refine(
+      (updated) =>
+        updated.id === current.id &&
+        updated.restaurantId === account.shopId &&
+        updated.paymentMethod === 'QR' &&
+        updated.paymentStatus === paymentStatus &&
+        updated.version > current.version,
+    )
+    .parse(await writePayment(current, action));
+  if (!isCurrent()) return;
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: key, exact: true }),
+    queryClient.cancelQueries({ queryKey: lists }),
+  ]);
+  if (!isCurrent() || !queryClient.getQueryData(key)) return;
+  applyOrderToCache(queryClient, account, saved);
+  void queryClient.invalidateQueries({ queryKey: lists });
 }
 
 export function useAdvanceShopOrder(account: ShopOrderAccount, id: string) {

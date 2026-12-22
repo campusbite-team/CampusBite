@@ -19,6 +19,7 @@ import type { ShopOrderAccount } from '../api/orders';
 import { OrderChoice } from '../components/OrderChoice';
 import { ShopOrderAccess } from '../components/ShopOrderAccess';
 import { ShopOrderCard } from '../components/ShopOrderCard';
+import { ShopOrderPayment } from '../components/ShopOrderPayment';
 import { etaMinutes, etaOptions, rejectReason, rejectReasons, type OrderAction } from '../model';
 import { useAdvanceShopOrder, useShopOrder } from '../orderQueries';
 
@@ -160,6 +161,14 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           />
         )}
         <ShopOrderCard order={query.data} />
+        {query.data.paymentMethod === 'QR' && (
+          <ShopOrderPayment
+            account={account}
+            order={query.data}
+            blocked={disabled}
+            refresh={async () => (await query.refetch({ cancelRefetch: false })).isSuccess}
+          />
+        )}
         {query.data.status === 'PENDING' && (
           <Card style={s.actions}>
             <AppText variant="section" accessibilityRole="header">
