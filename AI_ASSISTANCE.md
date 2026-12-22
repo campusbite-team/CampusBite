@@ -248,3 +248,9 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
 - Phạm vi: `backend/src/modules/notifications/`, `changePayment` trong `backend/src/store.ts`, migration `202612220005_payment_notifications`.
 - Kiểm chứng: `test:integration` với PostgreSQL gồm từ chối, báo lại, xác nhận, xung đột version, rollback và push đã lỗi thời.
+
+## Đăng ký tài khoản sinh viên trên app (#81)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `mobile/src/features/auth/`, `mobile/app/register.tsx`, `mobile/app/login.tsx`. API đăng ký có sẵn từ #18.
+- Kiểm chứng: `mobile/test/auth.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/81/README.md`.

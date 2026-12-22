@@ -1,10 +1,13 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
 import type { StoreApi } from 'zustand/vanilla';
 import {
+  normalizeRegistration,
   savedSessionSchema,
   sessionSchema,
+  SignInAfterRegisterError,
   toActive,
   type ActiveSession,
+  type Registration,
   type User,
 } from './model';
 
@@ -205,9 +208,21 @@ export function createAuthController({ http, storage, store, clearPrivateData }:
     return session.user;
   }
 
+  /** Server không trả token khi đăng ký (docs/api/issue-18.md), nên đăng nhập ngay sau đó. */
+  async function register(input: Registration): Promise<User> {
+    const body = normalizeRegistration(input);
+    await http.post('/auth/register', body, { skipAuth: true });
+    try {
+      return await signIn(body.email, body.password);
+    } catch {
+      throw new SignInAfterRegisterError(body.email);
+    }
+  }
+
   return {
     restore,
     signIn,
+    register,
     signOut: () => signOut(),
     refresh,
     accessToken: () => current()?.accessToken,

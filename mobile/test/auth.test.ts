@@ -17,8 +17,11 @@ import {
 } from '../src/features/auth/controller';
 import {
   checkCredentials,
+  checkRegistration,
   homeOf,
   loginFailureMessage,
+  registerFailureMessage,
+  SignInAfterRegisterError,
   toActive,
   type ActiveSession,
 } from '../src/features/auth/model';
@@ -160,6 +163,73 @@ test('login failures read by code and kind, not by server message', () => {
   assert.match(loginFailureMessage({ kind: 'request', status: 429 }), /quá nhiều lần/);
   assert.match(loginFailureMessage({ kind: 'offline' }), /Chưa có kết nối mạng/);
   assert.match(loginFailureMessage({ kind: 'server', status: 500 }), /sự cố/);
+});
+
+const newStudent = {
+  name: '  Sinh viên thử ',
+  phone: '000 000.0000',
+  email: ' student@example.invalid ',
+  password: 'only-for-examples',
+};
+
+test('registration is checked field by field against the contract', () => {
+  assert.deepEqual(checkRegistration(newStudent), {});
+  assert.deepEqual(checkRegistration({ ...newStudent, phone: '+84 901 234 567' }), {});
+  assert.deepEqual(
+    Object.keys(checkRegistration({ name: ' ', phone: '', email: '', password: '' })),
+    ['name', 'phone', 'email', 'password'],
+  );
+  for (const phone of ['090123456', '09012345678', '1901234567', '09012abc67'])
+    assert.match(checkRegistration({ ...newStudent, phone }).phone ?? '', /10 chữ số/);
+  assert.match(checkRegistration({ ...newStudent, name: 'x'.repeat(201) }).name ?? '', /200/);
+});
+
+test('registering sends only contract fields, then signs in', async () => {
+  const t = setup((config) =>
+    config.url === '/auth/register'
+      ? { status: 201, data: student }
+      : { status: 200, data: loginExample },
+  );
+  t.store.setState({ status: 'signedOut' }, true);
+  assert.equal((await t.auth.register(newStudent)).id, student.id);
+  assert.equal(t.store.getState().status, 'signedIn');
+  assert.deepEqual(t.calls, [
+    {
+      url: '/auth/register',
+      auth: undefined,
+      body: {
+        name: 'Sinh viên thử',
+        phone: '0000000000',
+        email: 'student@example.invalid',
+        password: 'only-for-examples',
+      },
+    },
+    {
+      url: '/auth/login',
+      auth: undefined,
+      body: { email: 'student@example.invalid', password: 'only-for-examples' },
+    },
+  ]);
+});
+
+test('a taken email stops before sign-in; a failed sign-in says the account exists', async () => {
+  const taken = setup(() => ({ status: 409, data: { code: 'EMAIL_IN_USE', message: 'x' } }));
+  await assert.rejects(taken.auth.register(newStudent), (error) => {
+    assert.match(registerFailureMessage(classifyError(error)), /đã có tài khoản/);
+    return true;
+  });
+  assert.equal(taken.calls.length, 1);
+  const cut = setup((config) =>
+    config.url === '/auth/register' ? { status: 201, data: student } : offline(),
+  );
+  await assert.rejects(
+    cut.auth.register(newStudent),
+    (error) =>
+      error instanceof SignInAfterRegisterError && error.email === 'student@example.invalid',
+  );
+  assert.match(registerFailureMessage({ kind: 'offline' }), /Chưa có kết nối mạng/);
+  assert.match(registerFailureMessage({ kind: 'request', status: 429 }), /quá nhiều lần/);
+  assert.match(registerFailureMessage({ kind: 'server', status: 500 }), /sự cố/);
 });
 
 test('signing in stores the session, clears the previous data and attaches the token', async () => {
