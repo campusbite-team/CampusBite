@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { create } from 'axios';
+import { measurement } from '../analytics/runtime';
 import { installAuth, type AuthHandlers } from './auth';
 import { MissingApiUrlError } from './errors';
 import { retryRead } from './retry';
@@ -12,6 +13,9 @@ export function configureAuth(handlers: AuthHandlers) {
   authHandlers = handlers;
 }
 installAuth(api, () => authHandlers);
+// Đăng ký sau installAuth: request được làm mới token rồi gửi lại chỉ được đếm một lần, theo kết quả
+// cuối cùng (xem `observe` trong analytics/metrics.ts).
+measurement.observe(api);
 
 /** Gọi trước mỗi request; báo lỗi cấu hình rõ ràng thay vì để axios gọi nhầm sang host của app. */
 export function requireApiUrl() {

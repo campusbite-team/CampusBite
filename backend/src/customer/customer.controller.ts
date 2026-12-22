@@ -10,13 +10,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Dish, Order, Restaurant, RestaurantPage } from '../models';
+import { CurrentActor, RequireAccess, type Actor } from '../common/access.guard';
 import { Store } from '../store';
 import { CreateOrderDto, QueryRestaurantsDto, UpdateOrderStatusDto } from './customer.dto';
 
-// Replace with the authenticated principal in #18. Never read this ID from the body.
-const demoStudentId = '00000000-0000-4000-8000-000000000020';
-
 @ApiTags('Khách hàng (Sinh viên)')
+@RequireAccess('STUDENT')
 @Controller()
 export class CustomerController {
   constructor(private readonly store: Store) {}
@@ -47,16 +46,16 @@ export class CustomerController {
   @ApiCreatedResponse({ type: Order })
   @ApiConflictResponse({ description: 'Quán đóng cửa, món hết hoặc tổng thay đổi' })
   @ApiBadRequestResponse({ description: 'Món không hợp lệ hoặc sai dữ liệu' })
-  create(@Body() body: CreateOrderDto) {
-    return this.store.createOrder(body, demoStudentId);
+  create(@CurrentActor() actor: Actor, @Body() body: CreateOrderDto) {
+    return this.store.createOrder(body, actor.user.id);
   }
 
   @Get('orders/:id')
   @ApiOperation({ summary: 'Xem đơn hàng và trạng thái xử lý' })
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse({ description: 'Không tìm thấy đơn' })
-  getOrder(@Param('id', ParseUUIDPipe) id: string) {
-    return this.store.findOrder(id, demoStudentId);
+  getOrder(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
+    return this.store.findOrder(id, actor.user.id);
   }
 
   @Patch('orders/:id')
@@ -73,7 +72,11 @@ export class CustomerController {
       },
     },
   })
-  patchOrder(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateOrderStatusDto) {
-    return this.store.transitionOrder(id, body, { studentId: demoStudentId });
+  patchOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateOrderStatusDto,
+    @CurrentActor() actor: Actor,
+  ) {
+    return this.store.transitionOrder(id, body, { studentId: actor.user.id });
   }
 }
