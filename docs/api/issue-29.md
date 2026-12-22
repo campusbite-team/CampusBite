@@ -25,6 +25,7 @@ Tài liệu tích hợp cho [mobile #34](https://github.com/campusbite-team/Camp
   - `report` khi đang `REPORTED` (cùng `version`) trả `200` với đơn hiện tại, không tăng `version`.
   - `confirm` khi đã `PAID` (cùng `version`) trả `200` với đơn hiện tại, không tăng `version`.
   - `reject` không nhận đơn `UNPAID` hoặc đã `PAID` (`409 PAYMENT_CONFLICT`). Sau khi bị từ chối, sinh viên có thể báo lại (`report`) trên cùng đơn với `version` mới nhất; lần `report` mới sẽ xóa `paymentRejectionReason`.
+  - `confirm` và `reject` tạo thông báo `PAYMENT_CONFIRMED`, `PAYMENT_REJECTED` cho chủ đơn trong cùng giao dịch (#65). Thông báo không chứa lý do hay số tiền.
   - Khi quán xác nhận và từ chối đồng thời cùng `If-Match`, chỉ một yêu cầu thành công (`200`), yêu cầu còn lại nhận `412 STALE_ORDER` kèm `currentVersion`.
 
 ## Ví dụ phản hồi

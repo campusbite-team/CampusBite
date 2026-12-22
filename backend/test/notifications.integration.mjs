@@ -150,7 +150,7 @@ async function checkDelivery(app, db, base) {
   const list = (auth, query = '', status = 200) =>
     api(auth, '/notifications' + query, 'GET', undefined, status);
   const device = (id) => db.pushDevice.findUnique({ where: { deviceId: id } });
-  const create = (auth, restaurantId, expected = 201) =>
+  const create = (auth, restaurantId, expected = 201, paymentMethod = 'COD') =>
     api(
       auth,
       '/orders',
@@ -158,7 +158,7 @@ async function checkDelivery(app, db, base) {
       {
         restaurantId,
         pickupPointId: seededId(2),
-        paymentMethod: 'COD',
+        paymentMethod,
         note: 'PRIVATE',
         expectedTotal: expected === 409 ? 1 : restaurantId === shopA ? 60000 : 35000,
         items: [{ dishId: seededId(restaurantId === shopA ? 3 : 13), quantity: 1 }],
@@ -315,6 +315,90 @@ async function checkDelivery(app, db, base) {
     assert.equal(sent.length, 6);
     console.log(
       'PASS HTTP orders → OrderEvent → notifications: 2 shops, 2 students, 5 events, ETA, rollback, concurrent replay, privacy and inbox',
+    );
+
+    // QR payment results reach the student without touching the delivery history.
+    const pay = async (order, action, version, status = 200, body) => {
+      const path = (action === 'report' ? '' : '/shops/me') + '/orders/' + order.id;
+      const res = await http(base + path + '/payment/' + action, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + (action === 'report' ? a : merchantA),
+          'Content-Type': 'application/json',
+          'If-Match': `"${version}"`,
+        },
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, status, action);
+      return res.json();
+    };
+    const reason = { reason: 'PRIVATE' };
+    const qr = await create(a, shopA, 201, 'QR');
+    const cooking = await transition(qr, 'PREPARING', { etaMinutes: 20 });
+    await tick();
+    const paymentNotices = () =>
+      db.notification.findMany({
+        where: { orderId: qr.id, paymentVersion: { not: null } },
+        orderBy: { paymentVersion: 'asc' },
+        select: { type: true, recipient: true, version: true, paymentVersion: true },
+      });
+    const notice = (type, paymentVersion) => ({
+      type,
+      recipient: 'student:' + students.A,
+      version: null,
+      paymentVersion,
+    });
+    await pay(qr, 'report', 2);
+    await pay(qr, 'reject', 2, 412, reason);
+    await pay(qr, 'reject', 3, 400, { reason: ' ' });
+    assert.deepEqual(await paymentNotices(), []);
+    const rejected = await pay(qr, 'reject', 3, 200, reason);
+    await pay(qr, 'reject', 3, 412, reason);
+    await pay(qr, 'reject', 4, 409, reason);
+    assert.deepEqual(await paymentNotices(), [notice('PAYMENT_REJECTED', 4)]);
+    await Promise.all([tick(), tick()]);
+    await tick();
+    const rejectedPush = await checkPush(da, qr, 'PAYMENT_REJECTED');
+    assert.ok(!JSON.stringify(rejectedPush).includes(String(qr.total)));
+    assert.equal(sent.filter((m) => m.data.type === 'PAYMENT_REJECTED').length, 1);
+    assert.deepEqual([rejected.status, rejected.history], [cooking.status, cooking.history]);
+
+    // The student reported again before this push went out, so it is no longer true.
+    await pay(qr, 'report', 4);
+    await pay(qr, 'reject', 5, 200, reason);
+    await pay(qr, 'report', 6);
+    await tick();
+    assert.equal(sent.filter((m) => m.data.type === 'PAYMENT_REJECTED').length, 1);
+
+    const paid = await pay(qr, 'confirm', 7);
+    assert.deepEqual(await pay(qr, 'confirm', 8), paid);
+    await tick();
+    await checkPush(da, qr, 'PAYMENT_CONFIRMED');
+    assert.deepEqual(await paymentNotices(), [
+      notice('PAYMENT_REJECTED', 4),
+      notice('PAYMENT_REJECTED', 6),
+      notice('PAYMENT_CONFIRMED', 8),
+    ]);
+    assert.deepEqual([paid.status, paid.history], [cooking.status, cooking.history]);
+    // A failed transaction saves neither the payment nor its notification.
+    const undone = await create(a, shopA, 201, 'QR');
+    await transition(undone, 'PREPARING', { etaMinutes: 20 });
+    await pay(undone, 'report', 2);
+    await db.$executeRawUnsafe(
+      'ALTER TABLE "notifications" ADD CONSTRAINT "test_block" CHECK (type <> \'PAYMENT_CONFIRMED\') NOT VALID',
+    );
+    try {
+      await pay(undone, 'confirm', 3, 500);
+    } finally {
+      await db.$executeRawUnsafe('ALTER TABLE "notifications" DROP CONSTRAINT "test_block"');
+    }
+    const kept = await db.order.findUniqueOrThrow({ where: { id: undone.id } });
+    assert.deepEqual([kept.paymentStatus, kept.version], ['REPORTED', 3]);
+    await tick();
+    await due({ ticketId: { not: null } });
+    await tick();
+    console.log(
+      'PASS payment results: reject and confirm notify the student once, privacy, stale push, conflict and rollback',
     );
 
     reply = () => new Response(null, { status: 503 });

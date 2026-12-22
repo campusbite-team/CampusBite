@@ -18,7 +18,14 @@ const order = orderSchema.parse(
 const push: Push = { eventId: randomUUID(), orderId: order.id, type: 'PREPARING' };
 
 test('allow only supported events, role and UUIDs, ignore injected navigation', () => {
-  for (const type of ['PREPARING', 'DELIVERING', 'ARRIVED', 'REJECTED']) {
+  for (const type of [
+    'PREPARING',
+    'DELIVERING',
+    'ARRIVED',
+    'REJECTED',
+    'PAYMENT_CONFIRMED',
+    'PAYMENT_REJECTED',
+  ]) {
     const item = { ...push, type };
     assert.deepEqual(parsePush({ ...item, url: '/shop' }, a), item);
     assert.equal(parsePush(item, shop), null);
