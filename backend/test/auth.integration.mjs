@@ -258,8 +258,43 @@ export async function checkAuth(base, db, swagger) {
     limited = failure.code === 'RATE_LIMITED';
   }
   assert.ok(limited, 'login attempts should be limited');
+  // A direct client must not be allowed to choose a new quota by sending an IP header.
+  const spoofed = await send(
+    '/auth/login',
+    'POST',
+    429,
+    null,
+    { email: created.email, password: 'wrong-credentials' },
+    { 'X-Forwarded-For': '192.0.2.100' },
+  );
+  assert.equal(spoofed.code, 'RATE_LIMITED');
   console.log(
     'PASS two students and shops: scoped orders, menu, summary, QR, state unchanged after denied requests, login limit',
   );
   return tokens;
+}
+
+export async function checkProxyLimit(base) {
+  const login = (forwarded, status, password = 'wrong-credentials') =>
+    call(
+      base,
+      '/auth/login',
+      'POST',
+      status,
+      null,
+      { email: 'student1@example.invalid', password },
+      { 'X-Forwarded-For': forwarded },
+    );
+  // The proxy appends the actual client IP after any caller-supplied prefix.
+  for (let i = 1; i <= 10; i++) {
+    const failure = await login('192.0.2.' + i + ', 198.51.100.1', 401);
+    assert.equal(failure.code, 'INVALID_CREDENTIALS');
+  }
+  assert.equal((await login('192.0.2.11, 198.51.100.1', 429)).code, 'RATE_LIMITED');
+  const other = await login('198.51.100.2', 200, passwords.student1);
+  assert.equal(other.user.role, 'STUDENT');
+  await call(base, '/auth/logout', 'POST', 204, other.accessToken);
+  console.log(
+    'PASS login limits isolate client IPs behind a trusted proxy and ignore spoofed prefixes',
+  );
 }

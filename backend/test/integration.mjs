@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
-import { checkAuth, checkLogs, prepareAccounts } from './auth.integration.mjs';
+import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -25,9 +25,15 @@ process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
 
 let tokens;
-async function api(fn) {
+async function api(fn, trustProxy = '') {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '0',
+      API_HOST: '127.0.0.1',
+      TRUST_PROXY: trustProxy,
+    },
     silent: true,
   });
   // Check both streams without exposing credentials in CI on failure.
@@ -168,7 +174,11 @@ try {
   );
   await prepareAccounts(db);
   const state = await api(suite.smoke);
-  await api((base, access) => suite.verifyRestart(base, access, state));
+  await api(async (base, access) => {
+    await suite.verifyRestart(base, access, state);
+    await checkProxyLimit(base);
+  }, '127.0.0.1/32');
+  await api(checkProxyLimit, '1');
   const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
   const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
   assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');
