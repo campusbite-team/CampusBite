@@ -6,6 +6,10 @@ const account = z.discriminatedUnion('role', [
   z.object({ id: z.uuid(), role: z.literal('SHOP'), shopId: z.uuid() }),
   z.object({ id: z.uuid(), role: z.literal('STUDENT') }),
 ]);
+const shopSummary = z.object({
+  restaurant: z.object({ id: z.uuid() }),
+  completedToday: z.number().int().nonnegative(),
+});
 
 export type ShopOrderAccount = {
   scope: string;
@@ -19,6 +23,13 @@ export async function getOrderAccount(signal?: AbortSignal) {
   requireApiUrl();
   const { data } = await api.get<unknown>('/me', { signal });
   return account.parse(data);
+}
+
+export async function getShopCompletedToday(shopId: string, signal?: AbortSignal) {
+  requireApiUrl();
+  const { data } = await api.get<unknown>('/shops/me', { signal });
+  return shopSummary.refine((summary) => summary.restaurant.id === shopId).parse(data)
+    .completedToday;
 }
 
 export async function getShopOrders(
@@ -56,7 +67,8 @@ export async function advanceShopOrder(shopId: string, id: string, action: Order
         item.id === id &&
         item.restaurantId === shopId &&
         item.status === action.status &&
-        (item.status !== 'PREPARING' || !!item.etaAt),
+        (item.status !== 'PREPARING' || !!item.etaAt) &&
+        (item.status !== 'COMPLETED' || item.paymentStatus === 'PAID'),
     )
     .parse(data);
 }

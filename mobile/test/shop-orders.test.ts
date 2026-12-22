@@ -5,11 +5,14 @@ import { AxiosError } from 'axios';
 import {
   advanceShopOrder,
   getOrderAccount,
+  getShopCompletedToday,
   getShopOrder,
   getShopOrders,
 } from '../src/features/shop-orders/api/orders';
 import {
+  canApplyOrderAction,
   flattenOrders,
+  nextDeliveryStatus,
   orderAction,
   type OrderPage,
   type ShopOrder,
@@ -77,6 +80,28 @@ test('accept and reject require a supported choice and only send fields for that
     orderAction.safeParse({ status: 'REJECTED', reason: 'Hết món', etaMinutes: 20 }).success,
     false,
   );
+});
+
+test('delivery only allows the next hop, and QR must be paid before completion', () => {
+  const delivering: ShopOrder = { ...preparing, status: 'DELIVERING' };
+  const arrived: ShopOrder = { ...preparing, status: 'ARRIVED' };
+  assert.equal(nextDeliveryStatus(preparing), 'DELIVERING');
+  assert.equal(nextDeliveryStatus(delivering), 'ARRIVED');
+  assert.equal(nextDeliveryStatus(arrived), 'COMPLETED');
+  assert.equal(canApplyOrderAction(preparing, { status: 'ARRIVED' }), false);
+  assert.equal(canApplyOrderAction(delivering, { status: 'COMPLETED' }), false);
+  assert.equal(canApplyOrderAction(arrived, { status: 'COMPLETED' }), true);
+  for (const status of ['PENDING', 'COMPLETED', 'REJECTED', 'CANCELLED'] as const) {
+    assert.equal(nextDeliveryStatus({ ...arrived, status }), undefined);
+  }
+  for (const paymentStatus of ['UNPAID', 'REPORTED', 'PAID'] as const) {
+    const qr = { ...arrived, paymentMethod: 'QR', paymentStatus } as const;
+    assert.equal(canApplyOrderAction(qr, { status: 'COMPLETED' }), paymentStatus === 'PAID');
+  }
+  for (const status of ['DELIVERING', 'ARRIVED', 'COMPLETED'] as const) {
+    assert.deepEqual(orderAction.parse({ status }), { status });
+    assert.equal(orderAction.safeParse({ status, etaMinutes: 20 }).success, false);
+  }
 });
 
 test('cursor pages stay newest first and late rows cannot replace a higher version', () => {
@@ -180,4 +205,48 @@ test('shop requests follow the contract, reject other shops and preserve conflic
     (error: unknown) => classifyError(error).kind === 'contract',
   );
   assert.equal(requests.length, 6);
+});
+
+test('completion waits for a paid receipt and the count comes from the correct shop profile', async (t) => {
+  const previous = { adapter: api.defaults.adapter, baseURL: api.defaults.baseURL };
+  t.after(() => Object.assign(api.defaults, previous));
+  api.defaults.baseURL = 'https://fixture.invalid/api/v1';
+  let paid = false;
+  let profile = { restaurant: { id: account.shopId }, completedToday: 0 };
+  const completed: ShopOrder = {
+    ...preparing,
+    status: 'COMPLETED',
+    paymentStatus: 'PAID',
+    version: 5,
+    history: [
+      ...preparing.history,
+      { status: 'DELIVERING', at: '2026-12-10T04:14:00Z' },
+      { status: 'ARRIVED', at: '2026-12-10T04:19:00Z' },
+      { status: 'COMPLETED', at: '2026-12-10T04:21:00Z' },
+    ],
+    updatedAt: '2026-12-10T04:21:00Z',
+  };
+  api.defaults.adapter = async (config) => {
+    const response = { status: 200, statusText: 'OK', headers: {}, config };
+    if (config.method === 'get') {
+      assert.equal(config.url, '/shops/me');
+      return { ...response, data: profile };
+    }
+    assert.equal(config.method, 'patch');
+    assert.equal(config.url, `/shops/me/orders/${pending.id}`);
+    assert.deepEqual(JSON.parse(config.data), { status: 'COMPLETED' });
+    return { ...response, data: paid ? completed : { ...completed, paymentStatus: 'UNPAID' } };
+  };
+
+  const finish = () => advanceShopOrder(account.shopId, pending.id, { status: 'COMPLETED' });
+  assert.equal(await getShopCompletedToday(account.shopId), 0);
+  await assert.rejects(finish(), (error: unknown) => classifyError(error).kind === 'contract');
+  paid = true;
+  assert.deepEqual(await finish(), completed);
+  profile = { ...profile, completedToday: 4 };
+  assert.equal(await getShopCompletedToday(account.shopId), 4);
+  profile = { ...profile, completedToday: -1 };
+  await assert.rejects(getShopCompletedToday(account.shopId));
+  profile = { restaurant: { id: pending.id }, completedToday: 4 };
+  await assert.rejects(getShopCompletedToday(account.shopId));
 });

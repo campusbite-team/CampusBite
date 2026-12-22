@@ -10,6 +10,8 @@ export const shopOrderKeys = {
     [...shopOrderKeys.lists(account), filter] as const,
   detail: (account: ShopOrderAccount, id: string) =>
     [...shopOrderKeys.scope(account), 'detail', id] as const,
+  completedToday: (account: ShopOrderAccount) =>
+    [...shopOrderKeys.scope(account), 'completed-today'] as const,
 };
 
 export function rememberOrder(client: QueryClient, account: ShopOrderAccount, incoming: ShopOrder) {
