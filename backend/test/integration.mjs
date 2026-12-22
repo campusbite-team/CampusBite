@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, fork } from 'node:child_process';
 import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
@@ -209,6 +210,19 @@ try {
   await api(async (base, access) => {
     await suite.verifyRestart(base, access, state);
     await checkOrders(db, base, access);
+    const { stdout } = await run(
+      process.execPath,
+      [fileURLToPath(import.meta.resolve('tsx/cli')), '../mobile/test/tracking.integration.ts'],
+      {
+        env: {
+          ...process.env,
+          ORDER_TEST_URL: base,
+          ORDER_TEST_TOKEN: access.student,
+          ORDER_TEST_SHOP_TOKEN: access.owner,
+        },
+      },
+    );
+    console.log(stdout.trim());
     await checkProxyLimit(base);
   });
   trustProxy = '1';
