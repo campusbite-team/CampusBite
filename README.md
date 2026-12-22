@@ -44,7 +44,8 @@ Mở terminal khác, sửa `EXPO_PUBLIC_API_URL` trong `mobile/.env` cho đúng 
 
 ### Tải và phát hành APK
 
-- Bản thử mới nhất từ `main`: [tải campusbite.apk](https://github.com/campusbite-team/CampusBite/releases/download/apk-main/campusbite.apk). Mở file trên điện thoại Android rồi cho phép cài từ nguồn này. Đăng nhập bằng `student1@example.invalid` hoặc `shop1@example.invalid`, mật khẩu xin riêng người phụ trách VPS.
+- **Bản phát hành:** [tải campusbite.apk](https://github.com/campusbite-team/CampusBite/releases/latest/download/campusbite.apk). Mở file trên điện thoại Android rồi cho phép cài từ nguồn này. Đăng nhập bằng `student1@example.invalid` hoặc `shop1@example.invalid`, mật khẩu xin riêng người phụ trách VPS.
+- **Bản thử mới nhất từ `main`:** [tải campusbite.apk](https://github.com/campusbite-team/CampusBite/releases/download/apk-main/campusbite.apk). Hai bản dùng chung khóa ký và API, số liệu Firebase của bản thử mang nhãn `test`.
 - [`apk.yml`](.github/workflows/apk.yml) build và ký APK trên GitHub Actions sau khi CI đạt trên `main`, bỏ qua nếu phần app không đổi. Để phát hành, tăng `version` trong `mobile/package.json`, merge, rồi gắn tag trùng phiên bản trên `main`: `git tag v0.1.0 && git push origin v0.1.0`.
 - Khóa ký nằm trong GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`), người phụ trách #36 giữ bản gốc. Mất khóa thì bản mới không cài đè được bản cũ.
 - Khi chưa có secret `GOOGLE_SERVICES_JSON`, APK không nhận push và không gửi số liệu Firebase.

@@ -162,8 +162,10 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
 
   return (
     <>
+      {/* Hộp thoại đối soát nằm trong vùng cuộn này: thiếu "handled" thì lần chạm đầu chỉ đóng bàn phím. */}
       <ScrollView
         contentContainerStyle={s.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={query.isRefetching}
