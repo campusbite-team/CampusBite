@@ -64,8 +64,14 @@ export function metrics(build: Build, send: Sink, randomId: () => string) {
     output({ ...build, name: 'api_call', endpoint: endpoint(url), outcome });
   };
   function observe(client: AxiosInstance) {
+    // A request retried by an earlier interceptor (shared/api/auth.ts after a token refresh) passes
+    // its final response or error through this handler twice: once for the retry, once for the
+    // original call. Count each object once, so a refreshed request is one call with its outcome.
+    const seen = new WeakSet<object>();
+    const first = (value: object) => !seen.has(value) && !!seen.add(value);
     const handler = client.interceptors.response.use(
       (response) => {
+        if (!first(response)) return response;
         const status = response.status;
         call(
           response.config.url,
@@ -80,7 +86,8 @@ export function metrics(build: Build, send: Sink, randomId: () => string) {
         return response;
       },
       (error: unknown) => {
-        if (isAxiosError(error) && error.config) call(error.config.url, classifyError(error).kind);
+        if (isAxiosError(error) && error.config && first(error))
+          call(error.config.url, classifyError(error).kind);
         return Promise.reject(error);
       },
     );

@@ -1,10 +1,20 @@
 import { QueryClient } from '@tanstack/react-query';
 import { create } from 'axios';
 import { measurement } from '../analytics/runtime';
+import { installAuth, type AuthHandlers } from './auth';
 import { MissingApiUrlError } from './errors';
 import { retryRead } from './retry';
 
 export const api = create({ baseURL: process.env.EXPO_PUBLIC_API_URL, timeout: 10000 });
+
+let authHandlers: AuthHandlers | null = null;
+/** Phiên đăng nhập (features/auth/session.ts) đăng ký cách lấy và làm mới token ở đây. */
+export function configureAuth(handlers: AuthHandlers) {
+  authHandlers = handlers;
+}
+installAuth(api, () => authHandlers);
+// Đăng ký sau installAuth: request được làm mới token rồi gửi lại chỉ được đếm một lần, theo kết quả
+// cuối cùng (xem `observe` trong analytics/metrics.ts).
 measurement.observe(api);
 
 /** Gọi trước mỗi request; báo lỗi cấu hình rõ ràng thay vì để axios gọi nhầm sang host của app. */
