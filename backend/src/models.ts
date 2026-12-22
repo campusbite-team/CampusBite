@@ -137,7 +137,17 @@ export class RestaurantPage {
   @ApiProperty({ type: [Restaurant] }) items: Restaurant[];
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
 }
+export class OrderPage {
+  @ApiProperty({ type: [Order] }) items: Order[];
+  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
+}
+export class ShopProfile {
+  @ApiProperty() restaurant: Restaurant;
+  @ApiProperty({ type: 'integer', minimum: 0 }) completedToday: number;
+}
 export class ShopSummary {
+  @ApiProperty({ type: 'integer', minimum: 0 }) completedToday: number;
+
   @ApiProperty({ example: 5 })
   ordersToday: number;
 

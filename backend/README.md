@@ -44,19 +44,21 @@ Khách hàng
 | GET | `/orders/{id}` | Xem đơn + lịch sử trạng thái |
 | PATCH | `/orders/{id}` | Gửi `status: CANCELLED` khi còn chờ nhận |
 
-Cửa hàng dùng `me` ở vị trí `{shopId}`. Các URL cũ vẫn nhận UUID của chính quán gắn với phiên.
+Quán dùng các endpoint `/shops/me` trong [hướng dẫn xử lý đơn cho #27 và #28](../docs/api/issue-25.md). Khi nâng cấp từ #24, chạy `pnpm db:generate` và `pnpm db:migrate` từ thư mục gốc. Migration #25 giới hạn mỗi mốc một lần trên từng đơn và kiểm tra lý do từ chối.
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | `/shops/{shopId}/summary` | Số liệu trong ngày |
-| GET | `/shops/{shopId}/orders` | Đơn của quán (`status`) |
-| PATCH | `/shops/{shopId}/orders/{id}` | Gửi `status` theo thứ tự PREPARING (kèm `etaMinutes` 15/20/30) → DELIVERING → ARRIVED → COMPLETED, hoặc REJECTED kèm `reason` khi còn chờ |
+| GET | `/shops/me` | `restaurant` và `completedToday` theo ngày hoàn tất tại Việt Nam |
+| GET | `/shops/me/summary` | Số liệu trong ngày, tính doanh thu theo lúc hoàn tất |
+| GET | `/shops/me/orders` | `{items,nextCursor}`, hỗ trợ `status`, `limit`, `cursor` |
+| GET | `/shops/me/orders/{orderId}` | Xem đơn của quán, tải lại sau xung đột |
+| PATCH | `/shops/me/orders/{orderId}` | PREPARING (kèm `etaMinutes` 15/20/30) → DELIVERING → ARRIVED → COMPLETED, hoặc REJECTED kèm `reason` khi còn chờ |
 | GET | `/shops/{shopId}/dishes` | Thực đơn của quán |
 | POST | `/shops/{shopId}/dishes` | Thêm món |
 | PATCH | `/shops/{shopId}/dishes/{id}` | Sửa món |
 | GET / PATCH | `/shops/{shopId}` | Xem hoặc cập nhật trạng thái mở cửa |
 
-Thao tác đơn của quán khác trả `403`. Xem [các khác biệt với #37](../docs/api/issue-16.md).
+Ở các URL cũ, `{shopId}` nhận UUID của quán trong phiên. `GET /shops/{shopId}` vẫn trả đối tượng quán trực tiếp và `GET /shops/{shopId}/orders` vẫn trả mảng khi dùng UUID. Đọc đơn của quán khác theo `/shops/me/orders/{orderId}` trả 404, cập nhật trái quyền trả 403. Sau 409 `INVALID_TRANSITION`, đọc `currentStatus` và tải lại chi tiết.
 
 ### Thử tạo đơn COD
 

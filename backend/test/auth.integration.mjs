@@ -207,10 +207,10 @@ export async function checkAuth(base, db, swagger) {
   assert.equal(order.customer.name, b.user.name);
   const orderPath = '/orders/' + order.id;
   assert.deepEqual(await read(orderPath, b.accessToken), order);
-  assert.equal((await read('/shops/me', tokens.owner)).id, id(1));
-  assert.equal((await read('/shops/me', tokens.other)).id, id(11));
-  assert.ok((await read('/shops/me/orders', tokens.owner)).some((o) => o.id === order.id));
-  assert.ok(!(await read('/shops/me/orders', tokens.other)).some((o) => o.id === order.id));
+  assert.equal((await read('/shops/me', tokens.owner)).restaurant.id, id(1));
+  assert.equal((await read('/shops/me', tokens.other)).restaurant.id, id(11));
+  assert.ok((await read('/shops/me/orders', tokens.owner)).items.some((o) => o.id === order.id));
+  assert.ok(!(await read('/shops/me/orders', tokens.other)).items.some((o) => o.id === order.id));
   const snapshot = async () =>
     JSON.stringify(
       await db.$transaction([

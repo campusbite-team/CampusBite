@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  Allow,
   IsBoolean,
-  IsEnum,
   IsIn,
   Matches,
   IsInt,
@@ -15,34 +15,37 @@ import {
 } from 'class-validator';
 import { ORDER_STATUSES } from '../models';
 
+// The combination of fields is checked by actionDetails before the conditional write.
 export class UpdateShopOrderStatusDto {
-  @ApiProperty({
-    enum: ORDER_STATUSES,
-    example: 'PREPARING',
-    description: 'Cửa hàng được đặt PREPARING, REJECTED, DELIVERING, ARRIVED, COMPLETED',
-  })
-  @IsEnum(ORDER_STATUSES, { message: `status phải là một trong: ${ORDER_STATUSES.join(', ')}` })
+  @IsIn(ORDER_STATUSES)
   status: (typeof ORDER_STATUSES)[number];
-
-  @ApiPropertyOptional({
-    example: 'Hết nguyên liệu sườn',
-    description: 'Bắt buộc khi status = REJECTED',
-  })
-  @ValidateIf((o) => o.status === 'REJECTED' || o.reason !== undefined)
-  @Matches(/\S/)
-  @IsString()
-  @Length(1, 200)
-  reason?: string;
-  @ApiPropertyOptional({ enum: [15, 20, 30], description: 'Bắt buộc khi PREPARING' })
-  @ValidateIf((o) => o.status === 'PREPARING' || o.etaMinutes !== undefined)
-  @IsIn([15, 20, 30])
-  etaMinutes?: number;
+  @Allow() reason?: string;
+  @Allow() etaMinutes?: number;
 }
+
 export class ShopFilter {
   @ApiPropertyOptional({ enum: ORDER_STATUSES })
   @ValidateIf((_, v) => v !== undefined)
-  @IsEnum(ORDER_STATUSES)
+  @IsIn(ORDER_STATUSES)
   status?: (typeof ORDER_STATUSES)[number];
+}
+
+export class ShopOrdersQuery extends ShopFilter {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 50, default: 20 })
+  @ValidateIf((_, v) => v !== undefined)
+  @Transform(({ value }) =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+
+  @ApiPropertyOptional({ minLength: 1, description: 'nextCursor với cùng bộ lọc trạng thái' })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @Length(1, 120)
+  cursor?: string;
 }
 
 export class UpdateShopDto {

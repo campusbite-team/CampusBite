@@ -12,26 +12,30 @@ import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, PreviewInput, QueryRestaurantsDto } from './customer/customer.dto';
 import { chargedFee, checkoutHash, priceCart } from './modules/orders/checkout';
-import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
+import type { CreateDishDto, UpdateDishDto, ShopOrdersQuery } from './shop/shop.dto';
+import { afterShopCursor, shopCursor } from './modules/orders/shop-page';
+import {
+  actionDetails,
+  checkTransition,
+  orderConflict,
+  vietnamDay,
+  type OrderAction,
+} from './modules/orders/transitions';
+
+export { checkTransition };
 
 type OrderActor = { studentId: string } | { shopId: string };
 
-function orderConflict(
-  currentStatus: OrderStatus,
-  message = 'Không thể chuyển trạng thái. Tải lại đơn.',
-) {
-  return new ConflictException({ code: 'INVALID_TRANSITION', message, currentStatus });
+function completedOn(
+  restaurantId: string,
+  day: ReturnType<typeof vietnamDay>,
+): Prisma.OrderWhereInput {
+  return {
+    restaurantId,
+    status: 'COMPLETED',
+    history: { some: { status: 'COMPLETED', at: day } },
+  };
 }
-
-const transitions: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['PREPARING', 'REJECTED', 'CANCELLED'],
-  PREPARING: ['DELIVERING'],
-  DELIVERING: ['ARRIVED'],
-  ARRIVED: ['COMPLETED'],
-  COMPLETED: [],
-  REJECTED: [],
-  CANCELLED: [],
-};
 
 function paymentConflict() {
   return new ConflictException({
@@ -49,11 +53,6 @@ function staleOrder(currentVersion: number) {
     },
     HttpStatus.PRECONDITION_FAILED,
   );
-}
-
-export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
-  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw forbidden();
-  if (!transitions[from].includes(to)) throw orderConflict(from);
 }
 
 export const receipt = {
@@ -300,7 +299,32 @@ export class Store {
     return rows.map(present);
   }
 
-  transitionOrder(id: string, action: UpdateShopOrderStatusDto, actor: OrderActor) {
+  async shopOrderPage(
+    restaurantId: string,
+    userId: string,
+    { status, limit = 20, cursor }: ShopOrdersQuery,
+  ) {
+    const scope = { restaurantId, userId, status };
+    const rows = await this.db.order.findMany({
+      where: { restaurantId, status, ...afterShopCursor(scope, cursor) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: limit + 1,
+      include: receipt,
+    });
+    return {
+      items: rows.slice(0, limit).map(present),
+      nextCursor: rows.length > limit ? shopCursor(scope, rows[limit - 1]) : null,
+    };
+  }
+
+  async findShopOrder(id: string, restaurantId: string) {
+    const row = await this.db.order.findUnique({ where: { id, restaurantId }, include: receipt });
+    if (!row)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
+    return present(row);
+  }
+
+  transitionOrder(id: string, action: OrderAction, actor: OrderActor) {
     return this.db.$transaction(async (tx) => {
       const shop = 'shopId' in actor;
       const owner = shop
@@ -310,11 +334,12 @@ export class Store {
       if (!row || (!shop && row.studentId !== actor.studentId))
         throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
       if (shop && row.restaurantId !== owner.restaurantId) throw forbidden();
-      const { status, etaMinutes, reason } = action;
+      const { status } = action;
+      const at = new Date();
+      const { etaAt, reason } = actionDetails(action, at);
       checkTransition(row.status, status, shop);
       if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
         throw orderConflict(row.status, 'QR chưa đối soát');
-      const at = new Date();
       const version = row.version + 1;
       const result = await tx.order.updateMany({
         where: { id, ...owner, status: row.status, version: row.version },
@@ -322,7 +347,7 @@ export class Store {
           status,
           version,
           updatedAt: at,
-          etaAt: status === 'PREPARING' ? new Date(at.getTime() + etaMinutes * 60000) : undefined,
+          etaAt,
           paymentStatus: status === 'COMPLETED' && row.paymentMethod === 'COD' ? 'PAID' : undefined,
         },
       });
@@ -335,15 +360,8 @@ export class Store {
           throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
         throw orderConflict(latest.status);
       }
-      await tx.orderEvent.create({
-        data: {
-          orderId: id,
-          status,
-          at,
-          version,
-          reason: status === 'REJECTED' ? reason.trim() : undefined,
-        },
-      });
+      // NotificationWorker (#30) reads this durable event only after the order commits.
+      await tx.orderEvent.create({ data: { orderId: row.id, status, at, version, reason } });
       return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
     });
   }
@@ -416,21 +434,34 @@ export class Store {
     });
   }
 
+  async shopProfile(restaurantId: string) {
+    const restaurant = await this.findRestaurant(restaurantId);
+    const completedToday = await this.db.order.count({
+      where: completedOn(restaurantId, vietnamDay()),
+    });
+    return { restaurant, completedToday };
+  }
+
   async shopSummary(restaurantId: string) {
     const { isOpen } = await this.findRestaurant(restaurantId);
-    // Daily summary uses Vietnam local midnight (UTC+7).
-    const offset = 7 * 3600000;
-    const start = Math.floor((Date.now() + offset) / 86400000) * 86400000 - offset;
-    const today = {
-      restaurantId,
-      createdAt: { gte: new Date(start), lt: new Date(start + 86400000) },
-    };
-    const [ordersToday, pending, revenue, dishes] = await this.db.$transaction([
-      this.db.order.count({ where: today }),
+    const day = vietnamDay();
+    const [ordersToday, pending, completed, dishes] = await this.db.$transaction([
+      this.db.order.count({ where: { restaurantId, createdAt: day } }),
       this.db.order.count({ where: { restaurantId, status: 'PENDING' } }),
-      this.db.order.aggregate({ where: { ...today, status: 'COMPLETED' }, _sum: { total: true } }),
+      this.db.order.aggregate({
+        where: completedOn(restaurantId, day),
+        _sum: { total: true },
+        _count: true,
+      }),
       this.db.dish.count({ where: { restaurantId } }),
     ]);
-    return { ordersToday, pending, revenueToday: revenue._sum.total ?? 0, dishes, isOpen };
+    return {
+      ordersToday,
+      pending,
+      completedToday: completed._count,
+      revenueToday: completed._sum.total ?? 0,
+      dishes,
+      isOpen,
+    };
   }
 }

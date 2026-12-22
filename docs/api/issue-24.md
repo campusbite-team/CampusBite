@@ -22,7 +22,7 @@ Mẫu cho #26 và đội quán dùng hai món của quán thứ nhất trong [se
 ```
 
 4. HTTP 201 trả biên lai có `id`, `code`, `status`, `paymentMethod`, `paymentStatus`, giá, phí, liên hệ, điểm nhận và lịch sử. Đơn mới bắt đầu ở `PENDING`, `UNPAID`, version 1. Chỉ xóa giỏ khi đã nhận 201. Dùng `id` để theo dõi đơn và `code` để hiển thị. Với `paymentMethod: "QR"`, chưa mở QR lúc chờ quán nhận.
-5. Đăng nhập bằng `shop1@example.invalid`, gọi `GET /api/v1/shops/me/orders?status=PENDING` và đối chiếu `id`, `code`, tổng và ghi chú của đơn vừa tạo.
+5. Đăng nhập bằng `shop1@example.invalid`, gọi `GET /api/v1/shops/me/orders?status=PENDING` và đối chiếu `id`, `code`, tổng và ghi chú của đơn vừa tạo trong `items`. Xem [cách nhận, từ chối hoặc hủy ở #25](issue-25.md).
 
 ## Khi mất phản hồi hoặc giỏ thay đổi
 
