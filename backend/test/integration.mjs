@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
 import { execFile, fork } from 'node:child_process';
 import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
 import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
+import { checkOrders } from './orders.integration.mjs';
 import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
 import {
   checkTransitionDocs,
   checkTransitions,
   verifyTransitionsRestart,
 } from './transitions.integration.mjs';
+import { checkNotifications } from './notifications.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -40,6 +43,7 @@ async function api(fn) {
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      EXPO_PUSH_ENABLED: 'false',
       PORT: '0',
       API_HOST: '127.0.0.1',
       TRUST_PROXY: trustProxy,
@@ -203,10 +207,25 @@ try {
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
   await prepareAccounts(db);
+  await checkNotifications(db);
   const state = await api(suite.smoke);
   trustProxy = '127.0.0.1/32';
   await api(async (base, access) => {
     await suite.verifyRestart(base, access, state);
+    await checkOrders(db, base, access);
+    const { stdout } = await run(
+      process.execPath,
+      [fileURLToPath(import.meta.resolve('tsx/cli')), '../mobile/test/tracking.integration.ts'],
+      {
+        env: {
+          ...process.env,
+          ORDER_TEST_URL: base,
+          ORDER_TEST_TOKEN: access.student,
+          ORDER_TEST_SHOP_TOKEN: access.owner,
+        },
+      },
+    );
+    console.log(stdout.trim());
     await checkProxyLimit(base);
   });
   trustProxy = '1';

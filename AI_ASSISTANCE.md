@@ -86,6 +86,20 @@ Pull Request liên kết với Issue #16.
 - Sau khi Minh cập nhật #39, Nam yêu cầu đồng bộ mã, nâng cấp môi trường local và cập nhật PR. Codex giữ `OrderLine` và `pickupName`, đồng bộ `Store` và các controller với #39 ở `2bf0df8`, bổ sung test quyền sở hữu giữa hai sinh viên trong `backend/test/integration.mjs` và sửa hướng dẫn trong hai README cùng `docs/api/issue-16.md`.
 - Codex đã sao lưu, nâng cấp và seed DB local trên Windows với PostgreSQL 16.16. `pnpm check`, build backend và `pnpm test:integration` đều đạt. Kiểm tra riêng TypeScript và chạy `OrdersService.list/detail` của Minh với Prisma và Store của #43 cho kết quả khớp biên lai qua HTTP, truy cập đơn của sinh viên khác trả 404. Cần chạy lại toàn bộ #39 sau rebase. Đây là kết quả tự động, chưa ghi nhận Nam tự kiểm thử phần đồng bộ.
 
+## #22 — Đơn hàng và biên lai sinh viên
+
+- Người phụ trách theo phân công là Minh (`hminh1805`). Công cụ OpenAI Codex, mức L3 (phần lớn bản nháp do AI tạo). Minh chọn issue và yêu cầu giải thích cách sửa. Chưa ghi nhận code, review hoặc kiểm thử độc lập của Minh.
+- AI tích hợp schema #43, nối JWT với tạo, đọc và hủy đơn ở `backend/src/modules/orders/` và `backend/src/store.ts`, nối `mobile/app/student/orders.tsx` với danh sách, bảo vệ `mobile/app/orders/[id].tsx` và dùng giao diện chung trong `mobile/src/features/orders/`, cập nhật README và test ở hai workspace.
+- Kiểm chứng bằng `pnpm check`, build backend, test tích hợp PostgreSQL riêng và [kịch bản hai sinh viên](backend/README.md#xem-thử-hai-sinh-viên-trên-máy-cá-nhân). Test HTTP kiểm tra hai người dùng, hủy và nhận đơn đồng thời, 409 INVALID_TRANSITION và lịch sử. Chưa thử trên APK Android có NetInfo.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard #18, giữ route tạo, xem và hủy đơn của #24 và #25, chuyển app sang phiên #23, bỏ guard, máy chủ và đăng nhập xem thử, viết lại test phiên ở hai workspace.
+
+## #28 — Theo dõi đơn của sinh viên
+
+- Minh (`hminh1805`) chọn làm tiếp #28 trên nhánh riêng. OpenAI Codex tạo bản nháp mức L3. Chưa ghi nhận chỉnh sửa hoặc kiểm thử độc lập của Minh.
+- Trong `mobile/src/features/orders/`, AI viết timeline, mở trình quay số, xác nhận hủy, đồng bộ theo phiên và xử lý xung đột. AI thêm `mobile/test/tracking.test.ts` và `mobile/test/tracking.integration.ts` để gọi API thật trên localhost.
+- Kiểm tra bằng `pnpm check`, test tích hợp PostgreSQL và [kịch bản theo dõi đơn](docs/testing/28/README.md). Hai phiên Expo web đọc qua NestJS. Thay đổi từ quán được mô phỏng trong DB thử, còn phản hồi hủy trên web dùng mẫu OpenAPI. Bài tích hợp riêng dùng client mobile, Nest và PostgreSQL của #43 để kiểm tra hủy, vào lịch sử và tải lại khi nhận 409. Cần thử trên hai thiết bị với API #25, bao gồm lúc quán nhận đơn đồng thời với sinh viên hủy.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, đổi test tích hợp sang API quán #25, vòng xoay làm mới chỉ hiện khi người dùng tự kéo.
+
 ## Báo giá và tạo đơn một lần (#24)
 
 - Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì AI soạn phần lớn mã và kiểm thử trong thay đổi này.
@@ -128,3 +142,10 @@ Pull Request liên kết với Issue #16.
 - Bản Expo web ghép S03 từ #44 đã chạy trong Chromium bằng phiên thử do runner local cấp. Sau khi tắt món từ H08, S03 hiển thị hết món và bỏ nút thêm. Khi bật lại, nút thêm xuất hiện lại.
 - Nguyễn Hữu Thời đã review phần bật/tắt món và đề nghị dùng phiên #23 đã merge. Codex (L3) đồng bộ PR #48 với `main`, dùng `useCurrentUser()` trong H08, giữ cache theo quán và đời phiên, cập nhật README và bỏ phần đăng nhập riêng của nhánh. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/48#issuecomment-7938820047)
 - Codex kiểm tra lại sau review trên Windows với NestJS và PostgreSQL 16 thử riêng. `pnpm check` đạt 49 test mobile và 5 test backend. Bài thử Chrome dùng tài khoản được cấp, kiểm tra một lần làm mới phiên sau 401 mô phỏng, lỗi lưu rồi thử lại, trạng thái H08/S03, đổi từ quán A sang quán B và dữ liệu sau khi khởi động lại API. Đã xuất bundle Expo Web và Android. Kiểm thử SecureStore trên Development APK của bản ghép còn chờ. [Ảnh dùng dữ liệu thử](docs/testing/21/).
+
+## #30 — Thông báo đơn hàng
+
+- Minh (`hminh1805`) phụ trách. Công cụ OpenAI Codex, mức L3. Minh chọn phạm vi backend và yêu cầu ghi rõ ca thiếu thiết bị. Chưa ghi nhận Minh tự viết code, review hoặc kiểm thử độc lập.
+- AI viết schema trong `backend/prisma/`, xác thực và phân trang dùng chung trong `backend/src/common/`, cập nhật `modules/orders/`, thêm API, worker và kết nối Expo trong `modules/notifications/`, nối vào Nest, cập nhật cấu hình mẫu, README và bài kiểm thử trong `backend/test/`.
+- Kiểm chứng bằng `pnpm check`, build backend, `pnpm test:integration` với PostgreSQL riêng, migration thông báo sau #43, POST/PATCH qua HTTP và Expo giả lập. Cần ghép #18, #24, #25, #35 và lưu bằng chứng đã che dữ liệu khi nhận push thật trên điện thoại.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard và phiên #18, gắn thiết bị vào `AuthSession`, bỏ bảng thu hồi phiên và route đăng xuất riêng, đổi mốc migration, cập nhật test.
