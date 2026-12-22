@@ -12,6 +12,7 @@ import { SettingRow } from '../../../shared/ui/SettingRow';
 import { useSelectedPickupName } from '../../pickup/usePickupPoints';
 import { confirmSignOut } from '../../auth/confirmSignOut';
 import { useCurrentUser } from '../../auth/session';
+import { InboxLink } from '../../notifications/InboxLink';
 
 /** S15 · Cá nhân. Thông tin lấy từ phiên đăng nhập (User trong phản hồi /auth/login, /auth/refresh). */
 export default function ProfileScreen() {
@@ -45,6 +46,7 @@ export default function ProfileScreen() {
             label="Đơn hàng của tôi"
             onPress={() => router.navigate('/student/orders')}
           />
+          <InboxLink />
         </View>
         <NoticeCard
           title="Dành cho sinh viên Làng Đại học"

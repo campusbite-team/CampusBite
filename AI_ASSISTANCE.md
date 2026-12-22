@@ -133,6 +133,14 @@ Pull Request liên kết với Issue #16.
 - Nguyễn Hữu Thời phát hiện và sửa việc dùng `AbortSignal.throwIfAborted()` trong `mobile/src/features/shop-orders/orderQueries.ts`. Sau sửa, Thời kiểm tra nhận, từ chối, hủy và điều hướng trên máy ảo Pixel 8 Android 15 với API thật. Thời đăng nhập lần lượt hai vai trên cùng một máy ảo và tạo, hủy đơn qua API. Dev build cũ cần thay tạm `expo-crypto` lúc chạy và thay đổi đó chỉ dùng trong máy ảo. [Báo cáo kiểm thử của Thời](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7940677601)
 - Chưa ghi nhận Tính tự kiểm thử bản sau review. Nghiệm thu còn ca Android và đối chiếu hai thiết bị với người phụ trách #28.
 
+## #35 — Thông báo Android cho sinh viên và quán
+
+- Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh chọn task và yêu cầu tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
+- Codex viết luồng nhận, đăng ký, kiểm tra phiên và mở đơn trong mobile/src/features/notifications, nối route và màn vào app, bổ sung GET chi tiết đơn theo quán trong backend/src/modules/orders, phiên xem thử cục bộ và kiểm thử.
+- Kiểm chứng bằng pnpm check, build backend, kiểm thử client với PostgreSQL, Chrome và xuất gói JavaScript Android. [Kịch bản và giới hạn](docs/testing/35/README.md). Chưa chạy trên Android 13 hoặc nhận push thật. Đã ghép #23, #27 và #28.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, dùng API chi tiết đơn quán của #25, bỏ phiên và máy chủ xem thử, cập nhật test.
+- Minh (`hminh1805`) dùng OpenAI Codex mức L3. Codex đồng bộ với #51 sau khi gộp vào main, giữ hộp thư và đơn chờ ở `ShopHomeScreen`, đổi đích `NotificationBridge` sang màn đơn của quán và bỏ route, màn đọc đơn tạm cùng truy vấn riêng. Đối chiếu bằng TypeScript, test mobile và bài tích hợp thông báo. Chưa kiểm tra trên Android thật.
+
 ## Thực đơn của quán trên H08 (#21)
 
 - Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
