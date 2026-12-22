@@ -34,8 +34,15 @@ let tokens;
 let checkout;
 let transitions;
 async function api(fn) {
+  const revision = 'a'.repeat(40);
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '0',
+      API_HOST: '127.0.0.1',
+      APP_REVISION: revision,
+    },
     silent: true,
   });
   // Check both streams without exposing credentials in CI on failure.
@@ -53,6 +60,19 @@ async function api(fn) {
       }),
     ]);
     const swagger = await (await fetch(url + '/docs-json')).json();
+    const health = await fetch(url + '/api/v1/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(
+      await health.json(),
+      contract.paths['/health'].get.responses['200'].content['application/json'].examples.ready
+        .value,
+    );
+    assert.equal(health.headers.get('x-campusbite-commit'), revision);
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    const probe = swagger.paths['/api/v1/health'].get;
+    assert.equal(probe.operationId, 'health');
+    assert.ok(!probe.security?.length && probe.responses['503']);
+    console.log('PASS public health, PostgreSQL readiness and commit header');
     checkTransitionDocs(swagger, contract);
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;

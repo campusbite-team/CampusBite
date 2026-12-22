@@ -1,0 +1,34 @@
+# Blueprint path from the repo root: backend/render.yaml.
+# Keep the service on the same branch as the Blueprint.
+services:
+  - type: web
+    name: campusbite-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: campusbite-integration
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CAMPUSBITE_DEMO
+        value: 'true'
+      - key: STUDENT1_PASSWORD
+        generateValue: true
+      - key: SHOP1_PASSWORD
+        generateValue: true
+
+databases:
+  - name: campusbite-integration
+    region: singapore
+    plan: free
+    postgresMajorVersion: '16'
+    ipAllowList: []

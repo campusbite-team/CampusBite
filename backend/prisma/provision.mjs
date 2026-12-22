@@ -15,9 +15,13 @@ export async function provision(db, file) {
     const lines = keys.map((k) => k + '=' + randomBytes(32).toString('hex'));
     writeFileSync(file, lines.join('\n') + '\n', { mode: 0o600, flag: 'wx' });
   }
-  const config = parseEnv(readFileSync(file, 'utf8'));
+  return provisionAccounts(db, parseEnv(readFileSync(file, 'utf8')), accounts);
+}
+
+export async function provisionAccounts(db, config, selected) {
   const updates = [];
   for (const [index, account] of accounts.entries()) {
+    if (!selected.includes(account)) continue;
     const id = '00000000-0000-4000-8000-' + String(20 + index).padStart(12, '0');
     const email = account + '@example.invalid';
     const user = await db.user.findUnique({ where: { id, email }, select: { passwordHash: true } });

@@ -22,7 +22,10 @@ function validationFields(
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // Never forward raw Prisma exceptions or request data to hosting logs.
+  const app = await NestFactory.create(AppModule, {
+    ...(process.env.NODE_ENV === 'production' ? { logger: false, abortOnError: false } : {}),
+  });
   app.enableShutdownHooks();
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, prefix: 'v', defaultVersion: '1' });
@@ -40,7 +43,7 @@ async function bootstrap() {
         }),
     }),
   );
-  app.enableCors();
+  app.enableCors({ exposedHeaders: ['X-CampusBite-Commit'] });
 
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
@@ -71,9 +74,10 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port, process.env.API_HOST ?? '0.0.0.0');
   process.send?.({ url: await app.getUrl() });
-  console.log(
-    `CampusBite API v1 đang chạy: http://localhost:${app.getHttpServer().address().port}/docs`,
-  );
+  console.log(`CampusBite API v1 listening on port ${app.getHttpServer().address().port}`);
 }
 
-bootstrap();
+bootstrap().catch(() => {
+  console.error('CampusBite startup failed. Check the environment and listening port.');
+  process.exit(1);
+});

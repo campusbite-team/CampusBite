@@ -2,7 +2,7 @@ name: Check application
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ci/31-backend-deploy]
 
 permissions:
   contents: read
@@ -43,3 +43,5 @@ jobs:
       - run: pnpm --dir backend build
       - run: pnpm db:migrate
       - run: pnpm test:integration
+      - name: Check the release image, database outage and restart
+        run: pnpm --dir backend test:container
