@@ -86,6 +86,21 @@ Pull Request liên kết với Issue #16.
 - Sau khi Minh cập nhật #39, Nam yêu cầu đồng bộ mã, nâng cấp môi trường local và cập nhật PR. Codex giữ `OrderLine` và `pickupName`, đồng bộ `Store` và các controller với #39 ở `2bf0df8`, bổ sung test quyền sở hữu giữa hai sinh viên trong `backend/test/integration.mjs` và sửa hướng dẫn trong hai README cùng `docs/api/issue-16.md`.
 - Codex đã sao lưu, nâng cấp và seed DB local trên Windows với PostgreSQL 16.16. `pnpm check`, build backend và `pnpm test:integration` đều đạt. Kiểm tra riêng TypeScript và chạy `OrdersService.list/detail` của Minh với Prisma và Store của #43 cho kết quả khớp biên lai qua HTTP, truy cập đơn của sinh viên khác trả 404. Cần chạy lại toàn bộ #39 sau rebase. Đây là kết quả tự động, chưa ghi nhận Nam tự kiểm thử phần đồng bộ.
 
+## Báo giá và tạo đơn một lần (#24)
+
+- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì AI soạn phần lớn mã và kiểm thử trong thay đổi này.
+- Nam yêu cầu triển khai #24 sau #18. Chưa ghi nhận phần mã do Nam tự viết hay kiểm thử độc lập của Nam cho #24.
+- Khi Nam yêu cầu sửa PR #50, Codex đồng bộ với #49 và tách ca kiểm tra proxy khỏi ca gửi lại đơn sau khi khởi động lại API.
+- Codex bổ sung khóa chống trùng theo sinh viên trong `backend/prisma`, logic tính tiền trong `backend/src/modules/orders/checkout.ts`, giao dịch trong Store, DTO, controller, Swagger và đường dẫn lỗi nhập liệu. Codex viết kiểm thử trong `backend/test`, cập nhật `backend/README.md` và [mẫu gửi đơn cho #26](docs/api/issue-24.md).
+- Kiểm chứng tự động trên Windows với PostgreSQL trong schema thử riêng. Đã kiểm tra Prisma, build và `pnpm test:integration` với ví dụ OpenAPI 109.000đ, phí tắt, món hết và ẩn, liên hệ sai, quyền sở hữu, hai yêu cầu đồng thời, mất phản hồi, gửi lại sau restart và chặn QR khi còn chờ. Chưa thử trên ứng dụng mobile #26.
+
+## Trạng thái, ETA và bộ đếm hoàn tất đơn (#25)
+
+- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì phần lớn thay đổi của #25 và kiểm thử do AI soạn.
+- Nam yêu cầu tiếp tục #25 sau #24. Chưa ghi nhận mã tự viết hay kiểm thử độc lập của Nam cho #25.
+- Codex cập nhật Store, DTO, controller, Swagger, `backend/src/modules/orders`, migration `OrderEvent`, kiểm thử trong `backend/test`, README và [hướng dẫn #27, #28](docs/api/issue-25.md). Đã đối chiếu cách worker của #41 đọc sự kiện đã commit.
+- Kiểm chứng tự động trên Windows với Prisma, build, unit test và `pnpm test:integration` trên PostgreSQL riêng. Đã kiểm tra 98 tổ hợp vai trò và trạng thái, ETA 15/20/30, tranh chấp nhận và hủy, hoàn tất đồng thời, ngày hoàn tất, đọc sau restart và cô lập sự kiện khi rollback. Chưa chạy thử hai điện thoại hoặc gửi push thực.
+
 ## #32 — Đo tỷ lệ đặt món và lỗi API
 
 - Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh yêu cầu triển khai và tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
@@ -99,3 +114,15 @@ Pull Request liên kết với Issue #16.
 - Codex chạy `pnpm check` trên Windows. 21 test mobile và 3 test backend đạt. Bốn test mới bao phủ lựa chọn ETA và lý do, phân trang và phiên bản đơn, cache theo phiên và các phản hồi API theo hợp đồng.
 - Codex xuất bundle Expo Web và Android. Chrome với viewport điện thoại và API mô phỏng đã qua các ca tải đơn mới, lọc và phân trang, tải lại sau lỗi, nhận và từ chối đơn, bỏ thao tác lặp và tải lại sau xung đột 409. [Ảnh kiểm thử dùng dữ liệu giả](docs/testing/27/).
 - Chưa ghi nhận Tính tự kiểm thử hoặc thành viên khác review #27. Nghiệm thu cần phiên đăng nhập và API thật từ #23, #24, #25, cùng bài thử hai thiết bị với người phụ trách #28.
+
+## Thực đơn của quán trên H08 (#21)
+
+- Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
+- Phạm vi: route `mobile/app/shop/menu.tsx`, màn hình, thẻ món, kiểm tra dữ liệu và client trong `mobile/src/features/shop-menu/`, cùng `mobile/test/shop-menu.test.ts` và bộ ca API trong `backend/test/shop-menu.integration.mjs`. AI dùng OpenAPI và các component, token của khung mobile hiện có.
+- Người yêu cầu chọn #21 và yêu cầu bám quy trình của repo. Phạm vi H08 và API do nhóm xác định trong issue và contract.
+- Kiểm thử độc lập do người dùng báo cáo: đã tự mở H08 trên bản web chạy local với API giả lập. Các ca bật/tắt, tải lại trang, lỗi lưu giả lập giữ trạng thái cũ và thử lại đều đạt. Kết quả này ghi nhận phần kiểm thử của người dùng. Mức L3 vẫn mô tả phần mã và kiểm thử tự động do AI tạo.
+- Kiểm chứng tự động H08: test với phản hồi Axios giả lập và bản Expo web trên Chrome kiểm tra tải thực đơn, lỗi lưu rồi thử lại, bật/tắt, gạt nhanh và phản hồi GET cũ đến trong lúc lưu.
+- Kiểm thử tích hợp do Codex chạy trên checkout tạm dùng backend #43 và PostgreSQL 16: quán A và B nhận đúng thực đơn, yêu cầu sửa món khác quán bị từ chối, thực đơn sinh viên thấy cả hai trạng thái và dữ liệu vẫn đúng sau khi khởi động lại NestJS.
+- Bản Expo web ghép S03 từ #44 đã chạy trong Chromium bằng phiên thử do runner local cấp. Sau khi tắt món từ H08, S03 hiển thị hết món và bỏ nút thêm. Khi bật lại, nút thêm xuất hiện lại.
+- Nguyễn Hữu Thời đã review phần bật/tắt món và đề nghị dùng phiên #23 đã merge. Codex (L3) đồng bộ PR #48 với `main`, dùng `useCurrentUser()` trong H08, giữ cache theo quán và đời phiên, cập nhật README và bỏ phần đăng nhập riêng của nhánh. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/48#issuecomment-7938820047)
+- Codex kiểm tra lại sau review trên Windows với NestJS và PostgreSQL 16 thử riêng. `pnpm check` đạt 49 test mobile và 5 test backend. Bài thử Chrome dùng tài khoản được cấp, kiểm tra một lần làm mới phiên sau 401 mô phỏng, lỗi lưu rồi thử lại, trạng thái H08/S03, đổi từ quán A sang quán B và dữ liệu sau khi khởi động lại API. Đã xuất bundle Expo Web và Android. Kiểm thử SecureStore trên Development APK của bản ghép còn chờ. [Ảnh dùng dữ liệu thử](docs/testing/21/).

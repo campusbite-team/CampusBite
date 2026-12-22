@@ -1,9 +1,7 @@
 import { ParseUUIDPipe, Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
-  ApiConflictResponse,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -13,6 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { ORDER_STATUSES, Dish, Order, Restaurant, ShopSummary } from '../models';
 import { CurrentShop, RequireAccess } from '../common/access.guard';
+import { OrderId, ShopOrderChange } from '../modules/orders/transition-api';
 import { Store } from '../store';
 import {
   ShopFilter,
@@ -26,8 +25,8 @@ import {
 @RequireAccess('SHOP')
 @ApiParam({
   name: 'shopId',
-  example: 'me',
-  description: 'Dùng me hoặc UUID của chính quán trong phiên',
+  example: '00000000-0000-4000-8000-000000000001',
+  description: 'UUID của chính quán trong phiên. Dùng /shops/me cho luồng đơn mới.',
 })
 @Controller('shops/:shopId')
 export class ShopController {
@@ -64,26 +63,12 @@ export class ShopController {
     return this.store.listShopOrders(shopId, query.status);
   }
 
-  @Patch('orders/:id')
-  @ApiOperation({
-    summary:
-      'Đổi trạng thái đơn (PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED hoặc từ chối khi chờ)',
-  })
-  @ApiOkResponse({ type: Order })
-  @ApiForbiddenResponse({ description: 'Đơn không thuộc cửa hàng này' })
-  @ApiConflictResponse({
-    description: 'Không thể chuyển trạng thái. Tải lại đơn.',
-    schema: {
-      example: {
-        code: 'INVALID_TRANSITION',
-        message: 'Không thể chuyển trạng thái. Tải lại đơn.',
-        currentStatus: 'PREPARING',
-      },
-    },
-  })
+  @Patch('orders/:orderId')
+  @ApiOperation({ summary: 'Cập nhật đơn theo UUID quán (tương thích cũ)' })
+  @ShopOrderChange()
   patchOrder(
     @CurrentShop() shopId: string,
-    @Param('id', ParseUUIDPipe) id: string,
+    @OrderId() id: string,
     @Body() body: UpdateShopOrderStatusDto,
   ) {
     return this.store.transitionOrder(id, body, { shopId });

@@ -1,9 +1,26 @@
 import 'reflect-metadata';
-import { BadRequestException, ValidationPipe, VersioningType } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationPipe,
+  VersioningType,
+  type ValidationError,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+
+function validationFields(
+  errors: ValidationError[],
+  prefix = '',
+): { field: string; message: string }[] {
+  return errors.flatMap(({ property, constraints, children }) => {
+    const field = prefix + (property ?? 'root');
+    const nested = validationFields(children ?? [], field + '.');
+    const message = Object.values(constraints ?? {})[0];
+    return message ? [{ field, message }, ...nested] : nested;
+  });
+}
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -26,10 +43,7 @@ async function bootstrap() {
         new BadRequestException({
           code: 'VALIDATION_ERROR',
           message: 'Dữ liệu không hợp lệ.',
-          errors: errors.map(({ property, constraints }) => ({
-            field: property,
-            message: Object.values(constraints ?? {})[0] ?? 'Dữ liệu không hợp lệ.',
-          })),
+          errors: validationFields(errors),
         }),
     }),
   );

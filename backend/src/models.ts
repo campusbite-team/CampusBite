@@ -68,6 +68,14 @@ export class PurchasedLine {
   @ApiProperty()
   unitPrice: number;
 }
+export class Quote {
+  @ApiProperty({ format: 'uuid' }) restaurantId: string;
+  @ApiProperty() pickupPoint: Pickup;
+  @ApiProperty({ type: [PurchasedLine], minItems: 1 }) items: PurchasedLine[];
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) subtotal: number;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) deliveryFee: number;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) total: number;
+}
 export class Event {
   @ApiProperty({
     enum: ORDER_STATUSES,
@@ -129,7 +137,17 @@ export class RestaurantPage {
   @ApiProperty({ type: [Restaurant] }) items: Restaurant[];
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
 }
+export class OrderPage {
+  @ApiProperty({ type: [Order] }) items: Order[];
+  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
+}
+export class ShopProfile {
+  @ApiProperty() restaurant: Restaurant;
+  @ApiProperty({ type: 'integer', minimum: 0 }) completedToday: number;
+}
 export class ShopSummary {
+  @ApiProperty({ type: 'integer', minimum: 0 }) completedToday: number;
+
   @ApiProperty({ example: 5 })
   ordersToday: number;
 

@@ -192,19 +192,25 @@ export async function checkAuth(base, db, swagger) {
   const tokens = { student: a.accessToken, owner: owner.accessToken, other: other.accessToken };
   const read = (path, token, status = 200) => send(path, 'GET', status, token);
   const edit = (path, token, body, status) => send(path, 'PATCH', status, token, body);
-  const order = await send('/orders', 'POST', 201, b.accessToken, {
+  const checkout = {
     restaurantId: id(1),
     pickupPointId: id(2),
     paymentMethod: 'COD',
     expectedTotal: 60000,
     items: [{ dishId: id(3), quantity: 1 }],
-  });
+  };
+  const headers = { 'Idempotency-Key': crypto.randomUUID() };
+  const order = await send('/orders', 'POST', 201, b.accessToken, checkout, headers);
+  const independent = await send('/orders', 'POST', 201, a.accessToken, checkout, headers);
+  assert.notEqual(independent.id, order.id);
+  assert.equal(independent.customer.name, a.user.name);
+  assert.equal(order.customer.name, b.user.name);
   const orderPath = '/orders/' + order.id;
   assert.deepEqual(await read(orderPath, b.accessToken), order);
-  assert.equal((await read('/shops/me', tokens.owner)).id, id(1));
-  assert.equal((await read('/shops/me', tokens.other)).id, id(11));
-  assert.ok((await read('/shops/me/orders', tokens.owner)).some((o) => o.id === order.id));
-  assert.ok(!(await read('/shops/me/orders', tokens.other)).some((o) => o.id === order.id));
+  assert.equal((await read('/shops/me', tokens.owner)).restaurant.id, id(1));
+  assert.equal((await read('/shops/me', tokens.other)).restaurant.id, id(11));
+  assert.ok((await read('/shops/me/orders', tokens.owner)).items.some((o) => o.id === order.id));
+  assert.ok(!(await read('/shops/me/orders', tokens.other)).items.some((o) => o.id === order.id));
   const snapshot = async () =>
     JSON.stringify(
       await db.$transaction([
