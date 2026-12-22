@@ -120,6 +120,10 @@ Pull Request liên kết với Issue #16.
 - Kiểm tra bằng `pnpm check`, test tích hợp PostgreSQL và [kịch bản theo dõi đơn](docs/testing/28/README.md). Hai phiên Expo web đọc qua NestJS. Thay đổi từ quán được mô phỏng trong DB thử, còn phản hồi hủy trên web dùng mẫu OpenAPI. Bài tích hợp riêng dùng client mobile, Nest và PostgreSQL của #43 để kiểm tra hủy, vào lịch sử và tải lại khi nhận 409. Cần thử trên hai thiết bị với API #25, bao gồm lúc quán nhận đơn đồng thời với sinh viên hủy.
 - Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, đổi test tích hợp sang API quán #25, vòng xoay làm mới chỉ hiện khi người dùng tự kéo.
 
+## #28 và #32 — Kiểm thử chung trên API đặt đơn
+
+- Minh (`hminh1805`) dùng OpenAI Codex mức L3 để mở rộng `mobile/test/tracking.integration.ts` và cập nhật `docs/testing/28`, `docs/testing/32`. Minh yêu cầu làm trước các ca còn thiếu. Codex đối chiếu dữ liệu quán và sinh viên trên NestJS và PostgreSQL, mô phỏng lỗi mạng và kiểm tra gửi lại cùng lượt với bộ thu trong bộ nhớ. Chưa kiểm thử độc lập trên hai điện thoại hoặc dashboard Firebase.
+
 ## Báo giá và tạo đơn một lần (#24)
 
 - Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì AI soạn phần lớn mã và kiểm thử trong thay đổi này.

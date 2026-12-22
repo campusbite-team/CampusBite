@@ -33,3 +33,14 @@ Chạy `pnpm --dir mobile exec tsx --test test/analytics.test.ts` và `pnpm chec
 - Mở [Firebase DebugView](https://firebase.google.com/docs/analytics/debugview) trên đúng thiết bị. Bật bằng `adb shell setprop debug.firebase.analytics.app vn.campusbite.app`. Mở lại app, thử tải danh sách quán, rồi sau khi ghép #26 chạy ba ca đặt thành công, bỏ dở, ngắt mạng. Kiểm tra nhãn môi trường, phiên bản và sự kiện. Tắt bằng `adb shell setprop debug.firebase.analytics.app .none.`. Không dựa vào chế độ debug để tách dữ liệu.
 - Khi đã có [bảng xuất GA4](https://support.google.com/analytics/answer/7029846?hl=en), thay bảng và tham số trong [metrics.sql](metrics.sql). Chọn cùng khoảng ngày theo múi giờ của thuộc tính, traffic và phiên bản cho cả hai vế. Số mã khác nhau có đủ hai sự kiện chia số mã có bắt đầu. Tỷ lệ lỗi bằng số lỗi chia số lần gọi sau khi loại yêu cầu hủy. Không có mẫu số thì để trống. Xem riêng timeout, offline, server, auth và request.
 - Kết quả thiếu sự kiện gửi muộn, lỗi SDK, phiên đổi bản hoặc hai sự kiện nằm hai phía ranh giới ngày. Cache 256 mã gần nhất ngăn ghi trùng trong tiến trình. Sau khi khởi động lại vẫn cần nhóm theo mã thay vì cộng tổng sự kiện. Chưa xác nhận dashboard Firebase thật, chưa thực thi SQL trên dữ liệu xuất. Chưa dùng các số này để nghiệm thu bản phát hành.
+
+## Đối chiếu với API tạo đơn #24
+
+`pnpm test:integration` chạy `mobile/test/tracking.integration.ts` trên NestJS và PostgreSQL riêng. Bộ thu trong bộ nhớ chỉ quan sát lượt gửi đơn, không tính báo giá và các lượt theo dõi. Dùng `traffic=test` và `build_version=integration`. Dòng `PASS checkout metrics` xác nhận hai giai đoạn sau.
+
+| Mẫu thử | Lượt bắt đầu | Lượt thành công | Lần gọi tạo đơn | Lỗi mạng |
+| --- | --- | --- | --- | --- |
+| Đặt thành công, bỏ dở, giả lập mất mạng | 3 | 1 | 2 | 1 |
+| Gửi lại đơn thành công cùng khóa và mã lượt | 3 | 1 | 3 | 1 |
+
+Tỷ lệ đặt thành công vẫn là 1/3. Tỷ lệ lỗi API đổi từ 1/2 thành 1/3 vì mỗi lần gửi lại là một lần gọi. Server phải trả cùng ID đơn. Đây là mẫu kiểm tra cách đếm, chưa đo màn #26 và chưa gửi lên Firebase.
