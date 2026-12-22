@@ -16,9 +16,29 @@ Chuẩn bị DB, tài khoản và API theo [backend/README.md](../../../backend/
 | Unit test của #35 | Đạt kiểm tra vai trò, dữ liệu sai, quyền mô phỏng, thay token, tài khoản, phản hồi muộn, thử lại, sự kiện trùng và mở từ trạng thái đóng mô phỏng. |
 | Client TypeScript, NestJS, PostgreSQL | Đạt đăng ký và gỡ thiết bị, hai quán và hai sinh viên. Chạm PREPARING sau khi đã hoàn tất đọc lại COMPLETED. Đọc chéo trả 404. Sinh viên gọi API chi tiết quán trả 403. |
 | Chrome 390 × 860 | Từ hai hộp thư mở đúng UUID đơn qua API thật trên máy. |
-| Android | Đã xuất gói JavaScript Android bằng Expo. Chưa cài APK và chưa nhận push thật. |
+| Android | Đã nhận push thật trên máy ảo, xem mục dưới. |
 
-## Thử trên thiết bị Android 13 (còn thiếu)
+## Push thật trên Android 13 và 15
+
+Ngày 2026-12-22, Claude Code chạy bằng `adb` theo yêu cầu của Nguyễn Hữu Thời. Sinh viên dùng máy ảo Android 13, quán dùng máy ảo Android 15. APK build từ `0d74bd0`, API trên VPS, gửi qua Expo và Firebase thật. Đơn và các bước của quán được tạo qua API.
+
+| Ca thử | Kết quả |
+| --- | --- |
+| Quyền trên Android 13 | App chỉ hỏi khi bấm Bật thông báo. Từ chối thì vẫn xem được hộp thư và đơn, bấm lại thì hỏi lần nữa và đăng ký được |
+| Đơn mới, app quán đã đóng | Tin tới sau 1,4 giây, chạm vào mở đúng đơn |
+| Quán nhận đơn, app sinh viên chạy nền | Tin tới sau 1,7 giây kèm giờ dự kiến, chạm vào mở đúng đơn |
+| Đang giao, app đang mở | Chỉ hiện một thông báo trong app, không hiện thêm ở khay hệ thống |
+| Đã tới, app sinh viên đã đóng | Tin tới sau 3,7 giây, chạm vào mở đúng đơn |
+| Từ chối, app chạy nền | Tin tới sau 1,6 giây, mở đơn thấy lý do "Hết món" |
+| Đăng xuất | Tin cũ bị xóa khỏi khay. Đơn đổi trạng thái sau đó không gửi tới máy nữa. Đăng nhập lại thì máy tự đăng ký lại |
+
+| Hỏi quyền | Quán có đơn mới | Sinh viên nhận ETA | Khi app đang mở |
+| --- | --- | --- | --- |
+| ![Hộp thoại xin quyền](permission.png) | ![Tin đơn mới của quán](shop-new-order.png) | ![Tin nhận đơn kèm giờ dự kiến](student-eta.png) | ![Thông báo trong app](in-app.png) |
+
+Chưa thử trên điện thoại thật, đăng xuất khi mất mạng, chạm tin cũ sau khi đổi tài khoản và gửi lặp cùng `eventId` trên máy.
+
+## Cách thử trên thiết bị
 
 1. Cần dev build mới có expo-crypto, kênh orders, cấu hình Firebase cho vn.campusbite.app và thông tin gửi FCM trong dự án Expo. Cấp GOOGLE_SERVICES_JSON khi build. Dùng projectId từ EAS hoặc EXPO_PUBLIC_EAS_PROJECT_ID. Dùng API thử có HTTPS, cấu hình EXPO_PUSH_ENABLED=true ở server. Không lưu khóa hay token trong repo.
 2. Đăng xuất và đổi tài khoản khi có mạng và khi mất mạng. Khi có mạng, server xóa phiên và gỡ thiết bị. Nếu đăng xuất lúc mất mạng, phiên còn trên server nên thiết bị vẫn có thể nhận tin của tài khoản cũ cho đến khi đăng nhập lại.

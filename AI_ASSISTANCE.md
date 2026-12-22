@@ -225,3 +225,10 @@ Pull Request liên kết với Issue #16.
 - Thành viên quyết định: build APK release trên GitHub Actions cùng luồng CD, dùng API trên VPS.
 - Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README.
 - Kiểm chứng: xem kết quả build, chữ ký và cài thử ghi trong PR. Chưa thử trên máy Android 13 thật.
+
+## Kết nối Expo và Firebase thật (#30, #32, #35)
+
+- Người phụ trách phần kết nối: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**. Mã gửi, nhận thông báo và đo số liệu do Minh phụ trách, xem các mục riêng.
+- Thành viên thực hiện: đăng nhập Google và Expo, đứng tên hai dự án. Claude Code tạo dự án trên trình duyệt, cấu hình khóa và GitHub Secrets.
+- Phạm vi: mã dự án trong `mobile/app.config.ts`, `EXPO_PUSH_ENABLED` trong `backend/deploy/vps/compose.yaml`.
+- Kiểm chứng: [push thật](docs/testing/35/README.md) và [số liệu trên Firebase](docs/testing/32/README.md) bằng hai máy ảo. Chưa ghi nhận thành viên tự kiểm thử độc lập hoặc thử trên điện thoại thật.
