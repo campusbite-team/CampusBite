@@ -160,3 +160,16 @@ Pull Request liên kết với Issue #16.
 - Kiểm chứng bằng `pnpm check`, build backend, `pnpm test:integration` với PostgreSQL riêng, migration thông báo sau #43, POST/PATCH qua HTTP và Expo giả lập. Cần ghép #18, #24, #25, #35 và lưu bằng chứng đã che dữ liệu khi nhận push thật trên điện thoại.
 - Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard và phiên #18, gắn thiết bị vào `AuthSession`, bỏ bảng thu hồi phiên và route đăng xuất riêng, đổi mốc migration, cập nhật test.
 - Ngày 2026-12-22, Minh (`hminh1805`) dùng OpenAI Codex mức L3 để sửa lỗi số tin chưa đọc sau khi nâng cấp. Codex thêm migration `202612220003_historical_notifications`, cập nhật đơn mẫu trong `backend/prisma/seed.mjs`, hướng dẫn trong `backend/README.md` và kiểm thử hồi quy trong `backend/test/notifications.integration.mjs`. Phần này chưa kiểm tra push trên thiết bị thật.
+
+## CI và triển khai backend (#31)
+
+- Nguyễn Thành Nam phụ trách. OpenAI Codex mức **L3**. Nam yêu cầu triển khai #31. Chưa ghi nhận mã tự viết hoặc kiểm thử độc lập của Nam trong phần này.
+- Codex bổ sung kiểm tra Docker trong `.github/workflows/ci.yml`, đóng gói Prisma, cấu hình Render, health controller, khởi động API, cấp tài khoản thử, kiểm thử trong `backend/test` và [hướng dẫn triển khai](backend/deploy/README.md).
+- Đã chạy `pnpm check`, build, integration và `pnpm --dir backend test:container` trên Windows. Docker thử hai vai xử lý đơn COD đủ năm mốc, nhận 503 khi ngắt PostgreSQL và 200 sau khi DB phục hồi. Sau khi restart, hai phía đọc đúng biên lai, lịch sử và thực đơn. Kiểm tra log không thấy mật khẩu thử hoặc JWT. Chưa triển khai và kiểm tra URL HTTPS công khai.
+
+## Tự deploy API lên VPS (#31)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**. Phần image, health check và kiểm thử phát hành do Nguyễn Thành Nam phụ trách, xem mục riêng.
+- Thành viên quyết định: dùng VPS và tên miền riêng, build trên GitHub Actions, VPS chỉ nhận image.
+- Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`.
+- Kiểm chứng: `test:integration`, `test:container`, đặt và xử lý một đơn qua HTTPS công khai, khởi động lại rồi đối chiếu, thử khóa deploy bị từ chối và thử tự quay về khi image hỏng.

@@ -3,6 +3,9 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !backend/package.json
-!backend/prisma/**
+!backend/prisma/*.mjs
+!backend/prisma/schema.prisma
+!backend/prisma/migrations/**
+!backend/deploy/start.mjs
 !backend/tsconfig.json
-!backend/src/**
+!backend/src/**/*.ts
