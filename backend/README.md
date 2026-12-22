@@ -39,7 +39,8 @@ Khách hàng
 | GET | `/restaurants` | Danh sách quán dạng `{items,nextCursor}` (`limit`, `cursor`, `q`, `area`, `openOnly`) |
 | GET | `/restaurants/{id}` | Chi tiết quán |
 | GET | `/restaurants/{id}/dishes` | Thực đơn |
-| POST | `/orders` | Tạo đơn |
+| POST | `/orders/preview` | Kiểm tra giỏ và báo giá, không lưu đơn |
+| POST | `/orders` | Tạo đơn PENDING với header `Idempotency-Key` (UUID) |
 | GET | `/orders/{id}` | Xem đơn + lịch sử trạng thái |
 | PATCH | `/orders/{id}` | Gửi `status: CANCELLED` khi còn chờ nhận |
 
@@ -59,7 +60,9 @@ Thao tác đơn của quán khác trả `403`. Xem [các khác biệt với #37]
 
 ### Thử tạo đơn COD
 
-Sau khi đăng nhập bằng tài khoản sinh viên, mở Swagger và gửi body sau tới `POST /api/v1/orders`. Nếu đã có điểm nhận trước khi seed, lấy UUID thực từ `GET /api/v1/pickup-points`.
+Chạy `pnpm db:generate` và `pnpm db:migrate` để cập nhật Prisma và thêm khóa chống trùng. Các đơn cũ giữ nguyên. Đăng nhập bằng tài khoản sinh viên. Nếu đã có điểm nhận trước khi seed, lấy UUID thực từ `GET /api/v1/pickup-points`.
+
+Trong Swagger, gửi body sau tới `POST /api/v1/orders/preview` sau khi bỏ `expectedTotal`. Kiểm tra phí và tổng, rồi lấy `total` làm `expectedTotal` cho `POST /api/v1/orders`. Thêm header `Idempotency-Key` bằng một UUID mới, có thể tạo trên PowerShell với `[guid]::NewGuid()`.
 
 ```json
 {
@@ -71,7 +74,7 @@ Sau khi đăng nhập bằng tài khoản sinh viên, mở Swagger và gửi bod
 }
 ```
 
-Mong đợi HTTP 201, phí 5.000đ, tổng 115.000đ và lịch sử bắt đầu ở PENDING. Lưu `id`, dừng API và chạy lại `pnpm dev:backend`. Đọc `GET /api/v1/orders/{id}` để so sánh. Mỗi lần POST hiện tạo đơn mới, chống gửi trùng thuộc #24.
+Mong đợi HTTP 201, phí 5.000đ, tổng 115.000đ và lịch sử bắt đầu ở PENDING. Lưu `id`, dừng API và chạy lại `pnpm dev:backend`. Gửi lại cùng khóa và body, kiểm tra vẫn nhận HTTP 201 cùng `id`. Dùng lại khóa đó với ghi chú khác trả 409 `KEY_REUSED`. Xem [mẫu hai món 109.000đ và lỗi cần xử lý cho #26](../docs/api/issue-24.md).
 
 ### Nâng cấp DB local cũ
 

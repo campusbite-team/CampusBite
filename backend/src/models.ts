@@ -68,6 +68,14 @@ export class PurchasedLine {
   @ApiProperty()
   unitPrice: number;
 }
+export class Quote {
+  @ApiProperty({ format: 'uuid' }) restaurantId: string;
+  @ApiProperty() pickupPoint: Pickup;
+  @ApiProperty({ type: [PurchasedLine], minItems: 1 }) items: PurchasedLine[];
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) subtotal: number;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) deliveryFee: number;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 }) total: number;
+}
 export class Event {
   @ApiProperty({
     enum: ORDER_STATUSES,

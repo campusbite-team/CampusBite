@@ -10,7 +10,8 @@ import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
-import type { CreateOrderDto, QueryRestaurantsDto } from './customer/customer.dto';
+import type { CreateOrderDto, PreviewInput, QueryRestaurantsDto } from './customer/customer.dto';
+import { chargedFee, checkoutHash, priceCart } from './modules/orders/checkout';
 import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
 
 type OrderActor = { studentId: string } | { shopId: string };
@@ -107,7 +108,7 @@ function restaurantView(r: Restaurant) {
     address: r.address,
     imageUrl: r.imageUrl,
     isOpen: r.isOpen,
-    deliveryFee: r.deliveryFeeEnabled ? r.deliveryFee : 0,
+    deliveryFee: chargedFee(r),
   };
 }
 
@@ -198,79 +199,88 @@ export class Store {
     return changed;
   }
 
-  createOrder(input: CreateOrderDto, studentId: string) {
-    return this.db.$transaction(
-      async (tx) => {
-        const { restaurantId, pickupPointId, paymentMethod } = input;
-        const restaurant = await tx.restaurant.findUnique({
-          where: { id: restaurantId },
-          include: { owner: { select: { phone: true } } },
+  previewOrder(input: PreviewInput, studentId: string) {
+    return this.db.$transaction(async (tx) => (await priceCart(tx, input, studentId)).quote, {
+      isolationLevel: 'RepeatableRead',
+    });
+  }
+
+  async createOrder(input: CreateOrderDto, studentId: string, idempotencyKey: string) {
+    const requestHash = checkoutHash(input);
+    const previousOrder = async (tx: Prisma.TransactionClient) => {
+      const row = await tx.order.findUnique({
+        where: { studentId_idempotencyKey: { studentId, idempotencyKey } },
+        include: receipt,
+      });
+      if (!row) return null;
+      if (row.requestHash !== requestHash)
+        throw new ConflictException({
+          code: 'KEY_REUSED',
+          message: 'Khóa đã dùng cho nội dung khác',
         });
-        if (!restaurant) throw new NotFoundException();
-        if (!restaurant.isOpen || !restaurant.owner)
-          throw new ConflictException('Quán chưa nhận đơn');
-        const student = await tx.user.findUnique({
-          where: { id: studentId, role: 'STUDENT' },
-        });
-        if (!student) throw forbidden('Tài khoản sinh viên không hợp lệ.');
-        const point = await tx.pickupPoint.findUnique({ where: { id: pickupPointId } });
-        if (!point) throw new BadRequestException('Điểm nhận không hợp lệ');
-        const ids = input.items.map((i) => i.dishId.toLowerCase());
-        if (new Set(ids).size !== ids.length) throw new BadRequestException('Trùng món');
-        const dishes = await tx.dish.findMany({ where: { id: { in: ids }, restaurantId } });
-        const items = input.items.map((line, position) => {
-          const dish = dishes.find((d) => d.id === ids[position]);
-          if (!dish) throw new BadRequestException('Món không thuộc quán');
-          if (!dish.isAvailable || dish.isHidden) throw new ConflictException('Món không còn bán');
-          return {
-            position,
-            dishId: dish.id,
-            name: dish.name,
-            unitPrice: dish.price,
-            quantity: line.quantity,
-            note: line.note?.trim() || undefined,
-          };
-        });
-        const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-        const deliveryFee = restaurantView(restaurant).deliveryFee;
-        const total = subtotal + deliveryFee;
-        if (total > 2147483647) throw new BadRequestException('Tổng vượt giới hạn VND');
-        if (total !== input.expectedTotal)
-          throw new ConflictException({
-            code: 'TOTAL_CHANGED',
-            message: 'Tổng tiền đã thay đổi',
-            currentTotal: total,
-          });
-        const code = 'CB' + randomUUID().replaceAll('-', '').toUpperCase();
-        const at = new Date();
-        return present(
-          await tx.order.create({
-            data: {
-              code,
-              studentId,
-              restaurantId,
-              pickupPointId,
-              pickupName: point.name,
-              customerName: student.name,
-              customerPhone: student.phone,
-              restaurantName: restaurant.name,
-              shopPhone: restaurant.owner.phone,
-              note: input.note?.trim() || undefined,
-              subtotal,
-              deliveryFee,
-              total,
-              paymentMethod,
-              createdAt: at,
-              updatedAt: at,
-              items: { create: items },
-              history: { create: { version: 1, status: 'PENDING', at } },
-            },
-            include: receipt,
-          }),
-        );
-      },
-      { isolationLevel: 'RepeatableRead' },
-    );
+      return present(row);
+    };
+
+    try {
+      return await this.db.$transaction(
+        async (tx) => {
+          // A retry must still work after the menu, fees, profile or order status changed.
+          const existing = await previousOrder(tx);
+          if (existing) return existing;
+          const { quote, customer, restaurantName, shopPhone } = await priceCart(
+            tx,
+            input,
+            studentId,
+          );
+          const { restaurantId, pickupPoint, items, subtotal, deliveryFee, total } = quote;
+          if (total !== input.expectedTotal)
+            throw new ConflictException({
+              code: 'TOTAL_CHANGED',
+              message: 'Xác nhận lại tổng mới',
+              currentTotal: total,
+            });
+          const at = new Date();
+          return present(
+            await tx.order.create({
+              data: {
+                code: 'CB' + randomUUID().replaceAll('-', '').toUpperCase(),
+                studentId,
+                idempotencyKey,
+                requestHash,
+                restaurantId,
+                restaurantName,
+                shopPhone,
+                pickupPointId: pickupPoint.id,
+                pickupName: pickupPoint.name,
+                customerName: customer.name,
+                customerPhone: customer.phone,
+                note: input.note?.trim() || undefined,
+                subtotal,
+                deliveryFee,
+                total,
+                paymentMethod: input.paymentMethod,
+                createdAt: at,
+                updatedAt: at,
+                items: { create: items.map((line, position) => ({ ...line, position })) },
+                history: { create: { version: 1, status: 'PENDING', at } },
+              },
+              include: receipt,
+            }),
+          );
+        },
+        { isolationLevel: 'RepeatableRead' },
+      );
+    } catch (error) {
+      // The unique index resolves concurrent inserts. Only a new snapshot can see the winner.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === 'P2002' || error.code === 'P2034')
+      ) {
+        const winner = await previousOrder(this.db);
+        if (winner) return winner;
+      }
+      throw error;
+    }
   }
 
   async findOrder(id: string, studentId: string) {
