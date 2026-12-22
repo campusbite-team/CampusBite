@@ -132,3 +132,10 @@ Pull Request liên kết với Issue #16.
 - Bản Expo web ghép S03 từ #44 đã chạy trong Chromium bằng phiên thử do runner local cấp. Sau khi tắt món từ H08, S03 hiển thị hết món và bỏ nút thêm. Khi bật lại, nút thêm xuất hiện lại.
 - Nguyễn Hữu Thời đã review phần bật/tắt món và đề nghị dùng phiên #23 đã merge. Codex (L3) đồng bộ PR #48 với `main`, dùng `useCurrentUser()` trong H08, giữ cache theo quán và đời phiên, cập nhật README và bỏ phần đăng nhập riêng của nhánh. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/48#issuecomment-7938820047)
 - Codex kiểm tra lại sau review trên Windows với NestJS và PostgreSQL 16 thử riêng. `pnpm check` đạt 49 test mobile và 5 test backend. Bài thử Chrome dùng tài khoản được cấp, kiểm tra một lần làm mới phiên sau 401 mô phỏng, lỗi lưu rồi thử lại, trạng thái H08/S03, đổi từ quán A sang quán B và dữ liệu sau khi khởi động lại API. Đã xuất bundle Expo Web và Android. Kiểm thử SecureStore trên Development APK của bản ghép còn chờ. [Ảnh dùng dữ liệu thử](docs/testing/21/).
+
+## #30 — Thông báo đơn hàng
+
+- Minh (`hminh1805`) phụ trách. Công cụ OpenAI Codex, mức L3. Minh chọn phạm vi backend và yêu cầu ghi rõ ca thiếu thiết bị. Chưa ghi nhận Minh tự viết code, review hoặc kiểm thử độc lập.
+- AI viết schema trong `backend/prisma/`, xác thực và phân trang dùng chung trong `backend/src/common/`, cập nhật `modules/orders/`, thêm API, worker và kết nối Expo trong `modules/notifications/`, nối vào Nest, cập nhật cấu hình mẫu, README và bài kiểm thử trong `backend/test/`.
+- Kiểm chứng bằng `pnpm check`, build backend, `pnpm test:integration` với PostgreSQL riêng, migration thông báo sau #43, POST/PATCH qua HTTP và Expo giả lập. Cần ghép #18, #24, #25, #35 và lưu bằng chứng đã che dữ liệu khi nhận push thật trên điện thoại.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard và phiên #18, gắn thiết bị vào `AuthSession`, bỏ bảng thu hồi phiên và route đăng xuất riêng, đổi mốc migration, cập nhật test.

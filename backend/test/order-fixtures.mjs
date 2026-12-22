@@ -16,7 +16,7 @@ export const examples = parse(
 export const seededId = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const students = { A: randomUUID(), B: randomUUID() };
 // Open a session in the database, then sign an access token for it like the auth module does.
-export async function openSession(db, userId, expiresIn = 900) {
+export async function openSession(db, userId, { expiresIn = 900, shopId } = {}) {
   const { id: sid, version } = await db.authSession.create({
     data: {
       id: randomUUID(),
@@ -26,7 +26,7 @@ export async function openSession(db, userId, expiresIn = 900) {
     },
   });
   return jwt.sign(
-    { sid, version, role: 'STUDENT', purpose: 'access' },
+    { sid, version, role: shopId ? 'SHOP' : 'STUDENT', shopId, purpose: 'access' },
     process.env.JWT_ACCESS_SECRET,
     {
       algorithm: 'HS256',

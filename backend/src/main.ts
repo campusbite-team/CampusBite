@@ -9,6 +9,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { NotificationWorker } from './modules/notifications/notification.worker';
 
 function validationFields(
   errors: ValidationError[],
@@ -78,6 +79,7 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port, process.env.API_HOST ?? '0.0.0.0');
   const url = await app.getUrl();
+  app.get(NotificationWorker).start();
   process.send?.({ url });
   console.log(`CampusBite API v1 đang chạy tại ${url}/docs`);
 }

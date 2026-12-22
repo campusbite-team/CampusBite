@@ -15,6 +15,7 @@ import {
   checkTransitions,
   verifyTransitionsRestart,
 } from './transitions.integration.mjs';
+import { checkNotifications } from './notifications.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -42,6 +43,7 @@ async function api(fn) {
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      EXPO_PUSH_ENABLED: 'false',
       PORT: '0',
       API_HOST: '127.0.0.1',
       TRUST_PROXY: trustProxy,
@@ -205,6 +207,7 @@ try {
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
   await prepareAccounts(db);
+  await checkNotifications(db);
   const state = await api(suite.smoke);
   trustProxy = '127.0.0.1/32';
   await api(async (base, access) => {

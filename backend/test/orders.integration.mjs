@@ -32,7 +32,7 @@ export async function checkOrders(prisma, base, tokens) {
     b = await openSession(prisma, students.B);
     assert.equal((await get('', null, 401)).code, 'UNAUTHENTICATED');
     await get('', a + 'x', 401);
-    await get('', await openSession(prisma, students.A, -1), 401);
+    await get('', await openSession(prisma, students.A, { expiresIn: -1 }), 401);
     await get('', tokens.owner, 403);
     assert.deepEqual(await get(''), { items: [], nextCursor: null });
     const other = await seedOrder(prisma, students.B, 'QR_COMPLETED');

@@ -46,27 +46,28 @@ enum PaymentStatus {
 model User {
   sessions             AuthSession[]
   confirmedPayments    Payment[]
-  id                   String       @id @default(uuid()) @db.Uuid
-  email                String       @unique
+  id                   String        @id @default(uuid()) @db.Uuid
+  email                String        @unique
   name                 String
   phone                String
   role                 Role
   passwordHash         String?
-  shopId               String?      @unique @db.Uuid
-  shop                 Restaurant?  @relation(fields: [shopId], references: [id], onDelete: Restrict)
-  defaultPickupPointId String?      @db.Uuid
-  defaultPickupPoint   PickupPoint? @relation(fields: [defaultPickupPointId], references: [id])
+  shopId               String?       @unique @db.Uuid
+  shop                 Restaurant?   @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  defaultPickupPointId String?       @db.Uuid
+  defaultPickupPoint   PickupPoint?  @relation(fields: [defaultPickupPointId], references: [id])
   orders               Order[]
 }
 
 model AuthSession {
-  id            String   @id @db.Uuid
-  userId        String   @db.Uuid
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  refreshDigest String   @db.Char(64)
-  version       Int      @default(1)
-  createdAt     DateTime @default(now()) @db.Timestamptz(3)
-  expiresAt     DateTime @db.Timestamptz(3)
+  id            String       @id @db.Uuid
+  userId        String       @db.Uuid
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshDigest String       @db.Char(64)
+  devices       PushDevice[]
+  version       Int          @default(1)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime     @db.Timestamptz(3)
 
   @@index([userId, expiresAt])
 }
@@ -153,12 +154,13 @@ model OrderLine {
 }
 
 model OrderEvent {
-  orderId String      @db.Uuid
-  order   Order       @relation(fields: [orderId], references: [id])
-  version Int
-  status  OrderStatus
-  at      DateTime    @default(now()) @db.Timestamptz(3)
-  reason  String?
+  notification Notification?
+  orderId      String        @db.Uuid
+  order        Order         @relation(fields: [orderId], references: [id])
+  version      Int
+  status       OrderStatus
+  at           DateTime      @default(now()) @db.Timestamptz(3)
+  reason       String?
 
   @@id([orderId, version])
   @@unique([orderId, status])
@@ -175,4 +177,61 @@ model Payment {
   reference     String    @unique
   qrPayload     String
   testOnly      Boolean   @default(true)
+}
+
+enum NotificationType {
+  NEW_ORDER
+  PREPARING
+  DELIVERING
+  ARRIVED
+  REJECTED
+}
+
+model PushDevice {
+  // A new binding gets a fresh ID. Old deliveries cannot follow the token to another account.
+  id           String         @id @default(uuid()) @db.Uuid
+  deviceId     String         @unique @map("device_id") @db.Uuid
+  token        String         @unique
+  // Logout deletes the session, which removes its devices and queued pushes.
+  sessionId    String         @map("session_id") @db.Uuid
+  session      AuthSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  recipient    String
+  registeredAt DateTime       @default(now()) @map("registered_at") @db.Timestamptz(3)
+  deliveries   PushDelivery[]
+
+  @@index([sessionId])
+  @@index([recipient, registeredAt])
+  @@map("push_devices")
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  orderId    String           @map("order_id") @db.Uuid
+  version    Int
+  source     OrderEvent       @relation(fields: [orderId, version], references: [orderId, version], onDelete: Cascade)
+  recipient  String
+  type       NotificationType
+  createdAt  DateTime         @map("created_at") @db.Timestamptz(3)
+  isRead     Boolean          @default(false) @map("is_read")
+  deliveries PushDelivery[]
+
+  @@unique([orderId, version])
+  @@index([recipient, createdAt(sort: Desc), id])
+  @@map("notifications")
+}
+
+model PushDelivery {
+  id           String       @id @default(uuid()) @db.Uuid
+  eventId      String       @map("event_id") @db.Uuid
+  notification Notification @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  bindingId    String       @map("binding_id") @db.Uuid
+  device       PushDevice   @relation(fields: [bindingId], references: [id], onDelete: Cascade)
+  ticketId     String?      @map("ticket_id")
+  attempts     Int          @default(0)
+  nextAttempt  DateTime?    @default(now()) @map("next_attempt") @db.Timestamptz(3)
+  outcome      String?
+
+  @@unique([eventId, bindingId])
+  @@index([nextAttempt])
+  @@map("push_deliveries")
 }
