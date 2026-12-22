@@ -106,3 +106,15 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh yêu cầu triển khai và tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
 - Codex viết bộ đo trong mobile/src/shared/analytics, tích hợp API client, hàm gửi đơn ở mobile/src/features/checkout, cấu hình Firebase Android, kiểm thử và [hướng dẫn đo](docs/testing/32/README.md).
 - Kiểm chứng bằng pnpm check, kiểm thử HTTP trên máy, ba tình huống với bộ thu thử và xuất gói JavaScript Android. Cần ghép #26, kiểm tra APK và xác nhận Firebase DebugView trên dự án thử. Chưa đo người dùng thật.
+
+## Thực đơn của quán trên H08 (#21)
+
+- Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
+- Phạm vi: route `mobile/app/shop/menu.tsx`, màn hình, thẻ món, kiểm tra dữ liệu và client trong `mobile/src/features/shop-menu/`, cùng `mobile/test/shop-menu.test.ts` và bộ ca API trong `backend/test/shop-menu.integration.mjs`. AI dùng OpenAPI và các component, token của khung mobile hiện có.
+- Người yêu cầu chọn #21 và yêu cầu bám quy trình của repo. Phạm vi H08 và API do nhóm xác định trong issue và contract.
+- Kiểm thử độc lập do người dùng báo cáo: đã tự mở H08 trên bản web chạy local với API giả lập. Các ca bật/tắt, tải lại trang, lỗi lưu giả lập giữ trạng thái cũ và thử lại đều đạt. Kết quả này ghi nhận phần kiểm thử của người dùng. Mức L3 vẫn mô tả phần mã và kiểm thử tự động do AI tạo.
+- Kiểm chứng tự động H08: test với phản hồi Axios giả lập và bản Expo web trên Chrome kiểm tra tải thực đơn, lỗi lưu rồi thử lại, bật/tắt, gạt nhanh và phản hồi GET cũ đến trong lúc lưu.
+- Kiểm thử tích hợp do Codex chạy trên checkout tạm dùng backend #43 và PostgreSQL 16: quán A và B nhận đúng thực đơn, yêu cầu sửa món khác quán bị từ chối, thực đơn sinh viên thấy cả hai trạng thái và dữ liệu vẫn đúng sau khi khởi động lại NestJS.
+- Bản Expo web ghép S03 từ #44 đã chạy trong Chromium bằng phiên thử do runner local cấp. Sau khi tắt món từ H08, S03 hiển thị hết món và bỏ nút thêm. Khi bật lại, nút thêm xuất hiện lại.
+- Nguyễn Hữu Thời đã review phần bật/tắt món và đề nghị dùng phiên #23 đã merge. Codex (L3) đồng bộ PR #48 với `main`, dùng `useCurrentUser()` trong H08, giữ cache theo quán và đời phiên, cập nhật README và bỏ phần đăng nhập riêng của nhánh. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/48#issuecomment-7938820047)
+- Codex kiểm tra lại sau review trên Windows với NestJS và PostgreSQL 16 thử riêng. `pnpm check` đạt 49 test mobile và 5 test backend. Bài thử Chrome dùng tài khoản được cấp, kiểm tra một lần làm mới phiên sau 401 mô phỏng, lỗi lưu rồi thử lại, trạng thái H08/S03, đổi từ quán A sang quán B và dữ liệu sau khi khởi động lại API. Đã xuất bundle Expo Web và Android. Kiểm thử SecureStore trên Development APK của bản ghép còn chờ. [Ảnh dùng dữ liệu thử](docs/testing/21/).
