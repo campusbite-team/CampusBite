@@ -223,8 +223,8 @@ Pull Request liên kết với Issue #16.
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
 - Thành viên quyết định: build APK release trên GitHub Actions cùng luồng CD, dùng API trên VPS.
-- Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README.
-- Kiểm chứng: xem kết quả build, chữ ký và cài thử ghi trong PR. Chưa thử trên máy Android 13 thật.
+- Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README, sửa lần chạm đầu trong `mobile/src/features/shop-orders/screens/ShopOrderScreen.tsx`.
+- Kiểm chứng: chạy hai vai trò trên máy ảo Android 15, kết quả ghi ở #36. Chưa thử trên điện thoại thật.
 
 ## Kết nối Expo và Firebase thật (#30, #32, #35)
 
