@@ -53,8 +53,9 @@ def matches(node, label):
 
 
 def find(label, *, enabled=False):
-    return next((node for node in snapshot() if matches(node, label)
-                 and (not enabled or node.get('enabled') == 'true')), None)
+    nodes = [node for node in snapshot() if matches(node, label)
+             and (not enabled or node.get('enabled') == 'true')]
+    return max(nodes, key=lambda node: node.get('clickable') == 'true', default=None)
 
 
 def swiped_find(label, *, enabled=False):

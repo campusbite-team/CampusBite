@@ -59,7 +59,7 @@ jobs:
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$sdkmanager"
           tools="$(dirname "$sdkmanager")"
-          "$sdkmanager" --install 'system-images;android-35;google_apis;x86_64' >/tmp/pr61-sdk.log 2>&1 || { tail -n 80 /tmp/pr61-sdk.log; exit 1; }
+          "$sdkmanager" --install 'emulator' 'system-images;android-35;google_apis;x86_64' >/tmp/pr61-sdk.log 2>&1 || { tail -n 80 /tmp/pr61-sdk.log; exit 1; }
           echo no | "$tools/avdmanager" create avd -n campusbite-pr61 -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd campusbite-pr61 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 >/tmp/pr61-emulator.log 2>&1 </dev/null &
