@@ -31,6 +31,12 @@
 - Phạm vi: danh sách quán tải thêm trang theo `nextCursor`, chi tiết quán và thực đơn, chi tiết món (số lượng, ghi chú), giỏ trong `mobile/src/stores/cart.ts`, màn xem nhanh giỏ `mobile/src/features/cart/`, component `RemoteImage`, `QuantityStepper`, hộp xác nhận `dialog.ts`, test `mobile/test/cart.test.ts`. Bỏ ảnh dự phòng `shop-fallback.jpg`; ảnh lỗi giờ hiện ô nền kem kèm icon.
 - Kiểm chứng: `pnpm check` (17 test mobile). Chạy trên máy ảo Android 15 với mock theo contract: tải trang 2 danh sách quán; quán đóng không thêm được món; món hết có nhãn "Hết món" và không chọn được; món ẩn không hiện; ảnh lỗi hiện ô thay thế; thực đơn rỗng; số lượng, ghi chú chuyển đúng sang giỏ; thêm món quán khác hỏi trước khi xoá giỏ; món vừa hết được cập nhật khi quay lại màn và khi mở lại app từ nền; mất mạng hiện "Chưa có kết nối mạng" và tự tải lại khi có mạng; lỗi 500 hiện thông báo và Thử lại tải được. Điều hướng: chi tiết quán và món nằm trong stack của tab Khám phá nên thanh tab luôn hiện; đổi tab rồi quay lại giữ đúng màn; bấm lại tab về đầu stack; từ giỏ quay về quán hoặc món thì giỏ đóng lại, nút Back lùi đúng thứ tự. Chưa thử với API thật vì cần đăng nhập (#23).
 
+## Tìm quán qua API (#45)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue.
+- Phạm vi: tham số `q`, `area`, `openOnly` trong `docs/api/openapi.yaml`; migration `202612220004_restaurant_search`, `backend/src/common/search.ts`, `backend/src/store.ts`; ô tìm trong `DiscoverScreen.tsx` và `useRestaurants.ts`.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` (thêm `backend/test/search.integration.mjs`) và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng có 33 quán. [Ảnh](docs/testing/45/). Chưa ghi nhận Thời tự kiểm thử độc lập.
+
 ## Đăng nhập, khôi phục phiên và điều hướng theo vai trò (#23)
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo** theo issue #23, API contract và [hướng dẫn tích hợp phiên của #18](docs/api/issue-18.md) (PR #49).

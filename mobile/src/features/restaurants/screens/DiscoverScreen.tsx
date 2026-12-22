@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -22,27 +22,33 @@ import { StateView } from '../../../shared/ui/StateView';
 import { PickupSelector } from '../../pickup/PickupSelector';
 import { CartBar } from '../components/CartBar';
 import { ShopCard } from '../components/ShopCard';
-import { matchRestaurant } from '../model';
 import { useRestaurants } from '../useRestaurants';
 import { shopHref } from '../routes';
+
+/** Đợi ngừng gõ 300ms mới tìm. Xoá hết chữ thì trả danh sách đầy đủ ngay. */
+function useDebounced(value: string) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), value ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return value && settled;
+}
 
 const promo = require('../../../../assets/images/promo-lunch.jpg');
 
 /** S01 · Khám phá. */
 export default function DiscoverScreen() {
   const router = useRouter();
-  const query = useRestaurants();
-  const online = useIsOnline();
   const [keyword, setKeyword] = useState('');
+  const search = useDebounced(keyword.trim());
+  const query = useRestaurants(search);
+  const online = useIsOnline();
   const [retrying, setRetrying] = useState(false);
   const state = screenState(query);
-  // Tìm trong các trang đã tải; contract chưa có tham số tìm kiếm phía server.
   const items = useMemo(
-    () =>
-      state.kind === 'ready'
-        ? state.data.pages.flatMap((page) => page.items).filter((r) => matchRestaurant(r, keyword))
-        : [],
-    [state, keyword],
+    () => (state.kind === 'ready' ? state.data.pages.flatMap((page) => page.items) : []),
+    [state],
   );
 
   function loadMore() {
@@ -71,7 +77,9 @@ export default function DiscoverScreen() {
         <TextInput
           value={keyword}
           onChangeText={setKeyword}
-          placeholder="Tìm món hoặc quán ăn"
+          placeholder="Tìm tên quán hoặc khu vực"
+          maxLength={100}
+          autoCorrect={false}
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           accessibilityLabel="Tìm quán"
@@ -138,12 +146,12 @@ export default function DiscoverScreen() {
               onRetry={retry}
               retrying={retrying}
             />
-          ) : keyword ? (
+          ) : search ? (
             <StateView
               state="empty"
               icon="search"
               title="Không tìm thấy quán phù hợp"
-              detail="Thử từ khoá ngắn hơn hoặc tên món khác."
+              detail="Thử từ khoá ngắn hơn, tên quán khác hoặc khu vực như “khu B”."
             />
           ) : (
             <StateView

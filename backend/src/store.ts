@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { searchPattern } from './common/search';
 import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, PreviewInput, QueryRestaurantsDto } from './customer/customer.dto';
@@ -126,16 +127,11 @@ export class Store {
   constructor(private readonly db: PrismaService) {}
 
   async listRestaurants({ q, area, openOnly, limit = 20, cursor }: QueryRestaurantsDto) {
-    const keyword = q?.trim();
+    const keyword = q && searchPattern(q);
     const where: Prisma.RestaurantWhereInput = {
       area,
       isOpen: openOnly || undefined,
-      OR: keyword
-        ? [
-            { name: { contains: keyword, mode: 'insensitive' } },
-            { address: { contains: keyword, mode: 'insensitive' } },
-          ]
-        : undefined,
+      searchText: keyword ? { contains: keyword } : undefined,
     };
     if (cursor && !(await this.db.restaurant.findFirst({ where: { ...where, id: cursor } })))
       throw new BadRequestException('Cursor không hợp lệ');

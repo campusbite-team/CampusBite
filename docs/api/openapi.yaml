@@ -309,6 +309,26 @@ paths:
             type: string
             minLength: 1
           description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
+        - in: query
+          name: q
+          schema:
+            type: string
+            maxLength: 100
+          example: com tam
+          description: Tìm trong tên và địa chỉ quán, không tìm tên món. Không phân biệt dấu và hoa thường. Bỏ qua khoảng
+            trắng hai đầu; chuỗi rỗng như không gửi. Dùng nextCursor của kết quả nào thì gửi lại đúng q đó.
+        - in: query
+          name: area
+          schema:
+            type: string
+          example: Ký túc xá khu B
+          description: Chỉ lấy quán có khu vực đúng bằng giá trị này.
+        - in: query
+          name: openOnly
+          schema:
+            type: boolean
+            default: false
+          description: true để chỉ lấy quán đang mở.
   /restaurants/{restaurantId}:
     get:
       operationId: restaurant
