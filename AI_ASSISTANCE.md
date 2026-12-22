@@ -166,3 +166,10 @@ Pull Request liên kết với Issue #16.
 - Nguyễn Thành Nam phụ trách. OpenAI Codex mức **L3**. Nam yêu cầu triển khai #31. Chưa ghi nhận mã tự viết hoặc kiểm thử độc lập của Nam trong phần này.
 - Codex bổ sung kiểm tra Docker trong `.github/workflows/ci.yml`, đóng gói Prisma, cấu hình Render, health controller, khởi động API, cấp tài khoản thử, kiểm thử trong `backend/test` và [hướng dẫn triển khai](backend/deploy/README.md).
 - Đã chạy `pnpm check`, build, integration và `pnpm --dir backend test:container` trên Windows. Docker thử hai vai xử lý đơn COD đủ năm mốc, nhận 503 khi ngắt PostgreSQL và 200 sau khi DB phục hồi. Sau khi restart, hai phía đọc đúng biên lai, lịch sử và thực đơn. Kiểm tra log không thấy mật khẩu thử hoặc JWT. Chưa triển khai và kiểm tra URL HTTPS công khai.
+
+## Tự deploy API lên VPS (#31)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**. Phần image, health check và kiểm thử phát hành do Nguyễn Thành Nam phụ trách, xem mục riêng.
+- Thành viên quyết định: dùng VPS và tên miền riêng, build trên GitHub Actions, VPS chỉ nhận image.
+- Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`.
+- Kiểm chứng: `test:integration`, `test:container`, đặt và xử lý một đơn qua HTTPS công khai, khởi động lại rồi đối chiếu, thử khóa deploy bị từ chối và thử tự quay về khi image hỏng.
