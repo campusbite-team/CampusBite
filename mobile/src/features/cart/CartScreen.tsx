@@ -1,4 +1,5 @@
-import { useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { recheckNetwork } from '../../shared/api/network';
 import { screenState } from '../../shared/api/queryState';
@@ -19,10 +20,14 @@ import {
   MAX_QUANTITY,
   cartBlocker,
   orderTotals,
+  toOrderLines,
   useCart,
   type CartLine,
   type CartShop,
 } from '../../stores/cart';
+import { useOrderAttempt } from '../../stores/attempt';
+import { usePickupSelection } from '../../stores/pickup';
+import { sameIntent } from '../checkout/placement';
 import { PickupSelector } from '../pickup/PickupSelector';
 import { usePickup, usePickupPoints } from '../pickup/usePickupPoints';
 import { editDishHref, shopHref } from '../restaurants/routes';
@@ -61,6 +66,16 @@ export default function CartScreen() {
 function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
   const router = useRouter();
   const clear = useCart((state) => state.clear);
+  const attempt = useOrderAttempt((state) => state.attempt);
+  const selectedId = usePickupSelection((state) => state.selectedId);
+  // Giỏ còn nguyên như lúc gửi thì gửi lại được để biết kết quả; đã sửa thì phải xem danh sách đơn.
+  const resendable =
+    !!attempt &&
+    sameIntent(attempt.body, {
+      ...attempt.body,
+      pickupPointId: selectedId ?? '',
+      items: toOrderLines({ shop, lines }),
+    });
   // Mở giỏ là tải lại quán và thực đơn, để giỏ đã lưu từ hôm trước hiện đúng giá, phí và món đã hết.
   const shopQuery = useRestaurant(shop.id);
   const menuQuery = useMenu(shop.id);
@@ -83,6 +98,20 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
       [shopQuery, menuQuery].some((query) => query.fetchStatus === 'paused'));
   const checking =
     !failed && (info.kind === 'loading' || menuQuery.isPending || pickup.kind === 'unknown');
+
+  // Quay lại từ thanh toán hoặc chọn điểm nhận thì tải lại giá, phí và giờ mở; lần mở đầu đã tự tải.
+  const { refetch: refetchShop } = shopQuery;
+  const { refetch: refetchMenu } = menuQuery;
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) {
+        void refetchShop();
+        void refetchMenu();
+      }
+      focusedOnce.current = true;
+    }, [refetchShop, refetchMenu]),
+  );
 
   async function retry() {
     if (!(await recheckNetwork())) return;
@@ -119,6 +148,16 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
               title={shop.name}
               action={{ label: 'Thêm món', onPress: () => router.dismissTo(shopHref(shop.id)) }}
             />
+            {attempt?.body.restaurantId === shop.id && (
+              <NoticeCard
+                icon="offline"
+                title="Lần đặt trước chưa rõ kết quả"
+                detail="Đơn có thể đã được tạo. Chạm để kiểm tra trước khi đặt lại."
+                onPress={() =>
+                  resendable ? router.push('/checkout') : router.dismissTo('/student/orders')
+                }
+              />
+            )}
             {!shopOpen && (
               <NoticeCard
                 icon="store"
