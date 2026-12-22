@@ -82,6 +82,8 @@ model Restaurant {
   isOpen             Boolean @default(true)
   deliveryFeeEnabled Boolean @default(false)
   deliveryFee        Int     @default(0)
+  /// Generated column, never written by the app. See migration 202612220004_restaurant_search.
+  searchText         String  @default(dbgenerated())
   dishes             Dish[]
   orders             Order[]
 }
