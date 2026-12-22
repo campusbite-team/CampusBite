@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { AppModule } from '../dist/app.module.js';
@@ -28,10 +29,84 @@ export async function checkNotifications(db) {
     await app.listen(0, '127.0.0.1');
     await createStudents(db);
     await checkDelivery(app, db, (await app.getUrl()) + '/api/v1');
+    await checkHistoricalNotifications(db, app.get(NotificationWorker));
   } finally {
     await app.close();
     await cleanOrders(db);
   }
+}
+
+async function checkHistoricalNotifications(db, worker) {
+  const inbox = (orderId) =>
+    db.notification.findMany({ where: { orderId }, orderBy: { version: 'asc' } });
+  const demo = await inbox(seededId(6));
+  assert.deepEqual(
+    demo.map((n) => [n.type, n.recipient, n.isRead]),
+    [
+      ['NEW_ORDER', 'shop:' + seededId(1), true],
+      ['PREPARING', 'student:' + seededId(20), true],
+    ],
+  );
+
+  const [{ started_at: rollout }] = await db.$queryRaw`
+    SELECT started_at FROM "_prisma_migrations"
+    WHERE migration_name = '202612220002_notifications' AND finished_at IS NOT NULL
+      AND rolled_back_at IS NULL`;
+  const before = new Date(rollout.getTime() - 60000);
+  const after = new Date(rollout.getTime() + 1000);
+  const active = await seedOrder(db, students.A, 'COD_PENDING', {
+    status: 'PREPARING',
+    version: 2,
+    history: {
+      create: [
+        { version: 1, status: 'PENDING', at: before },
+        { version: 2, status: 'PREPARING', at: after },
+      ],
+    },
+  });
+  // The original worker already collected both events. Only the first one is historical.
+  await worker.runOnce();
+  const [old, recent] = await inbox(active.id);
+  assert.equal(old.isRead, false);
+  assert.equal(recent.isRead, false);
+
+  // A second order has never been collected by the worker.
+  const statuses = ['PENDING', 'PREPARING', 'DELIVERING', 'ARRIVED', 'COMPLETED'];
+  const past = await seedOrder(db, students.B, 'COD_PENDING', {
+    status: 'COMPLETED',
+    version: statuses.length,
+    history: {
+      create: statuses.map((status, i) => ({ version: i + 1, status, at: before })),
+    },
+  });
+  const migration = readFileSync(
+    new URL(
+      '../prisma/migrations/202612220003_historical_notifications/migration.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await db.$executeRawUnsafe(migration);
+  const backfilled = await inbox(past.id);
+  assert.deepEqual(
+    backfilled.map((n) => [n.type, n.recipient, n.createdAt, n.isRead]),
+    [
+      ['NEW_ORDER', 'shop:' + past.restaurantId, before, true],
+      ['PREPARING', 'student:' + students.B, before, true],
+      ['DELIVERING', 'student:' + students.B, before, true],
+      ['ARRIVED', 'student:' + students.B, before, true],
+    ],
+  );
+  await db.$executeRawUnsafe(migration);
+  await worker.runOnce();
+  assert.deepEqual(await inbox(active.id), [{ ...old, isRead: true }, recent]);
+  assert.deepEqual(await inbox(past.id), backfilled);
+  assert.deepEqual(await inbox(seededId(6)), demo);
+  assert.equal(
+    await db.pushDelivery.count({ where: { eventId: { in: backfilled.map((n) => n.id) } } }),
+    0,
+  );
+  console.log('PASS notification rollout: demo, old events, preserved unread and repeat migration');
 }
 
 async function checkDelivery(app, db, base) {
