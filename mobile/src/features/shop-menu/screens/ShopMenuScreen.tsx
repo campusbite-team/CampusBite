@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork } from '../../../shared/api/network';
 import { screenState } from '../../../shared/api/queryState';
@@ -9,12 +8,30 @@ import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { StateView } from '../../../shared/ui/StateView';
+import { auth, useCurrentUser } from '../../auth/session';
 import { getShopMenu, type ShopMenuKey } from '../api/shopMenu';
 import { MenuDishCard } from '../components/MenuDishCard';
 
 export default function ShopMenuScreen() {
-  // #23 sẽ cấp danh tính quán. Hiện tại chỉ giữ cache riêng cho lần mở màn hình này.
-  const queryKey: ShopMenuKey = ['shop-menu', useId()];
+  const user = useCurrentUser();
+  const shopId = user?.role === 'SHOP' ? user.shopId : undefined;
+  const epoch = auth.epoch();
+
+  return (
+    <Screen>
+      <ScreenHeader title="Thực đơn" />
+      {shopId ? (
+        <ShopMenuContent key={`${shopId}:${epoch}`} queryKey={['shop-menu', shopId, epoch]} />
+      ) : (
+        <View style={s.content}>
+          <StateView state="failure" failure={{ kind: 'auth' }} />
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+function ShopMenuContent({ queryKey }: { queryKey: ShopMenuKey }) {
   const query = useQuery({
     queryKey,
     queryFn: ({ signal }) => getShopMenu(signal),
@@ -31,46 +48,43 @@ export default function ShopMenuScreen() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader title="Thực đơn" />
-      <ScrollView
-        contentContainerStyle={s.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void refresh()}
-            tintColor={colors.brand}
-            colors={[colors.brand]}
-          />
-        }
-      >
-        {state.kind === 'loading' && <StateView state="loading" label="Đang tải thực đơn" />}
-        {state.kind === 'failure' && (
-          <StateView
-            state="failure"
-            failure={state.failure}
-            onRetry={() => void refresh()}
-            retrying={query.isRefetching}
-          />
-        )}
-        {state.kind === 'ready' && (
-          <>
-            {refreshFailure && (
-              <NoticeCard
-                title="Chưa tải được thực đơn mới"
-                detail="Đang hiển thị dữ liệu lần tải trước. Kéo xuống để thử lại."
-              />
-            )}
-            {state.data.length === 0 && (
-              <StateView state="empty" icon="menu" title="Chưa có món nào" />
-            )}
-            {state.data.map((dish) => (
-              <MenuDishCard key={dish.id} dish={dish} queryKey={queryKey} />
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </Screen>
+    <ScrollView
+      contentContainerStyle={s.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={query.isRefetching}
+          onRefresh={() => void refresh()}
+          tintColor={colors.brand}
+          colors={[colors.brand]}
+        />
+      }
+    >
+      {state.kind === 'loading' && <StateView state="loading" label="Đang tải thực đơn" />}
+      {state.kind === 'failure' && (
+        <StateView
+          state="failure"
+          failure={state.failure}
+          onRetry={() => void refresh()}
+          retrying={query.isRefetching}
+        />
+      )}
+      {state.kind === 'ready' && (
+        <>
+          {refreshFailure && (
+            <NoticeCard
+              title="Chưa tải được thực đơn mới"
+              detail="Đang hiển thị dữ liệu lần tải trước. Kéo xuống để thử lại."
+            />
+          )}
+          {state.data.length === 0 && (
+            <StateView state="empty" icon="menu" title="Chưa có món nào" />
+          )}
+          {state.data.map((dish) => (
+            <MenuDishCard key={dish.id} dish={dish} queryKey={queryKey} />
+          ))}
+        </>
+      )}
+    </ScrollView>
   );
 }
 

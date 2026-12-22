@@ -2,7 +2,7 @@ import type { QueryClient, UseMutationOptions } from '@tanstack/react-query';
 import { api, requireApiUrl } from '../../../shared/api/client';
 import { menuDish, shopMenu, type MenuDish } from '../model';
 
-export type ShopMenuKey = readonly ['shop-menu', string];
+export type ShopMenuKey = readonly ['shop-menu', shopId: string, epoch: number];
 type AvailabilityChange = { dishId: string; isAvailable: boolean };
 
 export async function getShopMenu(signal?: AbortSignal) {

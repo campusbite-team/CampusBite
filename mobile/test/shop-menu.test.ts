@@ -6,7 +6,7 @@ import { dishAvailabilityMutation, getShopMenu } from '../src/features/shop-menu
 import type { MenuDish } from '../src/features/shop-menu/model';
 import { api, createQueryClient } from '../src/shared/api/client';
 
-const queryKey = ['shop-menu', 'shop-fixture'] as const;
+const queryKey = ['shop-menu', 'shop-fixture', 1] as const;
 const dish: MenuDish = {
   id: '00000000-0000-4000-8000-000000000003',
   name: 'Bún bò',
