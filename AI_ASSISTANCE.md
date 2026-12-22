@@ -113,7 +113,9 @@ Pull Request liên kết với Issue #16.
 - Tính chọn triển khai #27 theo kế hoạch, mở PR để nhóm xem trước và đợi các phụ thuộc trước khi merge. Codex viết màn danh sách, chi tiết, nhận hoặc từ chối đơn trong `mobile/src/features/shop-orders/`, nối điều hướng tại `mobile/app/shop/`, thêm thẻ đơn chờ ở màn tổng quan và viết `mobile/test/shop-orders.test.ts`.
 - Codex chạy `pnpm check` trên Windows. 21 test mobile và 3 test backend đạt. Bốn test mới bao phủ lựa chọn ETA và lý do, phân trang và phiên bản đơn, cache theo phiên và các phản hồi API theo hợp đồng.
 - Codex xuất bundle Expo Web và Android. Chrome với viewport điện thoại và API mô phỏng đã qua các ca tải đơn mới, lọc và phân trang, tải lại sau lỗi, nhận và từ chối đơn, bỏ thao tác lặp và tải lại sau xung đột 409. [Ảnh kiểm thử dùng dữ liệu giả](docs/testing/27/).
-- Chưa ghi nhận Tính tự kiểm thử hoặc thành viên khác review #27. Nghiệm thu cần phiên đăng nhập và API thật từ #23, #24, #25, cùng bài thử hai thiết bị với người phụ trách #28.
+- Nguyễn Hữu Thời review #27, hòa giải Tổng quan quán với phiên #52 và kiểm tra nhận đơn với ETA 20 phút trên web bằng tài khoản thử. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7938819251)
+- Codex (L3) đồng bộ `main` có #24 và #25, tái hiện việc mở lại chi tiết ở lượt thứ hai và đặt danh sách làm màn gốc của stack khi vào chi tiết từ Tổng quan. Chromium với NestJS và PostgreSQL thử đạt hai lượt mở từ Tổng quan rồi quay về danh sách, cùng ca mở và quay lại từ danh sách. `pnpm check` và `pnpm test:integration` đạt. [Ảnh danh sách dùng dữ liệu thử](docs/testing/27/orders-after-home-back.png)
+- Chưa ghi nhận Tính tự kiểm thử bản sau review. Nghiệm thu còn ca Android và đối chiếu hai thiết bị với người phụ trách #28.
 
 ## Thực đơn của quán trên H08 (#21)
 
