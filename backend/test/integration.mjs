@@ -39,6 +39,7 @@ let tokens;
 let checkout;
 let transitions;
 async function api(fn) {
+  const revision = 'a'.repeat(40);
   const child = fork('dist/main.js', [], {
     env: {
       ...process.env,
@@ -47,6 +48,7 @@ async function api(fn) {
       PORT: '0',
       API_HOST: '127.0.0.1',
       TRUST_PROXY: trustProxy,
+      APP_REVISION: revision,
     },
     silent: true,
   });
@@ -67,6 +69,19 @@ async function api(fn) {
     // The proxy-only run must not repeat checkout replay on an already accepted order.
     if (fn === checkProxyLimit) return await checkProxyLimit(url + '/api/v1');
     const swagger = await (await fetch(url + '/docs-json')).json();
+    const health = await fetch(url + '/api/v1/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(
+      await health.json(),
+      contract.paths['/health'].get.responses['200'].content['application/json'].examples.ready
+        .value,
+    );
+    assert.equal(health.headers.get('x-campusbite-commit'), revision);
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    const probe = swagger.paths['/api/v1/health'].get;
+    assert.equal(probe.operationId, 'health');
+    assert.ok(!probe.security?.length && probe.responses['503']);
+    console.log('PASS public health, PostgreSQL readiness and commit header');
     checkTransitionDocs(swagger, contract);
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;
