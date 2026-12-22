@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { create, AxiosError, CanceledError, type AxiosAdapter } from 'axios';
 import { beginCheckout } from '../src/features/checkout/submit';
+import { installAuth } from '../src/shared/api/auth';
 import {
   anonymousId,
   endpoint,
@@ -229,4 +230,35 @@ test('sync and async SDK errors never reject a successful checkout, nor does mis
     },
   );
   assert.equal(disabled.checkout().reference, undefined);
+});
+
+test('a request retried after a token refresh is counted once, by its final outcome', async () => {
+  // Same order as shared/api/client.ts: installAuth first, then observe.
+  async function run(refreshed: string | undefined, retryStatus = 200) {
+    const events: Metric[] = [];
+    const client = create({
+      adapter: async (config) => {
+        const status = config.headers.get('Authorization') === 'Bearer old' ? 401 : retryStatus;
+        const response = { config, data: {}, headers: {}, status, statusText: '' };
+        if (status >= 400)
+          throw new AxiosError('private', String(status), config, undefined, response);
+        return response;
+      },
+    });
+    installAuth(client, () => ({
+      accessToken: () => 'old',
+      epoch: () => 1,
+      refresh: async () => refreshed,
+    }));
+    metrics(
+      fixed,
+      (event) => void events.push(event),
+      () => anonymousId(randomUUID()),
+    ).observe(client);
+    await client.get('/orders').catch(() => {});
+    return events.map((event) => (event.name === 'api_call' ? event.outcome : event.name));
+  }
+  assert.deepEqual(await run('new'), ['ok']);
+  assert.deepEqual(await run(undefined), ['auth']);
+  assert.deepEqual(await run('new', 500), ['server']);
 });
