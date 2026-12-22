@@ -31,6 +31,12 @@
 - Phạm vi: danh sách quán tải thêm trang theo `nextCursor`, chi tiết quán và thực đơn, chi tiết món (số lượng, ghi chú), giỏ trong `mobile/src/stores/cart.ts`, màn xem nhanh giỏ `mobile/src/features/cart/`, component `RemoteImage`, `QuantityStepper`, hộp xác nhận `dialog.ts`, test `mobile/test/cart.test.ts`. Bỏ ảnh dự phòng `shop-fallback.jpg`; ảnh lỗi giờ hiện ô nền kem kèm icon.
 - Kiểm chứng: `pnpm check` (17 test mobile). Chạy trên máy ảo Android 15 với mock theo contract: tải trang 2 danh sách quán; quán đóng không thêm được món; món hết có nhãn "Hết món" và không chọn được; món ẩn không hiện; ảnh lỗi hiện ô thay thế; thực đơn rỗng; số lượng, ghi chú chuyển đúng sang giỏ; thêm món quán khác hỏi trước khi xoá giỏ; món vừa hết được cập nhật khi quay lại màn và khi mở lại app từ nền; mất mạng hiện "Chưa có kết nối mạng" và tự tải lại khi có mạng; lỗi 500 hiện thông báo và Thử lại tải được. Điều hướng: chi tiết quán và món nằm trong stack của tab Khám phá nên thanh tab luôn hiện; đổi tab rồi quay lại giữ đúng màn; bấm lại tab về đầu stack; từ giỏ quay về quán hoặc món thì giỏ đóng lại, nút Back lùi đúng thứ tự. Chưa thử với API thật vì cần đăng nhập (#23).
 
+## Tìm quán qua API (#45)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue.
+- Phạm vi: tham số `q`, `area`, `openOnly` trong `docs/api/openapi.yaml`; migration `202612220004_restaurant_search`, `backend/src/common/search.ts`, `backend/src/store.ts`; ô tìm trong `DiscoverScreen.tsx` và `useRestaurants.ts`.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` (thêm `backend/test/search.integration.mjs`) và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng có 33 quán. [Ảnh](docs/testing/45/). Chưa ghi nhận Thời tự kiểm thử độc lập.
+
 ## Đăng nhập, khôi phục phiên và điều hướng theo vai trò (#23)
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo** theo issue #23, API contract và [hướng dẫn tích hợp phiên của #18](docs/api/issue-18.md) (PR #49).
@@ -38,6 +44,20 @@
 - Phạm vi: `mobile/src/features/auth/` (phiên, kho bảo mật, màn đăng nhập), `mobile/src/shared/api/auth.ts` (gắn token, làm mới phiên khi 401), `mobile/src/shared/ui/TextField.tsx`, chặn khu vực theo vai trong `mobile/app/_layout.tsx`, `mobile/app/index.tsx`, `app/login.tsx`, S15 và H01; bỏ `mobile/src/stores/role.ts`; test `mobile/test/auth.test.ts`.
 - Kiểm chứng: `pnpm check` (37 test mobile, trong đó 20 test phiên dùng axios giả). `/code-review` tìm 3 lỗi (request của tài khoản cũ bị gửi lại bằng token tài khoản mới, dùng chung lần làm mới của phiên trước, đăng xuất không thu hồi phiên khi thiếu hoặc hết hạn access token); đã sửa và thêm test. Cố ý phá từng chỗ sửa để chắc test bắt được. Chạy bản web với backend của PR #49 và PostgreSQL local: đăng nhập sai, mất mạng, sinh viên và quán vào đúng khu vực, mở đường dẫn khu vực khác vai bị đưa về khu của mình, đổi tài khoản rồi bấm Back không quay lại, phiên bị thu hồi trên server thì về màn đăng nhập với thông báo hết hạn. Chạy trên máy ảo Android 15 với bản dev: sinh viên và quán đăng nhập vào đúng khu vực, tắt hẳn app rồi mở lại vẫn vào thẳng (phiên khôi phục từ expo-secure-store), đổi tài khoản rồi bấm Back thì thoát app. Bản web giữ phiên trong bộ nhớ nên tải lại trang phải đăng nhập lại.
 - Khi ghép với đo lường #32 (PR #47): Claude Code đăng ký interceptor đo lường sau `installAuth` và sửa `observe` trong `mobile/src/shared/analytics/metrics.ts` để request được làm mới token rồi gửi lại chỉ đếm một lần theo kết quả cuối. Test mới trong `mobile/test/analytics.test.ts` đỏ trước khi sửa (đếm hai lần `ok`), xanh sau khi sửa; `pnpm check` 46 test mobile.
+
+## Giỏ hàng và điểm nhận mặc định (#20)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue và Figma S05, S16, S17.
+- Phạm vi: `mobile/src/features/cart/CartScreen.tsx`, `mobile/src/stores/cart.ts`, `draft.ts`, `draftFiles*.ts`, phần đối chiếu điểm nhận trong `mobile/src/features/pickup/`, nối lưu giỏ với phiên trong `mobile/src/features/auth/session.ts` và màn giữ chỗ `CheckoutScreen.tsx` cho #26.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng. Dev build cũ cần thay tạm `expo-crypto` lúc chạy, thay đổi đó không commit. [Ảnh](docs/testing/20/).
+- Chưa ghi nhận Thời tự kiểm thử độc lập. Chưa thử trên điện thoại thật.
+
+## Thanh toán và gửi đơn (#26)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue, `docs/api/issue-24.md` và Figma S06. S06Q, S21, S22 dựng theo danh sách thành phần của Figma, chưa đối chiếu với ảnh.
+- Phạm vi: `mobile/src/features/checkout/`, `mobile/src/stores/attempt.ts`, phần lưu yêu cầu dở trong `mobile/src/stores/draft.ts`, `mobile/src/shared/uuid*.ts`, cảnh báo và tải lại khi quay về trong `CartScreen.tsx`, `mobile/test/checkout.test.ts`.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng. Mất phản hồi được giả lập bằng proxy cắt kết nối sau khi server xử lý xong. Dev build cũ cần thay tạm `expo-crypto` lúc chạy, thay đổi đó không commit. [Ảnh](docs/testing/26/).
+- Chưa ghi nhận Thời tự kiểm thử độc lập. Chưa thử trên điện thoại thật.
 
 ## Lưu trữ backend và đối chiếu API (#16)
 
@@ -99,6 +119,10 @@ Pull Request liên kết với Issue #16.
 - Trong `mobile/src/features/orders/`, AI viết timeline, mở trình quay số, xác nhận hủy, đồng bộ theo phiên và xử lý xung đột. AI thêm `mobile/test/tracking.test.ts` và `mobile/test/tracking.integration.ts` để gọi API thật trên localhost.
 - Kiểm tra bằng `pnpm check`, test tích hợp PostgreSQL và [kịch bản theo dõi đơn](docs/testing/28/README.md). Hai phiên Expo web đọc qua NestJS. Thay đổi từ quán được mô phỏng trong DB thử, còn phản hồi hủy trên web dùng mẫu OpenAPI. Bài tích hợp riêng dùng client mobile, Nest và PostgreSQL của #43 để kiểm tra hủy, vào lịch sử và tải lại khi nhận 409. Cần thử trên hai thiết bị với API #25, bao gồm lúc quán nhận đơn đồng thời với sinh viên hủy.
 - Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, đổi test tích hợp sang API quán #25, vòng xoay làm mới chỉ hiện khi người dùng tự kéo.
+
+## #28 và #32 — Kiểm thử chung trên API đặt đơn
+
+- Minh (`hminh1805`) dùng OpenAI Codex mức L3 để mở rộng `mobile/test/tracking.integration.ts` và cập nhật `docs/testing/28`, `docs/testing/32`. Minh yêu cầu làm trước các ca còn thiếu. Codex đối chiếu dữ liệu quán và sinh viên trên NestJS và PostgreSQL, mô phỏng lỗi mạng và kiểm tra gửi lại cùng lượt với bộ thu trong bộ nhớ. Chưa kiểm thử độc lập trên hai điện thoại hoặc dashboard Firebase.
 
 ## Báo giá và tạo đơn một lần (#24)
 
@@ -169,3 +193,35 @@ Pull Request liên kết với Issue #16.
 - Kiểm chứng tự động trên Windows với Node 24, Docker Desktop và PostgreSQL 16 (`campusbite_test` cô lập): `pnpm check` (gồm format, lint, typecheck, OpenAPI contract, 60/60 test mobile và 13/13 test backend), `pnpm --dir backend run build` và `pnpm test:integration` đều đạt. Các ca mới gồm chặn QR cho `COD`/`PENDING`/`CANCELLED`/`REJECTED`/`PAID`, tạo `Payment` nguyên tử khi nhận đơn QR, truy cập chéo 401/403/404, validate UUID và `reason`, lặp/stale `If-Match`, từ chối rồi báo lại, tranh chấp đồng thời `confirm` vs `reject` (`[200, 412]`), không đảo đơn đã `PAID`, giữ nguyên `status`/`history` và bền vững sau khi khởi động lại API.
 - Khi Tính yêu cầu hoàn thiện #29, Codex ghép `main` có #51, #55 và #46, giữ mã và test Antigravity đã soạn rồi sửa `backend/src/store.ts` và bổ sung hồi quy trong `backend/test/payment.integration.mjs`. Với đơn cũ chưa có `Payment`, bản trước sửa trả hai lỗi `500` trong tám lượt đọc đồng thời. Bản sửa đạt tám lượt `200` với cùng dữ liệu và giữ thao tác đọc không ghi DB. Xác nhận tạo bản ghi audit, gửi lại giữ giá trị audit và hai vai đọc cùng `PAID` sau khi khởi động lại. Codex kiểm tra lại ví dụ JSON và cập nhật hướng dẫn cho #34.
 - Chưa ghi nhận review hay kiểm thử độc lập của thành viên trên PR. Chưa tích hợp giao diện mobile (#34) và chưa bổ sung thông báo `PAYMENT_CONFIRMED`/`PAYMENT_REJECTED` (ngoài phạm vi #29).
+
+## Giao và hoàn tất đơn của quán (#33)
+
+- Người phụ trách là Triệu Quốc Tính (`t1nh233`). OpenAI Codex hỗ trợ ở mức **L3 — phần lớn bản hiện thực ban đầu do AI tạo**.
+- Tính chọn triển khai theo kế hoạch ưu tiên COD và trao đổi về việc mở PR nháp trong lúc chờ tích hợp. Codex đồng bộ nền #27, nối ba mốc giao hàng, trình quay số, xác nhận thanh toán và bộ đếm server trong `mobile/src/features/shop-orders/` và `mobile/src/features/shop-home/`. Codex bổ sung ca kiểm tra trong `mobile/test/shop-orders.test.ts`.
+- Codex chạy `pnpm check` trên Windows, đạt 31 test mobile và 3 test backend. Đã xuất bundle Expo Web và Android. Chrome và API mô phỏng đã qua ca COD, ngắt mạng, mất phản hồi sau khi lưu, hai trang quán cùng hoàn tất, phương án xem số khi thiếu trình quay số và điều kiện QR đã thanh toán. [Ảnh dùng dữ liệu giả](docs/testing/33/).
+- Codex đồng bộ PR #54 với bản #27 sau review. Màn Tổng quan giữ phiên #23 và điều hướng của #27, đồng thời đọc `completedToday` theo phiên quán. Trên Windows, `pnpm check` đạt 55 test mobile và 8 test backend. Build NestJS, `pnpm test:integration` với PostgreSQL 16 thử riêng và xuất bundle Android đều đạt.
+- Codex ghép #28 trong checkout thử riêng, dùng hai phiên quán và một phiên sinh viên trên Chromium với tài khoản thử, NestJS và PostgreSQL 16. Luồng COD giữ ETA 20 phút và đồng bộ đến `COMPLETED`. Khi mất phản hồi sau khi lưu `ARRIVED`, app tải lại đơn và chỉ gửi một `PATCH ARRIVED`. Hai phiên cùng xác nhận bàn giao nhận một `200` và một `409`, tạo đúng một sự kiện hoàn tất, ghi COD `PAID` và tăng bộ đếm một lần. Đơn hủy, từ chối và QR chưa thanh toán không làm tăng bộ đếm. [Minh chứng phía quán](docs/testing/33/shop-completed-api.png) · [Minh chứng phía sinh viên](docs/testing/33/student-completed-api.png)
+- Codex đồng bộ #54 với `aee2f11` của #51, gồm bản sửa `signal.aborted` của Thời và #28 trên `main`. `pnpm check` đạt 66 test mobile và 8 test backend. Codex chạy lại luồng COD, ngắt mạng, mất phản hồi và hoàn tất đồng thời trên ba hồ sơ Chromium với API thật khi bỏ `AbortSignal.prototype.throwIfAborted`. Các ca đều đạt. Trình quay số và luồng hai thiết bị thật vẫn cần nghiệm thu.
+- Nguyễn Hữu Thời kiểm thử #54 trên máy ảo Android 15 với API thật và phát hiện thao tác bấm hai lần có thể đưa đơn từ `PREPARING` đến `ARRIVED`. Thời đã kiểm tra COD hoàn tất, trình quay số, mất mạng, xung đột giữa hai phiên quán và xác nhận bàn giao lặp. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/54#issuecomment-7941663253)
+- Theo phản hồi của Thời, Codex thêm bước xác nhận có tên điểm nhận trong `mobile/src/features/shop-orders/screens/ShopOrderScreen.tsx`. Quán chỉ báo `ARRIVED` khi xác nhận trong hộp thoại. Trên Chromium với NestJS và PostgreSQL thử, hai lần bấm cùng vị trí cách 150 ms và 350 ms tái hiện nhảy mốc ở bản cũ. Bản sửa giữ `DELIVERING` khi đóng hộp xác nhận, khóa xác nhận lúc offline và chỉ gửi một `PATCH ARRIVED` khi xác nhận hai lần. Luồng COD đến `COMPLETED`, hai phiên quán hoàn tất đồng thời, `pnpm check` và `pnpm test:integration` đều đạt. [Ảnh dùng dữ liệu thử](docs/testing/33/arrival-confirmation.png)
+- Chưa ghi nhận Tính tự kiểm thử #33. Bản sửa đã xuất bundle Android và còn chờ kiểm tra lại trên máy ảo. Ca hai thiết bị thật được theo dõi ở #33.
+
+## CI và triển khai backend (#31)
+
+- Nguyễn Thành Nam phụ trách. OpenAI Codex mức **L3**. Nam yêu cầu triển khai #31. Chưa ghi nhận mã tự viết hoặc kiểm thử độc lập của Nam trong phần này.
+- Codex bổ sung kiểm tra Docker trong `.github/workflows/ci.yml`, đóng gói Prisma, cấu hình Render, health controller, khởi động API, cấp tài khoản thử, kiểm thử trong `backend/test` và [hướng dẫn triển khai](backend/deploy/README.md).
+- Đã chạy `pnpm check`, build, integration và `pnpm --dir backend test:container` trên Windows. Docker thử hai vai xử lý đơn COD đủ năm mốc, nhận 503 khi ngắt PostgreSQL và 200 sau khi DB phục hồi. Sau khi restart, hai phía đọc đúng biên lai, lịch sử và thực đơn. Kiểm tra log không thấy mật khẩu thử hoặc JWT. Chưa triển khai và kiểm tra URL HTTPS công khai.
+
+## Tự deploy API lên VPS (#31)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**. Phần image, health check và kiểm thử phát hành do Nguyễn Thành Nam phụ trách, xem mục riêng.
+- Thành viên quyết định: dùng VPS và tên miền riêng, build trên GitHub Actions, VPS chỉ nhận image.
+- Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`.
+- Kiểm chứng: `test:integration`, `test:container`, đặt và xử lý một đơn qua HTTPS công khai, khởi động lại rồi đối chiếu, thử khóa deploy bị từ chối và thử tự quay về khi image hỏng.
+
+## Build và phát hành APK Android (#36)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Thành viên quyết định: build APK release trên GitHub Actions cùng luồng CD, dùng API trên VPS.
+- Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README.
+- Kiểm chứng: xem kết quả build, chữ ký và cài thử ghi trong PR. Chưa thử trên máy Android 13 thật.

@@ -24,7 +24,10 @@ function validationFields(
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Never forward raw Prisma exceptions or request data to hosting logs.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    ...(process.env.NODE_ENV === 'production' ? { logger: false, abortOnError: false } : {}),
+  });
   // Express resolves req.ip from the socket and the trusted end of X-Forwarded-For.
   // Leave direct clients untrusted unless the operator explicitly configures ingress.
   const proxy = process.env.TRUST_PROXY?.trim();
@@ -48,7 +51,7 @@ async function bootstrap() {
         }),
     }),
   );
-  app.enableCors();
+  app.enableCors({ exposedHeaders: ['X-CampusBite-Commit'] });
 
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
@@ -81,7 +84,10 @@ async function bootstrap() {
   const url = await app.getUrl();
   app.get(NotificationWorker).start();
   process.send?.({ url });
-  console.log(`CampusBite API v1 đang chạy tại ${url}/docs`);
+  console.log(`CampusBite API v1 listening on port ${new URL(url).port}`);
 }
 
-bootstrap();
+bootstrap().catch(() => {
+  console.error('CampusBite startup failed. Check the environment and listening port.');
+  process.exit(1);
+});

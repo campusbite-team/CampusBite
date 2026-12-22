@@ -118,7 +118,7 @@ export async function checkAuth(base, db, swagger) {
     assert.equal(error.code, 'INVALID_CREDENTIALS');
   }
   assert.equal(await db.authSession.count(), 0);
-  const publicPaths = ['/auth/register', '/auth/login', '/auth/refresh'];
+  const publicPaths = ['/auth/register', '/auth/login', '/auth/refresh', '/health'];
   for (const [path, operations] of Object.entries(swagger.paths)) {
     const route = path.replace(/^\/api\/v1/, '');
     if (publicPaths.includes(route)) continue;

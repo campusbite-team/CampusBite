@@ -31,7 +31,7 @@ const uuid = z.uuid();
 /** S04 · Chi tiết món: ghi chú, số lượng và thêm vào giỏ. */
 export default function DishScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id: string; dishId: string }>();
+  const params = useLocalSearchParams<{ id: string; dishId: string; from?: string }>();
   const valid = uuid.safeParse(params.id).success && uuid.safeParse(params.dishId).success;
   const shopId = valid ? params.id : undefined;
   const shopQuery = useRestaurant(shopId);
@@ -48,8 +48,12 @@ export default function DishScreen() {
   );
   const remove = useCart((state) => state.remove);
 
-  const goBack = () =>
-    router.canGoBack() ? router.back() : router.replace(shopId ? shopHref(shopId) : '/student');
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(shopId ? shopHref(shopId) : '/student');
+    // Mở từ "Sửa món" trong giỏ thì sửa xong quay lại giỏ.
+    if (params.from === 'cart') router.push('/cart');
+  };
 
   const failure =
     shop.kind === 'failure' ? shop.failure : dishes.kind === 'failure' ? dishes.failure : undefined;

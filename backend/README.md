@@ -3,9 +3,16 @@
 API MVP cho CampusBite gồm tài khoản, phiên và nghiệp vụ của sinh viên và quán.
 Swagger UI có **Try it out** để gọi API trực tiếp tại `/docs`.
 
+## Triển khai HTTPS và CI (#31)
+
+Xem [hướng dẫn triển khai, biến môi trường, tài khoản thử và rollback](deploy/README.md). [GitHub Actions](https://github.com/campusbite-team/CampusBite/actions/workflows/ci.yml) cài dependency theo lockfile, kiểm tra mã và OpenAPI, build API, chạy migration và integration test với PostgreSQL tách biệt. Bước `pnpm --dir backend test:container` còn kiểm tra image với một DB tạm mới, hai vai trò, mất kết nối DB và khởi động lại.
+
+- `GET /api/v1/health` trả 200 và `{"status":"ok"}` khi truy vấn được bảng đơn. Nếu DB lỗi, API trả 503 `NOT_READY`. Header `X-CampusBite-Commit` cho biết SHA bản đang chạy.
+- Với DB tích hợp, liên hệ người phụ trách backend để nhận riêng tài khoản thử đúng vai qua kênh bảo mật. Không dùng mật khẩu local. Để xác minh từ mạng ngoài, chạy [kiểm thử HTTPS trước và sau khi restart](deploy/README.md#kiểm-tra-sau-khi-triển-khai).
+
 ## Chạy local
 
-Dùng [hướng dẫn ở root](../README.md#chạy-ứng-dụng-từ-bản-clone-mới) để cài pnpm, PostgreSQL và chạy API. Build Docker từ root với `docker build -f backend/Dockerfile .`. Khi chạy container, cấp `DATABASE_URL` trỏ tới PostgreSQL mà container truy cập được.
+Dùng [hướng dẫn ở root](../README.md#chạy-ứng-dụng-từ-bản-clone-mới) để cài pnpm, PostgreSQL và chạy API. Nếu dùng Docker, xem [cách build với mã commit](deploy/README.md#vòng-đời-bản-phát-hành). Container tự chạy migration trên PostgreSQL được cấp qua `DATABASE_URL` khi khởi động.
 
 Khi chạy ngoài môi trường dev, cấp thêm `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` qua biến môi trường. Dùng hai khóa ngẫu nhiên khác nhau, mỗi khóa tối thiểu 32 byte. API dừng khi thiếu khóa, khóa quá ngắn hoặc trùng nhau. Chỉ dùng dữ liệu giả trên server demo.
 

@@ -1,0 +1,32 @@
+# Used only by test/container.mjs with an isolated, randomly named Compose project.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: campusbite_test
+      POSTGRES_USER: runner
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U runner -d campusbite_test']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+      args:
+        APP_REVISION: ${TEST_REVISION:?}
+    environment:
+      DATABASE_URL: postgresql://runner:${TEST_DB_PASSWORD:?}@db:5432/campusbite_test
+      PORT: '8080'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
+      CAMPUSBITE_DEMO: 'true'
+      STUDENT1_PASSWORD: ${STUDENT1_PASSWORD:?}
+      SHOP1_PASSWORD: ${SHOP1_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1::8080'

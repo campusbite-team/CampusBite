@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -19,10 +19,26 @@ import type { ShopOrderAccount } from '../api/orders';
 import { OrderChoice } from '../components/OrderChoice';
 import { ShopOrderAccess } from '../components/ShopOrderAccess';
 import { ShopOrderCard } from '../components/ShopOrderCard';
-import { etaMinutes, etaOptions, rejectReason, rejectReasons, type OrderAction } from '../model';
+import { ShopOrderDelivery } from '../components/ShopOrderDelivery';
+import {
+  canApplyOrderAction,
+  etaMinutes,
+  etaOptions,
+  nextDeliveryStatus,
+  rejectReason,
+  rejectReasons,
+  type OrderAction,
+  type ShopOrder,
+} from '../model';
+import { applyOrderToCache, shopOrderKeys } from '../orderCache';
 import { useAdvanceShopOrder, useShopOrder } from '../orderQueries';
 
 const orderForm = z.object({ eta: etaMinutes.optional(), reason: rejectReason.optional() });
+const dialogTitles = {
+  ARRIVED: 'Xác nhận đã tới điểm nhận',
+  COMPLETED: 'Xác nhận bàn giao',
+  REJECTED: 'Từ chối đơn',
+};
 
 export default function ShopOrderScreen() {
   const { id } = useLocalSearchParams();
@@ -39,7 +55,13 @@ export default function ShopOrderScreen() {
       <ScreenHeader title="Chi tiết đơn" onBack={back} />
       {orderId.success ? (
         <ShopOrderAccess>
-          {(account) => <OrderDetails key={orderId.data} account={account} id={orderId.data} />}
+          {(account) => (
+            <OrderDetails
+              key={`${account.userId}:${orderId.data}`}
+              account={account}
+              id={orderId.data}
+            />
+          )}
         </ShopOrderAccess>
       ) : (
         <View style={s.content}>
@@ -51,11 +73,13 @@ export default function ShopOrderScreen() {
 }
 
 function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }) {
+  const router = useRouter();
+  const client = useQueryClient();
   const query = useShopOrder(account, id);
   const mutation = useAdvanceShopOrder(account, id);
   const online = useIsOnline();
   const sending = useRef(false);
-  const [showReasons, setShowReasons] = useState(false);
+  const [dialog, setDialog] = useState<keyof typeof dialogTitles>();
   const [mustRefresh, setMustRefresh] = useState(false);
   const [warning, setWarning] = useState<string>();
   const [saving, setSaving] = useState<OrderAction['status']>();
@@ -63,17 +87,22 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
     resolver: zodResolver(orderForm),
   });
   const { eta, reason } = useWatch({ control });
+  const detailKey = shopOrderKeys.detail(account, id);
   const failure = query.error ? classifyError(query.error) : undefined;
   const disabled = !!saving || mustRefresh || !online || query.isFetching || !!failure;
 
   async function refresh(checkNetwork = true) {
     if (checkNetwork && !(await recheckNetwork())) return;
-    const result = await query.refetch({ cancelRefetch: false });
-    if (result.isSuccess) setMustRefresh(false);
+    const result = await query.refetch();
+    if (result.isSuccess && client.getQueryData(detailKey)) {
+      applyOrderToCache(client, account, result.data);
+      setMustRefresh(false);
+    }
   }
 
   async function submit(action: OrderAction) {
-    if (sending.current || disabled || query.data?.status !== 'PENDING') return;
+    const latest = client.getQueryData<ShopOrder>(detailKey);
+    if (sending.current || disabled || !latest || !canApplyOrderAction(latest, action)) return;
     sending.current = true;
     setSaving(action.status);
     setWarning(undefined);
@@ -88,9 +117,11 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           ? 'Trạng thái đơn đã thay đổi. Vui lòng kiểm tra thông tin mới nhất.'
           : 'Chưa xác nhận được thao tác. Kiểm tra lại trạng thái đơn trước khi thử lại.',
       );
+      setDialog(undefined);
+      setSaving(undefined);
       if (onlineManager.isOnline()) await refresh(false);
     } finally {
-      setShowReasons(false);
+      setDialog(undefined);
       setSaving(undefined);
       sending.current = false;
     }
@@ -121,6 +152,11 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
       </View>
     );
   }
+
+  const nextStatus = nextDeliveryStatus(query.data);
+  const confirmArrival = dialog === 'ARRIVED' && nextStatus === 'ARRIVED';
+  const confirmComplete = dialog === 'COMPLETED' && nextStatus === 'COMPLETED';
+  const confirmReject = dialog === 'REJECTED' && query.data.status === 'PENDING';
 
   return (
     <>
@@ -191,52 +227,92 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
               label="Từ chối đơn"
               variant="secondary"
               disabled={disabled}
-              onPress={() => setShowReasons(true)}
+              onPress={() => setDialog('REJECTED')}
             />
           </Card>
         )}
+        <ShopOrderDelivery
+          order={query.data}
+          disabled={disabled}
+          saving={saving}
+          onAdvance={(status) => {
+            if (status === 'DELIVERING') void submit({ status });
+            else setDialog(status);
+          }}
+          onBackToList={() => router.dismissTo('/shop/orders')}
+        />
       </ScrollView>
       <Modal
         transparent
         animationType="fade"
-        visible={showReasons && query.data.status === 'PENDING'}
+        visible={confirmArrival || confirmComplete || confirmReject}
         onRequestClose={() => {
-          if (!saving) setShowReasons(false);
+          if (!saving) setDialog(undefined);
         }}
       >
         <View style={s.backdrop}>
           <View style={s.scrim} />
           <View style={s.dialog} accessibilityViewIsModal>
             <AppText variant="title" accessibilityRole="header">
-              Từ chối đơn
+              {dialog && dialogTitles[dialog]}
             </AppText>
-            <AppText color={colors.muted}>Chọn lý do để gửi cho sinh viên.</AppText>
-            <View style={s.choices}>
-              {rejectReasons.map((option) => (
-                <OrderChoice
-                  key={option}
-                  label={option}
+            {confirmArrival && (
+              <>
+                <AppText color={colors.muted}>Bạn đã tới {query.data.pickupPoint.name}?</AppText>
+                <Button
+                  label="Xác nhận đã tới"
                   disabled={disabled}
-                  selected={reason === option}
-                  onPress={() => setValue('reason', option)}
+                  loading={saving === 'ARRIVED'}
+                  onPress={() => void submit({ status: 'ARRIVED' })}
                 />
-              ))}
-            </View>
-            <Button
-              label="Xác nhận từ chối"
-              disabled={disabled || reason === undefined}
-              loading={saving === 'REJECTED'}
-              onPress={() =>
-                void handleSubmit(({ reason }) => {
-                  if (reason !== undefined) return submit({ status: 'REJECTED', reason });
-                })()
-              }
-            />
+              </>
+            )}
+            {confirmComplete && (
+              <>
+                <AppText color={colors.muted}>
+                  {query.data.paymentMethod === 'COD'
+                    ? 'Bạn đã bàn giao đơn và thu đủ tiền mặt?'
+                    : 'Bạn đã bàn giao đơn và kiểm tra khoản thanh toán QR?'}
+                </AppText>
+                <Button
+                  label="Xác nhận hoàn tất"
+                  disabled={disabled}
+                  loading={saving === 'COMPLETED'}
+                  onPress={() => void submit({ status: 'COMPLETED' })}
+                />
+              </>
+            )}
+            {confirmReject && (
+              <>
+                <AppText color={colors.muted}>Chọn lý do để gửi cho sinh viên.</AppText>
+                <View style={s.choices}>
+                  {rejectReasons.map((option) => (
+                    <OrderChoice
+                      key={option}
+                      label={option}
+                      disabled={disabled}
+                      selected={reason === option}
+                      onPress={() => setValue('reason', option)}
+                    />
+                  ))}
+                </View>
+                <Button
+                  label="Xác nhận từ chối"
+                  disabled={disabled || reason === undefined}
+                  loading={saving === 'REJECTED'}
+                  onPress={() =>
+                    void handleSubmit(({ reason }) => {
+                      if (reason !== undefined) return submit({ status: 'REJECTED', reason });
+                    })()
+                  }
+                />
+              </>
+            )}
             <Button
               label="Quay lại"
               variant="secondary"
               disabled={!!saving}
-              onPress={() => setShowReasons(false)}
+              onPress={() => setDialog(undefined)}
             />
           </View>
         </View>
