@@ -1,26 +1,61 @@
 import 'reflect-metadata';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationPipe,
+  VersioningType,
+  type ValidationError,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
+function validationFields(
+  errors: ValidationError[],
+  prefix = '',
+): { field: string; message: string }[] {
+  return errors.flatMap(({ property, constraints, children }) => {
+    const field = prefix + (property ?? 'root');
+    const nested = validationFields(children ?? [], field + '.');
+    const message = Object.values(constraints ?? {})[0];
+    return message ? [{ field, message }, ...nested] : nested;
+  });
+}
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Express resolves req.ip from the socket and the trusted end of X-Forwarded-For.
+  // Leave direct clients untrusted unless the operator explicitly configures ingress.
+  const proxy = process.env.TRUST_PROXY?.trim();
+  if (proxy && proxy !== '0') {
+    app.set('trust proxy', proxy === '1' ? 1 : proxy.split(',').map((ip) => ip.trim()));
+  }
   app.enableShutdownHooks();
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, prefix: 'v', defaultVersion: '1' });
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      validationError: { target: false, value: false },
+      exceptionFactory: (errors) =>
+        new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          message: 'Dữ liệu không hợp lệ.',
+          errors: validationFields(errors),
+        }),
+    }),
   );
   app.enableCors();
 
   const config = new DocumentBuilder()
     .setTitle('CampusBite API')
     .setDescription(
-      'API local PostgreSQL chưa có xác thực. Dùng một sinh viên demo cố định. PENDING → PREPARING → DELIVERING → ARRIVED → COMPLETED. Xem docs/api/issue-16.md và OpenAPI 1.1.0 để đối chiếu. Đối soát QR dùng Bearer demo local, các thao tác quán khác dùng /shops/{shopId}.',
+      'Đăng nhập ở POST /auth/login. Dùng accessToken trong Authorize. Quyền sinh viên và quán lấy từ phiên. Xem docs/api/issue-18.md.',
     )
     .addBearerAuth()
-    .setVersion('1.0')
+    .setVersion('1.1.0')
     .addTag('Khách hàng (Sinh viên)', 'Luồng đặt món của sinh viên')
     .addTag('Cửa hàng', 'Luồng tiếp nhận và xử lý đơn của từng quán')
     .build();
@@ -42,10 +77,9 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port, process.env.API_HOST ?? '0.0.0.0');
-  process.send?.({ url: await app.getUrl() });
-  console.log(
-    `CampusBite API v1 đang chạy: http://localhost:${app.getHttpServer().address().port}/docs`,
-  );
+  const url = await app.getUrl();
+  process.send?.({ url });
+  console.log(`CampusBite API v1 đang chạy tại ${url}/docs`);
 }
 
 bootstrap();

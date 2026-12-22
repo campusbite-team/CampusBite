@@ -3,3 +3,5 @@ dist
 cloudflared.exe
 .git
 README.md
+.env
+.env.*.local

@@ -1,8 +1,6 @@
-import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork, useIsOnline } from '../../../shared/api/network';
-import { useRole } from '../../../stores/role';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
@@ -11,6 +9,7 @@ import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
+import { confirmSignOut } from '../../auth/confirmSignOut';
 import type { ShopOrderAccount } from '../../shop-orders/api/orders';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 import { ShopOrderAccess } from '../../shop-orders/components/ShopOrderAccess';
@@ -18,8 +17,6 @@ import { useShopCompletedToday } from '../../shop-orders/orderQueries';
 
 /** H01 · Tổng quan quán với đơn chờ mới nhất. */
 export default function ShopHomeScreen() {
-  const router = useRouter();
-  const setRole = useRole((state) => state.setRole);
   return (
     <Screen>
       <ScreenHeader title="Quán của bạn" />
@@ -50,14 +47,7 @@ export default function ShopHomeScreen() {
             </>
           )}
         </ShopOrderAccess>
-        <Button
-          variant="secondary"
-          label="Chuyển sang giao diện sinh viên"
-          onPress={() => {
-            setRole('student');
-            router.replace('/student');
-          }}
-        />
+        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );

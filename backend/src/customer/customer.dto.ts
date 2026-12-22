@@ -5,8 +5,8 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
-  IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Length,
@@ -14,6 +14,7 @@ import {
   IsIn,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { AREAS, ORDER_STATUSES } from '../models';
@@ -22,11 +23,11 @@ const toBool = ({ value }: { value: unknown }) => value === true || value === 't
 
 export class UpdateOrderStatusDto {
   @ApiProperty({
-    enum: ORDER_STATUSES,
+    enum: ['CANCELLED'],
     example: 'CANCELLED',
     description: 'Khách hàng chỉ được đặt CANCELLED, và chỉ khi đơn còn PENDING',
   })
-  @IsEnum(ORDER_STATUSES, { message: `status phải là một trong: ${ORDER_STATUSES.join(', ')}` })
+  @IsIn(ORDER_STATUSES)
   status: (typeof ORDER_STATUSES)[number];
 }
 
@@ -58,35 +59,51 @@ export class QueryRestaurantsDto {
 }
 
 export class CreateOrderItemDto {
-  @ApiProperty({ example: '00000000-0000-4000-8000-000000000003' })
+  @ApiProperty({ format: 'uuid', example: '00000000-0000-4000-8000-000000000003' })
   @IsUUID()
   dishId: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 200) note?: string;
+  @ApiPropertyOptional({ minLength: 1, maxLength: 200 })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Length(1, 200)
+  note?: string;
 
-  @ApiProperty({ example: 2, minimum: 1, maximum: 20 })
+  @ApiProperty({ type: 'integer', example: 2, minimum: 1, maximum: 20 })
   @IsInt()
   @Min(1)
   @Max(20)
   quantity: number;
 }
 
-export class CreateOrderDto {
-  @ApiProperty({ example: '00000000-0000-4000-8000-000000000001' }) @IsUUID() restaurantId: string;
-  @ApiProperty({ example: '00000000-0000-4000-8000-000000000002' }) @IsUUID() pickupPointId: string;
+export class PreviewInput {
+  @ApiProperty({ format: 'uuid', example: '00000000-0000-4000-8000-000000000001' })
+  @IsUUID()
+  restaurantId: string;
+  @ApiProperty({ format: 'uuid', example: '00000000-0000-4000-8000-000000000002' })
+  @IsUUID()
+  pickupPointId: string;
   @ApiProperty({ enum: ['COD', 'QR'], example: 'COD' }) @IsIn(['COD', 'QR']) paymentMethod:
     'COD' | 'QR';
-  @ApiProperty({ example: 115000 }) @IsInt() @Min(0) @Max(2147483647) expectedTotal: number;
-  @ApiPropertyOptional({ example: 'Ít đá, không hành' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: 'Ít đá, không hành', minLength: 1, maxLength: 200 })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @Length(1, 200)
   note?: string;
 
-  @ApiProperty({ type: [CreateOrderItemDto], description: 'Tối đa 10 dòng món' })
+  @ApiProperty({ type: [CreateOrderItemDto], minItems: 1, maxItems: 10 })
   @IsArray()
+  @IsObject({ each: true })
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
+}
+
+export class CreateOrderDto extends PreviewInput {
+  @ApiProperty({ type: 'integer', example: 115000, minimum: 0, maximum: 2147483647 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  expectedTotal: number;
 }
