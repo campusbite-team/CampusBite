@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    'expo-notifications',
+    ['expo-notifications', { defaultChannel: 'orders' }],
     ...(googleServicesFile
       ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
       : []),

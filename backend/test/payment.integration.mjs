@@ -196,6 +196,46 @@ export async function checkPayments(base, tokens, db) {
   assert.equal(storedBefore.confirmedAt, null);
   assert.equal(storedBefore.confirmedById, null);
 
+  // Before #29, accepting a QR order did not create its Payment row.
+  const legacyQr = await acceptOrder((await createOrder('QR')).id);
+  const legacyPayment = await db.payment.delete({ where: { orderId: legacyQr.id } });
+  const legacyReads = await Promise.all(
+    Array.from({ length: 8 }, () => readQr(legacyQr.id, student)),
+  );
+  assert.deepEqual(
+    legacyReads.map(({ status }) => status),
+    Array(8).fill(200),
+  );
+  for (const { data } of legacyReads) {
+    assert.deepEqual(data, {
+      orderId: legacyQr.id,
+      amount: legacyQr.total,
+      reference: legacyQr.code,
+      qrPayload: legacyPayment.qrPayload,
+      testOnly: true,
+    });
+  }
+  assert.equal(await db.payment.count({ where: { orderId: legacyQr.id } }), 0);
+  const legacyReported = (
+    await paymentAction(legacyQr.id, 'report', `"${legacyQr.version}"`, student, undefined, 200)
+  ).data;
+  const legacyPaid = (
+    await paymentAction(
+      legacyQr.id,
+      'confirm',
+      `"${legacyReported.version}"`,
+      owner,
+      undefined,
+      200,
+    )
+  ).data;
+  assert.equal(legacyPaid.paymentStatus, 'PAID');
+  assert.deepEqual(legacyPaid.history, legacyQr.history);
+  const legacyAudit = await db.payment.findUniqueOrThrow({ where: { orderId: legacyQr.id } });
+  assert.equal(legacyAudit.confirmedById, id(21));
+  assert.ok(legacyAudit.confirmedAt);
+  console.log('PASS concurrent QR reads for an older order and confirmation creates its audit row');
+
   const qrRes = await readQr(acceptedQr.id, student, 200);
   assert.match(qrRes.headers.get('cache-control') ?? '', /no-store/);
   assert.deepEqual(qrRes.data, {
@@ -303,10 +343,15 @@ export async function checkPayments(base, tokens, db) {
 
   // Once PAID: QR closes, confirm is idempotent, and reject can never reverse PAID.
   assert.equal((await readQr(acceptedQr.id, student, 409)).data.code, 'PAYMENT_CONFLICT');
+  const confirmedAudit = await db.payment.findUniqueOrThrow({ where: { orderId: paid.id } });
   assert.deepEqual(
     (await paymentAction(acceptedQr.id, 'confirm', `"${paid.version}"`, owner, undefined, 200))
       .data,
     paid,
+  );
+  assert.deepEqual(
+    await db.payment.findUniqueOrThrow({ where: { orderId: paid.id } }),
+    confirmedAudit,
   );
   assert.equal(
     (

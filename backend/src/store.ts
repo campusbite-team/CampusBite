@@ -362,20 +362,13 @@ export class Store {
     });
   }
 
-  getOrderPayment(id: string, studentId: string) {
-    return this.db.$transaction(async (tx) => {
-      const row = await tx.order.findUnique({ where: { id }, include: { payment: true } });
-      if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn.' });
-      if (row.studentId !== studentId) throw forbidden('Không có quyền với đơn này.');
-      assertCanReadQr(row);
-      if (row.payment) return presentPayment(row.payment);
-      const payment = await tx.payment.upsert({
-        where: { orderId: row.id },
-        update: {},
-        create: buildQrPaymentData(row),
-      });
-      return presentPayment(payment);
-    });
+  async getOrderPayment(id: string, studentId: string) {
+    const row = await this.db.order.findUnique({ where: { id }, include: { payment: true } });
+    if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn.' });
+    if (row.studentId !== studentId) throw forbidden('Không có quyền với đơn này.');
+    assertCanReadQr(row);
+    // An older order can derive the same QR from its saved code and total on every read.
+    return row.payment ? presentPayment(row.payment) : buildQrPaymentData(row);
   }
 
   changePayment(
@@ -425,7 +418,7 @@ export class Store {
         });
         throw staleOrder(latest.version);
       }
-      // Also support QR orders created before this migration, without a Payment row.
+      // Confirmation also records the audit for older accepted orders without a Payment row.
       if (confirming) {
         const audit = { confirmedAt: at, confirmedById: actorId };
         await tx.payment.upsert({

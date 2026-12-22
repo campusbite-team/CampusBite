@@ -16,7 +16,9 @@ Tài liệu tích hợp cho [mobile #34](https://github.com/campusbite-team/Camp
 - **Tách riêng thanh toán và giao món:** `report`, `confirm` và `reject` chỉ cập nhật `paymentStatus`, `paymentRejectionReason` (nếu có), `version` và `updatedAt`; không thay đổi `status` hoặc `history`.
 - **Điều kiện mở QR (`GET /orders/{orderId}/payment`):** chỉ trả `200` cho **chủ đơn** khi `paymentMethod === "QR"`, `status` thuộc `PREPARING | DELIVERING | ARRIVED` và `paymentStatus !== "PAID"`. Đơn `COD`, `PENDING`, `CANCELLED`, `REJECTED`, `COMPLETED` hoặc đã `PAID` đều trả `409 PAYMENT_CONFLICT`.
 - Khi quán nhận đơn `QR` (`PENDING → PREPARING`), backend tự tạo bản ghi `Payment` trong cùng transaction với `amount = order.total`, `reference = order.code`, `qrPayload = "CAMPUSBITE-TEST:" + order.code` và `testOnly: true`. *(Các đơn seed cũ như `CB8843` giữ nguyên `qrPayload` đã lưu.)*
+- Với đơn cũ đã nhận và chưa có bản ghi `Payment`, `GET /payment` lấy mã và số tiền đã lưu trên đơn để trả cùng một QR thử qua các lần đọc. Lần xác nhận sẽ tạo bản ghi cùng người và thời điểm xác nhận trong một transaction.
 - Khi `paymentStatus === "REPORTED"`, sinh viên vẫn đọc lại được `GET /orders/{orderId}/payment` để hiển thị số tiền và mã đối chiếu trên màn chờ `S07W`.
+- Màn sinh viên lấy tên quán từ `Order.restaurantName` của cùng `orderId`. Màn H11 dùng `Order.code` và `Order.total` để đối chiếu với `Payment.reference` và `Payment.amount`. `Payment` chỉ mang thông tin giao dịch thử, và `qrPayload` chỉ dùng để dựng mã QR thử.
 - **Hoàn tất đơn:** `PATCH /shops/me/orders/{orderId}` với `{"status":"COMPLETED"}` vẫn bị chặn `409 INVALID_TRANSITION` nếu đơn QR chưa `PAID`.
 - **Kiểm soát đồng thời (`If-Match`):** mọi lệnh ghi bắt buộc gửi `If-Match` là `version` hiện tại đặt trong dấu nháy kép (ví dụ `"2"`). Khi nhận `412 STALE_ORDER`, **tải lại chi tiết đơn** trước khi thao tác tiếp, không tự gửi lại yêu cầu cũ.
 - **Lặp và đảo trạng thái:**

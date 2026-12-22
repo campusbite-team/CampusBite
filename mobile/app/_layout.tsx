@@ -7,6 +7,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, AppState, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import { auth, useSession } from '../src/features/auth/session';
+import { NotificationBridge } from '../src/features/notifications/NotificationBridge';
 import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
@@ -65,7 +66,11 @@ export default function Layout() {
         <Stack.Protected guard={role === 'SHOP'}>
           <Stack.Screen name="shop" />
         </Stack.Protected>
+        <Stack.Protected guard={role !== null}>
+          <Stack.Screen name="notifications" />
+        </Stack.Protected>
       </Stack>
+      <NotificationBridge />
     </QueryClientProvider>
   );
 }

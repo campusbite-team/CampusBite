@@ -119,9 +119,10 @@ Xem đầy đủ 4 endpoint (`GET /payment`, `report`, `confirm`, `reject`) và 
 | Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
 | --- | --- | --- |
 | GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | student1@example.invalid | PREPARING, UNPAID, v2 |
+| GET /api/v1/orders/{orderId}/payment | student1@example.invalid | Mã QR thử, mã đối chiếu và số tiền của đơn |
 | POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | student1@example.invalid | REPORTED, v3 |
 | POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | shop1@example.invalid | PAID, v4, lưu người và thời điểm |
-| PATCH /api/v1/shops/{shopId}/orders/{id} lần lượt DELIVERING, ARRIVED, COMPLETED | Quán 1 | COMPLETED, PAID, v7 |
+| PATCH /api/v1/shops/me/orders/{orderId} lần lượt DELIVERING, ARRIVED, COMPLETED | shop1@example.invalid | COMPLETED, PAID, v7 |
 
 Đơn đang ARRIVED cũng có thể báo và xác nhận trước khi hoàn thành. Luôn lấy version thực tế, đặc biệt khi đã dùng seed trước đó. Nếu nhận 412 STALE_ORDER, tải lại đơn và kiểm tra kết quả trước khi thao tác tiếp. Gửi lại cùng thao tác ở phiên bản hiện tại đã đạt đích không tăng version. QR chỉ là mô phỏng, không chuyển tiền thật.
 
@@ -143,6 +144,12 @@ Store ghi OrderEvent cùng giao dịch tạo và chuyển trạng thái của Or
 
 - PENDING tạo NEW_ORDER cho quán. PREPARING, DELIVERING, ARRIVED và REJECTED báo cho sinh viên sở hữu đơn. Giờ dự kiến trong lời báo PREPARING theo giờ Việt Nam. Chờ nguồn sự kiện đối soát riêng cho hai loại PAYMENT trong hợp đồng.
 - Trường `data` chỉ có `{eventId, orderId, type}`. App dùng `eventId` trùng ID hộp thư để lọc trùng và gọi API có xác thực trước khi mở đơn. Nếu mất phản hồi sau khi Expo nhận, việc thử lại có thể tạo hai push cùng ID. Đăng xuất không thu hồi được tin đã chuyển đến Expo.
+
+### Nâng cấp hộp thư đã có đơn
+
+Chạy `pnpm db:migrate` trước khi khởi động worker. Migration `202612220003_historical_notifications` lấy thời điểm bắt đầu lần cài `202612220002_notifications` thành công làm mốc. Những sự kiện trước mốc đó được lưu vào hộp thư đúng người nhận với ngày gốc và trạng thái đã đọc. Nếu worker đã tạo tin, migration chỉ sửa cờ đã đọc. Tin từ mốc đó trở đi giữ nguyên trạng thái, kể cả khi thuộc cùng một đơn. Migration không tạo lượt gửi push.
+
+Nếu thiếu lịch sử cài đặt trong `_prisma_migrations`, bước này bỏ qua dữ liệu cũ để tránh đánh dấu nhầm tin mới. Với DB mới, seed tạo sẵn hai tin đã đọc của đơn mẫu `CB8843`. Có thể chạy lại seed mà không thay đổi trạng thái tin khác.
 
 ### Chạy thử
 

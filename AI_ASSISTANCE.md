@@ -121,6 +121,26 @@ Pull Request liên kết với Issue #16.
 - Codex viết bộ đo trong mobile/src/shared/analytics, tích hợp API client, hàm gửi đơn ở mobile/src/features/checkout, cấu hình Firebase Android, kiểm thử và [hướng dẫn đo](docs/testing/32/README.md).
 - Kiểm chứng bằng pnpm check, kiểm thử HTTP trên máy, ba tình huống với bộ thu thử và xuất gói JavaScript Android. Cần ghép #26, kiểm tra APK và xác nhận Firebase DebugView trên dự án thử. Chưa đo người dùng thật.
 
+## Tiếp nhận đơn của quán (#27)
+
+- Người phụ trách là Triệu Quốc Tính (`t1nh233`). OpenAI Codex hỗ trợ ở mức **L3 — phần lớn mã ban đầu do AI tạo**.
+- Tính chọn triển khai #27 theo kế hoạch, mở PR để nhóm xem trước và đợi các phụ thuộc trước khi merge. Codex viết màn danh sách, chi tiết, nhận hoặc từ chối đơn trong `mobile/src/features/shop-orders/`, nối điều hướng tại `mobile/app/shop/`, thêm thẻ đơn chờ ở màn tổng quan và viết `mobile/test/shop-orders.test.ts`.
+- Codex chạy `pnpm check` trên Windows. 21 test mobile và 3 test backend đạt. Bốn test mới bao phủ lựa chọn ETA và lý do, phân trang và phiên bản đơn, cache theo phiên và các phản hồi API theo hợp đồng.
+- Codex xuất bundle Expo Web và Android. Chrome với viewport điện thoại và API mô phỏng đã qua các ca tải đơn mới, lọc và phân trang, tải lại sau lỗi, nhận và từ chối đơn, bỏ thao tác lặp và tải lại sau xung đột 409. [Ảnh kiểm thử dùng dữ liệu giả](docs/testing/27/).
+- Nguyễn Hữu Thời review #27, hòa giải Tổng quan quán với phiên #52 và kiểm tra nhận đơn với ETA 20 phút trên web bằng tài khoản thử. [Phản hồi review](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7938819251)
+- Codex (L3) đồng bộ `main` có #24 và #25, tái hiện việc mở lại chi tiết ở lượt thứ hai và đặt danh sách làm màn gốc của stack khi vào chi tiết từ Tổng quan. Chromium với NestJS và PostgreSQL thử đạt hai lượt mở từ Tổng quan rồi quay về danh sách, cùng ca mở và quay lại từ danh sách. `pnpm check` và `pnpm test:integration` đạt. [Ảnh danh sách dùng dữ liệu thử](docs/testing/27/orders-after-home-back.png)
+- Codex đồng bộ #51 với `main` có #28 và kiểm thử ba đơn qua hai hồ sơ Chromium tách riêng, NestJS và PostgreSQL 16. Hai phía cùng thấy ETA 20 phút và lý do từ chối “Quá tải”. Khi sinh viên hủy thắng, yêu cầu nhận trả `409`, màn quán tải lại và không còn cho nhận. PostgreSQL chỉ lưu `CANCELLED` cho chuyển trạng thái của đơn hủy. Bài thử cũng qua hai lượt mở chi tiết từ Tổng quan và quay về danh sách. [Biên lai thử phía sinh viên](docs/testing/27/student-rejected-api.png)
+- Nguyễn Hữu Thời phát hiện và sửa việc dùng `AbortSignal.throwIfAborted()` trong `mobile/src/features/shop-orders/orderQueries.ts`. Sau sửa, Thời kiểm tra nhận, từ chối, hủy và điều hướng trên máy ảo Pixel 8 Android 15 với API thật. Thời đăng nhập lần lượt hai vai trên cùng một máy ảo và tạo, hủy đơn qua API. Dev build cũ cần thay tạm `expo-crypto` lúc chạy và thay đổi đó chỉ dùng trong máy ảo. [Báo cáo kiểm thử của Thời](https://github.com/campusbite-team/CampusBite/pull/51#issuecomment-7940677601)
+- Chưa ghi nhận Tính tự kiểm thử bản sau review. Nghiệm thu còn ca Android và đối chiếu hai thiết bị với người phụ trách #28.
+
+## #35 — Thông báo Android cho sinh viên và quán
+
+- Người phụ trách Minh (hminh1805). OpenAI Codex, mức L3. Minh chọn task và yêu cầu tài liệu giải thích. Chưa ghi nhận kiểm thử độc lập của Minh.
+- Codex viết luồng nhận, đăng ký, kiểm tra phiên và mở đơn trong mobile/src/features/notifications, nối route và màn vào app, bổ sung GET chi tiết đơn theo quán trong backend/src/modules/orders, phiên xem thử cục bộ và kiểm thử.
+- Kiểm chứng bằng pnpm check, build backend, kiểm thử client với PostgreSQL, Chrome và xuất gói JavaScript Android. [Kịch bản và giới hạn](docs/testing/35/README.md). Chưa chạy trên Android 13 hoặc nhận push thật. Đã ghép #23, #27 và #28.
+- Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: chuyển sang phiên #23, dùng API chi tiết đơn quán của #25, bỏ phiên và máy chủ xem thử, cập nhật test.
+- Minh (`hminh1805`) dùng OpenAI Codex mức L3. Codex đồng bộ với #51 sau khi gộp vào main, giữ hộp thư và đơn chờ ở `ShopHomeScreen`, đổi đích `NotificationBridge` sang màn đơn của quán và bỏ route, màn đọc đơn tạm cùng truy vấn riêng. Đối chiếu bằng TypeScript, test mobile và bài tích hợp thông báo. Chưa kiểm tra trên Android thật.
+
 ## Thực đơn của quán trên H08 (#21)
 
 - Người phụ trách theo issue: Tính (`t1nh233`). Công cụ: OpenAI Codex. Mức **L3 — phần lớn mã và kiểm thử của bản nháp do AI tạo**.
@@ -139,6 +159,7 @@ Pull Request liên kết với Issue #16.
 - AI viết schema trong `backend/prisma/`, xác thực và phân trang dùng chung trong `backend/src/common/`, cập nhật `modules/orders/`, thêm API, worker và kết nối Expo trong `modules/notifications/`, nối vào Nest, cập nhật cấu hình mẫu, README và bài kiểm thử trong `backend/test/`.
 - Kiểm chứng bằng `pnpm check`, build backend, `pnpm test:integration` với PostgreSQL riêng, migration thông báo sau #43, POST/PATCH qua HTTP và Expo giả lập. Cần ghép #18, #24, #25, #35 và lưu bằng chứng đã che dữ liệu khi nhận push thật trên điện thoại.
 - Ngày 2026-12-22, Claude Code (theo yêu cầu của Thời, `thoinguyenhuu`) gộp `main` vào nhánh: dùng guard và phiên #18, gắn thiết bị vào `AuthSession`, bỏ bảng thu hồi phiên và route đăng xuất riêng, đổi mốc migration, cập nhật test.
+- Ngày 2026-12-22, Minh (`hminh1805`) dùng OpenAI Codex mức L3 để sửa lỗi số tin chưa đọc sau khi nâng cấp. Codex thêm migration `202612220003_historical_notifications`, cập nhật đơn mẫu trong `backend/prisma/seed.mjs`, hướng dẫn trong `backend/README.md` và kiểm thử hồi quy trong `backend/test/notifications.integration.mjs`. Phần này chưa kiểm tra push trên thiết bị thật.
 
 ## Mở QR sau khi nhận đơn và đối soát thủ công (#29)
 
@@ -146,4 +167,5 @@ Pull Request liên kết với Issue #16.
 - Thành viên quyết định: bám sát `origin/main` và hợp đồng OpenAPI 1.1.0; trả `403 FORBIDDEN` khi sinh viên khác đọc `GET /orders/{orderId}/payment`; cho phép đọc lại QR ở trạng thái `REPORTED` để phục vụ màn chờ `S07W` của #34; không sửa `docs/api/openapi.yaml`, `mobile/` và bảng `Notification`.
 - Phạm vi: `backend/src/modules/payments/` (`payment.rules.ts`, `payment.dto.ts`), `backend/src/models.ts` (model Swagger `Payment`), `backend/src/store.ts` (mở bản ghi `Payment` nguyên tử khi nhận đơn QR, `getOrderPayment`, mở rộng `changePayment` thêm `reject`), `backend/src/payment.controller.ts` (thêm `GET /orders/:orderId/payment`, `POST /shops/me/orders/:orderId/payment/reject`, chuẩn hóa `@OrderId()` và decorator Swagger `If-Match`/`412`), `backend/test/payment.test.ts`, `backend/test/payment.integration.mjs`, `backend/test/integration.mjs`, [docs/api/issue-29.md](docs/api/issue-29.md) và `backend/README.md`.
 - Kiểm chứng tự động trên Windows với Node 24, Docker Desktop và PostgreSQL 16 (`campusbite_test` cô lập): `pnpm check` (gồm format, lint, typecheck, OpenAPI contract, 60/60 test mobile và 13/13 test backend), `pnpm --dir backend run build` và `pnpm test:integration` đều đạt. Các ca mới gồm chặn QR cho `COD`/`PENDING`/`CANCELLED`/`REJECTED`/`PAID`, tạo `Payment` nguyên tử khi nhận đơn QR, truy cập chéo 401/403/404, validate UUID và `reason`, lặp/stale `If-Match`, từ chối rồi báo lại, tranh chấp đồng thời `confirm` vs `reject` (`[200, 412]`), không đảo đơn đã `PAID`, giữ nguyên `status`/`history` và bền vững sau khi khởi động lại API.
+- Khi Tính yêu cầu hoàn thiện #29, Codex ghép `main` có #51, #55 và #46, giữ mã và test Antigravity đã soạn rồi sửa `backend/src/store.ts` và bổ sung hồi quy trong `backend/test/payment.integration.mjs`. Với đơn cũ chưa có `Payment`, bản trước sửa trả hai lỗi `500` trong tám lượt đọc đồng thời. Bản sửa đạt tám lượt `200` với cùng dữ liệu và giữ thao tác đọc không ghi DB. Xác nhận tạo bản ghi audit, gửi lại giữ giá trị audit và hai vai đọc cùng `PAID` sau khi khởi động lại. Codex kiểm tra lại ví dụ JSON và cập nhật hướng dẫn cho #34.
 - Chưa ghi nhận review hay kiểm thử độc lập của thành viên trên PR. Chưa tích hợp giao diện mobile (#34) và chưa bổ sung thông báo `PAYMENT_CONFIRMED`/`PAYMENT_REJECTED` (ngoài phạm vi #29).
