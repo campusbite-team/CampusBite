@@ -5,20 +5,17 @@ import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState, Platform, StatusBar, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import { auth, useSession } from '../src/features/auth/session';
+import { NotificationBridge } from '../src/features/notifications/NotificationBridge';
 import { queryClient } from '../src/shared/api/client';
-import { NotificationBridge, matchesRole } from '../src/features/notifications/NotificationBridge';
-import { useOrderSession } from '../src/features/orders/session';
-import { useRole } from '../src/stores/role';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
 
 startNetworkSync();
+void auth.restore();
 
 export default function Layout() {
-  const actor = useOrderSession((s) => s.actor);
-  const role = useRole((s) => s.role);
-
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
@@ -31,27 +28,59 @@ export default function Layout() {
     );
     return () => sub.remove();
   }, []);
+  const status = useSession((state) => state.status);
+  const role = useSession((state) =>
+    state.status === 'signedIn' ? state.session.user.role : null,
+  );
   // Lỗi nạp font thì vẫn mở app bằng font hệ thống, không kẹt ở màn trống.
-  if (!fontsLoaded && !fontError)
-    return <View style={{ flex: 1, backgroundColor: colors.canvas }} />;
+  if (!fontsLoaded && !fontError) return <View style={s.splash} />;
+  // Chưa đọc xong phiên đã lưu thì chưa dựng điều hướng, tránh hiện màn đăng nhập một thoáng.
+  if (status === 'restoring')
+    return (
+      <View style={s.splash}>
+        <ActivityIndicator color={colors.brand} accessibilityLabel="Đang mở phiên đăng nhập" />
+      </View>
+    );
   return (
     <QueryClientProvider client={queryClient}>
       {/* Nền app sáng nên chữ thanh trạng thái phải tối, mặc định Android là chữ trắng. */}
       <StatusBar barStyle="dark-content" />
+      {/*
+        Mỗi khu vực chỉ mở khi vai trò trên tài khoản khớp. Guard đổi (đăng xuất, phiên hết hạn,
+        đổi tài khoản) thì Expo Router gỡ các màn đó khỏi lịch sử, nên Back không quay lại dữ liệu
+        của tài khoản trước; deep link vào khu vực khác vai sẽ bị đưa về app/index.tsx.
+      */}
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
       >
-        <Stack.Protected guard={role === 'student' && actor?.user.role === 'STUDENT'}>
+        <Stack.Screen name="index" />
+        <Stack.Protected guard={role === null}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'STUDENT'}>
+          <Stack.Screen name="student" />
+          <Stack.Screen name="cart" />
+          <Stack.Screen name="pickup" />
           <Stack.Screen name="orders/[id]" />
         </Stack.Protected>
-        <Stack.Protected guard={matchesRole(actor, role)}>
-          <Stack.Screen name="notifications" />
-        </Stack.Protected>
-        <Stack.Protected guard={role === 'shop' && actor?.user.role === 'SHOP'}>
+        <Stack.Protected guard={role === 'SHOP'}>
+          <Stack.Screen name="shop" />
           <Stack.Screen name="shop-order/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={role !== null}>
+          <Stack.Screen name="notifications" />
         </Stack.Protected>
       </Stack>
       <NotificationBridge />
     </QueryClientProvider>
   );
 }
+
+const s = StyleSheet.create({
+  splash: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

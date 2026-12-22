@@ -3,16 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { parsePush, reference, type Push } from '../src/features/notifications/api';
+import { parsePush, reference, type Actor, type Push } from '../src/features/notifications/api';
 import { delivery, type Alert } from '../src/features/notifications/delivery';
 import { deviceSync, type Device, type Permission } from '../src/features/notifications/device';
 import { orderSchema } from '../src/features/orders/model';
-import { setOrderSession, type Session } from '../src/features/orders/session';
 import { queryClient } from '../src/shared/api/client';
 
-const a: Session = { user: { id: randomUUID(), role: 'STUDENT' }, accessToken: 'test' };
-const b: Session = { user: { id: randomUUID(), role: 'STUDENT' }, accessToken: 'test' };
-const shop: Session = { user: { id: randomUUID(), role: 'SHOP' }, accessToken: 'test' };
+const a: Actor = { id: randomUUID(), role: 'STUDENT', epoch: 1 };
+const b: Actor = { id: randomUUID(), role: 'STUDENT', epoch: 2 };
+const shop: Actor = { id: randomUUID(), role: 'SHOP', epoch: 3 };
 const order = orderSchema.parse(
   parse(readFileSync('../docs/api/openapi.yaml', 'utf8')).components.examples.QR_ARRIVED.value,
 );
@@ -36,7 +35,7 @@ test('allow only supported events, role and UUIDs, ignore injected navigation', 
     assert.equal(parsePush(invalid, a), null);
 });
 
-function scenario(actor: Session | null = a, wait = async () => order) {
+function scenario(actor: Actor | null = a, wait = async () => order) {
   const shown: Alert[] = [];
   const paths: string[] = [];
   const bridge = delivery(
@@ -44,14 +43,14 @@ function scenario(actor: Session | null = a, wait = async () => order) {
     (alert) => {
       if (alert) shown.push(alert);
     },
-    (s, id) => paths.push(s.user.role + id),
+    (s, id) => paths.push(s.role + id),
     wait,
   );
   return {
     bridge,
     shown,
     paths,
-    login: (next: Session | null) => {
+    login: (next: Actor | null) => {
       actor = next;
     },
   };
@@ -93,6 +92,13 @@ test('changing account while request runs cancels navigation and pending tap', a
   assert.deepEqual(paths, []);
   assert.deepEqual(shown, []);
 });
+test('renewing the token while a tap opens an order does not cancel it', async () => {
+  const { bridge, paths, login } = scenario();
+  const work = bridge.handle(push, 'tap');
+  login({ ...a });
+  await work;
+  assert.deepEqual(paths, ['STUDENT' + order.id]);
+});
 test('offline tap offers manual retry without exposing cached data', async () => {
   let fail = true;
   const { bridge, paths, shown } = scenario(a, async () => {
@@ -106,21 +112,17 @@ test('offline tap offers manual retry without exposing cached data', async () =>
   await bridge.handle(push, 'manual');
   assert.equal(paths.length, 1);
 });
-test('switching roles purges shop order and inbox caches', () => {
-  setOrderSession(shop);
+test('name an order by its code only when this account has it cached', () => {
   assert.match(reference(shop, order.id), /^ID …/);
-  queryClient.setQueryData(['shop-order', shop.user.id, order.id], order);
-  queryClient.setQueryData(['notifications', 'SHOP', shop.user.id], push);
+  queryClient.setQueryData(['shop-order', shop.id, order.id], order);
   assert.equal(reference(shop, order.id), 'Đơn ' + order.code);
-  setOrderSession(a);
   assert.match(reference(a, order.id), /^ID …/);
-  assert.equal(queryClient.getQueryCache().getAll().length, 0);
-  setOrderSession(null);
+  queryClient.clear();
 });
 function native(permission: Device['permission']): Device {
   return {
     permission,
-    id: async () => a.user.id,
+    id: async () => a.id,
     token: async () => 'test',
     clear: async () => {},
     listen: () => () => {},
@@ -137,7 +139,7 @@ test('ask only on explicit consent, no token request for denied or blocked permi
       throw Error('must not read token');
     };
     const updates: string[] = [];
-    const sync = deviceSync(device, async (_actor, _id, token) => {
+    const sync = deviceSync(device, async (_id, token) => {
       updates.push(token ?? 'removed');
     });
     const results: string[] = [];
@@ -148,17 +150,20 @@ test('ask only on explicit consent, no token request for denied or blocked permi
     assert.equal(results.at(-1), state);
   }
 });
-test('rotate token, detach only the prior session, then logout', async () => {
+test('rotate the token, clear shown notifications on account change and logout', async () => {
   const writes: string[] = [];
   const device = native(async () => 'granted');
   let token = 1;
   device.token = async () => String(token++);
-  const sync = deviceSync(device, async (actor, id, t) => {
-    assert.equal(id, a.user.id);
-    writes.push((actor === a ? 'A' : 'B') + (t ?? '-'));
+  device.clear = async () => {
+    writes.push('clear');
+  };
+  const sync = deviceSync(device, async (id, t) => {
+    assert.equal(id, a.id);
+    writes.push(t ?? 'removed');
   });
   for (const user of [a, a, b, null]) await sync(user, () => {});
-  assert.deepEqual(writes, ['A1', 'A2', 'A-', 'B3', 'B-']);
+  assert.deepEqual(writes, ['1', '2', 'clear', '3', 'clear']);
 });
 test('a delayed token from the previous account is never registered for the next user', async () => {
   let resolve!: () => void;
@@ -166,18 +171,19 @@ test('a delayed token from the previous account is never registered for the next
     resolve = ok;
   });
   const device = native(async () => 'granted');
+  let reads = 0;
   device.token = async () => {
     resolve();
-    return 'token';
+    return 'token-' + ++reads;
   };
-  const writes: Session[] = [];
-  const sync = deviceSync(device, async (actor, _id, t) => {
-    if (t) writes.push(actor);
+  const writes: (string | undefined)[] = [];
+  const sync = deviceSync(device, async (_id, t) => {
+    writes.push(t);
   });
   const first = sync(a, () => {});
   await started;
   await Promise.all([first, sync(b, () => {})]);
-  assert.deepEqual(writes, [b]);
+  assert.deepEqual(writes, ['token-2']);
 });
 test('missing project and network failures leave registration retryable', async () => {
   const device = native(async () => 'granted');

@@ -1,7 +1,6 @@
 import { after, invalid, pageLimit, page } from '../../common/page';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
-import { isUUID } from 'class-validator';
 import { receipt as include, present as toOrder } from '../../store';
 import { PrismaService } from '../../prisma.service';
 
@@ -34,13 +33,5 @@ export class OrdersService {
     });
     const { items, nextCursor } = page(rows, limit, scope);
     return { items: items.map(toOrder), nextCursor };
-  }
-
-  async detail(owner: { studentId: string } | { restaurantId: string }, id: string) {
-    if (!isUUID(id)) invalid('orderId');
-    const row = await this.db.order.findFirst({ where: { id, ...owner }, include });
-    if (!row)
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
-    return toOrder(row);
   }
 }

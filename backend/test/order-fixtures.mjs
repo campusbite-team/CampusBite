@@ -9,24 +9,33 @@ assert.ok(
   ['127.0.0.1', 'localhost'].includes(db.hostname) && db.pathname.endsWith('_test'),
   'Use a local *_test database',
 );
-process.env.JWT_ACCESS_SECRET = randomBytes(32).toString('hex');
 
 export const examples = parse(
   readFileSync(new URL('../../docs/api/openapi.yaml', import.meta.url), 'utf8'),
 ).components.examples;
 export const seededId = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const students = { A: randomUUID(), B: randomUUID() };
-export function session(id, role = 'STUDENT', expiresIn = 3600, claims = {}) {
-  return {
-    user: { id, role },
-    accessToken: jwt.sign({ role, ...claims }, process.env.JWT_ACCESS_SECRET, {
-      subject: id,
+// Open a session in the database, then sign an access token for it like the auth module does.
+export async function openSession(db, userId, { expiresIn = 900, shopId } = {}) {
+  const { id: sid, version } = await db.authSession.create({
+    data: {
+      id: randomUUID(),
+      userId,
+      refreshDigest: randomBytes(32).toString('hex'),
+      expiresAt: new Date(Date.now() + 3600000),
+    },
+  });
+  return jwt.sign(
+    { sid, version, role: shopId ? 'SHOP' : 'STUDENT', shopId, purpose: 'access' },
+    process.env.JWT_ACCESS_SECRET,
+    {
+      algorithm: 'HS256',
+      subject: userId,
       issuer: 'campusbite',
       audience: 'campusbite-api',
       expiresIn,
-      algorithm: 'HS256',
-    }),
-  };
+    },
+  );
 }
 
 export async function createStudents(db) {

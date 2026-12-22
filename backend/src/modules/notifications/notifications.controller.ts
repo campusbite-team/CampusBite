@@ -7,19 +7,15 @@ import {
   HttpCode,
   Param,
   Patch,
-  Post,
   Put,
   Query,
-  Req,
-  UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AccessGuard, type AuthRequest } from '../../common/access.guard';
+import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { CurrentActor, RequireAccess, type Actor } from '../../common/access.guard';
 import { NotificationsService } from './notifications.service';
 
-@ApiBearerAuth()
 @ApiTags('Thông báo')
-@UseGuards(AccessGuard)
+@RequireAccess()
 @Controller()
 export class NotificationsController {
   constructor(private readonly service: NotificationsService) {}
@@ -36,25 +32,18 @@ export class NotificationsController {
     },
   })
   register(
-    @Req() req: AuthRequest,
+    @CurrentActor() actor: Actor,
     @Param('deviceId') deviceId: string,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.register(req.actor, deviceId, body);
+    return this.service.register(actor, deviceId, body);
   }
 
   @Delete('devices/:deviceId')
   @HttpCode(204)
   @ApiOperation({ operationId: 'removeDevice', summary: 'Gỡ thiết bị của phiên hiện tại' })
-  remove(@Req() req: AuthRequest, @Param('deviceId') deviceId: string) {
-    return this.service.remove(req.actor, deviceId);
-  }
-
-  @Post('auth/logout')
-  @HttpCode(204)
-  @ApiOperation({ operationId: 'logout', summary: 'Thu hồi phiên và gỡ thiết bị' })
-  logout(@Req() req: AuthRequest) {
-    return this.service.logout(req.actor);
+  remove(@CurrentActor() actor: Actor, @Param('deviceId') deviceId: string) {
+    return this.service.remove(actor, deviceId);
   }
 
   @Get('notifications')
@@ -67,8 +56,8 @@ export class NotificationsController {
     required: false,
   })
   @ApiQuery({ name: 'cursor', type: String, required: false })
-  list(@Req() req: AuthRequest, @Query() query: Record<string, unknown>) {
-    return this.service.list(req.actor, query);
+  list(@CurrentActor() actor: Actor, @Query() query: Record<string, unknown>) {
+    return this.service.list(actor, query);
   }
 
   @Patch('notifications/:notificationId')
@@ -82,10 +71,10 @@ export class NotificationsController {
     },
   })
   read(
-    @Req() req: AuthRequest,
+    @CurrentActor() actor: Actor,
     @Param('notificationId') id: string,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.read(req.actor, id, body);
+    return this.service.read(actor, id, body);
   }
 }

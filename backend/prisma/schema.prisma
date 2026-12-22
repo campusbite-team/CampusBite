@@ -44,18 +44,32 @@ enum PaymentStatus {
 }
 
 model User {
+  sessions             AuthSession[]
   confirmedPayments    Payment[]
-  id                   String       @id @default(uuid()) @db.Uuid
-  email                String       @unique
+  id                   String        @id @default(uuid()) @db.Uuid
+  email                String        @unique
   name                 String
   phone                String
   role                 Role
   passwordHash         String?
-  shopId               String?      @unique @db.Uuid
-  shop                 Restaurant?  @relation(fields: [shopId], references: [id], onDelete: Restrict)
-  defaultPickupPointId String?      @db.Uuid
-  defaultPickupPoint   PickupPoint? @relation(fields: [defaultPickupPointId], references: [id])
+  shopId               String?       @unique @db.Uuid
+  shop                 Restaurant?   @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  defaultPickupPointId String?       @db.Uuid
+  defaultPickupPoint   PickupPoint?  @relation(fields: [defaultPickupPointId], references: [id])
   orders               Order[]
+}
+
+model AuthSession {
+  id            String       @id @db.Uuid
+  userId        String       @db.Uuid
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshDigest String       @db.Char(64)
+  devices       PushDevice[]
+  version       Int          @default(1)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime     @db.Timestamptz(3)
+
+  @@index([userId, expiresAt])
 }
 
 model Restaurant {
@@ -91,6 +105,8 @@ model Order {
   id                     String        @id @default(uuid()) @db.Uuid
   code                   String        @unique
   studentId              String        @db.Uuid
+  idempotencyKey         String?       @db.Uuid
+  requestHash            String?       @db.Char(64)
   student                User          @relation(fields: [studentId], references: [id])
   restaurantId           String        @db.Uuid
   restaurant             Restaurant    @relation(fields: [restaurantId], references: [id])
@@ -117,6 +133,7 @@ model Order {
   items                  OrderLine[]
   history                OrderEvent[]
 
+  @@unique([studentId, idempotencyKey])
   @@index([studentId, createdAt])
   @@index([restaurantId, status, createdAt])
 }
@@ -146,6 +163,8 @@ model OrderEvent {
   reason       String?
 
   @@id([orderId, version])
+  @@unique([orderId, status])
+  @@index([status, at])
 }
 
 model Payment {
@@ -168,19 +187,14 @@ enum NotificationType {
   REJECTED
 }
 
-model RevokedSession {
-  sessionId String   @id @map("session_id")
-  revokedAt DateTime @default(now()) @map("revoked_at") @db.Timestamptz(3)
-
-  @@map("revoked_sessions")
-}
-
 model PushDevice {
   // A new binding gets a fresh ID. Old deliveries cannot follow the token to another account.
   id           String         @id @default(uuid()) @db.Uuid
   deviceId     String         @unique @map("device_id") @db.Uuid
   token        String         @unique
-  sessionId    String         @map("session_id")
+  // Logout deletes the session, which removes its devices and queued pushes.
+  sessionId    String         @map("session_id") @db.Uuid
+  session      AuthSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   recipient    String
   registeredAt DateTime       @default(now()) @map("registered_at") @db.Timestamptz(3)
   deliveries   PushDelivery[]

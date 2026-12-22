@@ -1,27 +1,35 @@
-import { ShopOrderController } from './modules/orders/shop-order.controller';
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AccessGuard } from './common/access.guard';
+import { AuthController } from './modules/auth/auth.controller';
+import { AuthService } from './modules/auth/auth.service';
+import { Tokens } from './modules/auth/tokens';
+import { ExpoService } from './modules/notifications/expo.service';
+import { NotificationWorker } from './modules/notifications/notification.worker';
+import { NotificationsController } from './modules/notifications/notifications.controller';
+import { NotificationsService } from './modules/notifications/notifications.service';
 import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { PaymentController } from './payment.controller';
 import { Store } from './store';
-import { Module } from '@nestjs/common';
 import { CustomerController } from './customer/customer.controller';
 import { ShopController } from './shop/shop.controller';
+import { ShopOrdersController } from './shop/shop-orders.controller';
 import { PickupPointsController } from './pickup-points.controller';
 import { PrismaService } from './prisma.service';
 
-import { NotificationsController } from './modules/notifications/notifications.controller';
-import { NotificationsService } from './modules/notifications/notifications.service';
-import { NotificationWorker } from './modules/notifications/notification.worker';
-import { ExpoService } from './modules/notifications/expo.service';
-
 @Module({
+  imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }])],
   controllers: [
+    AuthController,
     PaymentController,
     CustomerController,
-    ShopOrderController,
+    OrdersController,
+    // Match /shops/me before the legacy /shops/:shopId routes.
+    ShopOrdersController,
     ShopController,
     PickupPointsController,
-    OrdersController,
     NotificationsController,
   ],
   providers: [
@@ -31,6 +39,9 @@ import { ExpoService } from './modules/notifications/expo.service';
     NotificationsService,
     NotificationWorker,
     ExpoService,
+    AuthService,
+    Tokens,
+    { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })
 export class AppModule {}

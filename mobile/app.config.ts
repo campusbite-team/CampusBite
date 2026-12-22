@@ -6,6 +6,14 @@ const config: ExpoConfig = {
   slug: 'campusbite',
   version: '0.1.0',
   scheme: 'campusbite',
+  extra: {
+    // Only the configured EAS production profile may emit production events.
+    analyticsTraffic: !googleServicesFile
+      ? 'off'
+      : process.env.EAS_BUILD_PROFILE === 'production'
+        ? 'production'
+        : 'test',
+  },
   android: { package: 'vn.campusbite.app', googleServicesFile },
   plugins: [
     'expo-router',

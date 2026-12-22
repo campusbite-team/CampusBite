@@ -1,14 +1,13 @@
 import type { Order } from '../orders/model';
-import type { Session } from '../orders/session';
-import { parsePush, resolveNotice, type Push } from './api';
+import { parsePush, resolveNotice, type Actor, type Push } from './api';
 
 export type Alert = { push: Push; order: Order | null };
 
 // One listener and one startup response may refer to the same tap.
 export function delivery(
-  current: () => Session | null,
+  current: () => Actor | null,
   show: (a: Alert | null) => void,
-  navigate: (actor: Session, id: string) => void,
+  navigate: (actor: Actor, id: string) => void,
   resolve = resolveNotice,
 ) {
   let pending: unknown;
@@ -40,9 +39,10 @@ export function delivery(
     }
     const ticket = open ? ++opening : opening;
     const epoch = generation;
-    const valid = () => actor === current() && epoch === generation && ticket === opening;
+    const signedIn = () => actor.epoch === current()?.epoch;
+    const valid = () => signedIn() && epoch === generation && ticket === opening;
     try {
-      const order = await resolve(actor, push, open);
+      const order = await resolve(actor, push, open, signedIn);
       if (!valid() || (!open && seen.has('tap' + push.eventId))) return;
       if (open) navigate(actor, order.id);
       else show({ push, order });

@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, Linking, View } from 'react-native';
 import { colors } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
@@ -7,12 +8,11 @@ import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
-import { useRole } from '../../stores/role';
+import { useCurrentUser } from '../auth/session';
 import { localTime } from '../orders/model';
-import { useOrderSession, type Session } from '../orders/session';
 import { s } from '../orders/ui';
-import { inbox, reference, type Notice } from './api';
-import { matchesRole, openNotice, refreshDevice, usePushState } from './NotificationBridge';
+import { inbox, reference, type Actor, type Notice } from './api';
+import { openNotice, refreshDevice, usePushState } from './NotificationBridge';
 
 const titles: Record<Notice['type'], string> = {
   PAYMENT_CONFIRMED: 'Quán đã xác nhận thanh toán',
@@ -62,16 +62,19 @@ function PermissionCard() {
   );
 }
 export default function InboxScreen() {
-  const actor = useOrderSession((s) => s.actor);
-  const role = useRole((s) => s.role);
-  return actor && matchesRole(actor, role) ? (
-    <Inbox key={actor.user.role + actor.user.id} actor={actor} />
-  ) : null;
+  const user = useCurrentUser();
+  return user ? <Inbox key={user.id} actor={user} /> : null;
 }
-function Inbox({ actor }: { actor: Session }) {
+function Inbox({ actor }: { actor: Pick<Actor, 'id' | 'role'> }) {
   const query = useInfiniteQuery(inbox(actor));
   const data = query.data?.pages.flatMap((p) => p.items) ?? [];
   const reload = () => void query.refetch();
+  // Only a pull shows the spinner. The 15-second updates run quietly.
+  const [pulled, setPulled] = useState(false);
+  const pull = () => {
+    setPulled(true);
+    void query.refetch().finally(() => setPulled(false));
+  };
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader
@@ -82,8 +85,8 @@ function Inbox({ actor }: { actor: Session }) {
         contentContainerStyle={s.content}
         data={data}
         keyExtractor={(n) => n.id}
-        refreshing={query.isRefetching}
-        onRefresh={reload}
+        refreshing={pulled}
+        onRefresh={pull}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PermissionCard />

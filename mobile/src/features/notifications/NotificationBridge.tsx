@@ -7,21 +7,18 @@ import { queryClient } from '../../shared/api/client';
 import { colors, space, touchTarget } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
-import { useRole } from '../../stores/role';
+import { auth, sessionStore, useCurrentUser } from '../auth/session';
 import { localTime, statuses } from '../orders/model';
-import { useOrderSession, type Session } from '../orders/session';
-import type { Notice } from './api';
+import type { Actor, Notice } from './api';
 import { delivery, type Alert } from './delivery';
 import { deviceSync, type DeviceState } from './device';
 import { device } from './platform';
 
-export function matchesRole(actor: Session | null, role: string) {
-  return actor?.user.role.toLowerCase() === role;
-}
-
-function active() {
-  const actor = useOrderSession.getState().actor;
-  return matchesRole(actor, useRole.getState().role) ? actor : null;
+function active(): Actor | null {
+  const state = sessionStore.getState();
+  if (state.status !== 'signedIn') return null;
+  const { id, role } = state.session.user;
+  return { id, role, epoch: auth.epoch() };
 }
 
 export const usePushState = create<{ status: DeviceState }>(() => ({
@@ -37,8 +34,7 @@ const actions = delivery(
   active,
   (alert) => useAlert.setState({ alert }),
   (actor, id) => {
-    if (actor.user.role === 'SHOP')
-      router.navigate({ pathname: '/shop-order/[id]', params: { id } });
+    if (actor.role === 'SHOP') router.navigate({ pathname: '/shop-order/[id]', params: { id } });
     else router.navigate({ pathname: '/orders/[id]', params: { id } });
   },
 );
@@ -48,22 +44,21 @@ export function openNotice(item: Notice) {
 }
 
 export function NotificationBridge() {
-  const role = useRole((s) => s.role);
-  const actor = useOrderSession((s) => s.actor);
+  const user = useCurrentUser();
   const alert = useAlert((s) => s.alert);
   const inset = useSafeAreaInsets();
   useEffect(() => {
     let previous = active();
     function changed() {
       const next = active();
-      if (previous === next) return;
+      // Renewing the token keeps the same session.
+      if (previous?.epoch === next?.epoch) return;
       if (previous) actions.reset();
       previous = next;
       void refreshDevice();
       void actions.ready();
     }
-    const unsub = useOrderSession.subscribe(changed);
-    const unrole = useRole.subscribe(changed);
+    const unsub = sessionStore.subscribe(changed);
     const stop = device?.listen(
       (data) => {
         if (AppState.currentState === 'active') void actions.handle(data, 'receive');
@@ -81,7 +76,6 @@ export function NotificationBridge() {
     void actions.ready();
     return () => {
       unsub();
-      unrole();
       stop?.();
       focus.remove();
     };
@@ -91,7 +85,7 @@ export function NotificationBridge() {
     const timer = setTimeout(() => update(null), 8000);
     return () => clearTimeout(timer);
   }, [alert]);
-  if (!alert || !matchesRole(actor, role)) return null;
+  if (!alert || !user) return null;
   const { push, order } = alert;
   return (
     <View style={[s.container, { top: inset.top + space.sm }]} accessibilityLiveRegion="polite">

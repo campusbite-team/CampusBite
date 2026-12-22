@@ -7,22 +7,18 @@ import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
-import { useRole } from '../../stores/role';
+import { useCurrentUser } from '../auth/session';
 import { localTime, vnd } from '../orders/model';
-import { useOrderSession, type Session } from '../orders/session';
 import { Feedback, Status, s } from '../orders/ui';
-import { shopOrder } from './api';
+import { shopOrder, type Actor } from './api';
 
 // Read only until the merchant order workflow (#27) is integrated.
 export default function ShopOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const actor = useOrderSession((s) => s.actor);
-  const role = useRole((s) => s.role);
-  return actor?.user.role === 'SHOP' && role === 'shop' ? (
-    <Details key={actor.user.id + id} actor={actor} id={id} />
-  ) : null;
+  const user = useCurrentUser();
+  return user ? <Details key={user.id + id} actor={user} id={id} /> : null;
 }
-function Details({ actor, id }: { actor: Session; id: string }) {
+function Details({ actor, id }: { actor: Pick<Actor, 'id' | 'role'>; id: string }) {
   const query = useQuery(shopOrder(actor, id));
   const unavailable =
     isAxiosError(query.error) && [400, 401, 403, 404].includes(query.error.response?.status ?? 0);

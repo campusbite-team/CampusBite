@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useRole } from '../../../stores/role';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
@@ -10,15 +9,15 @@ import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SettingRow } from '../../../shared/ui/SettingRow';
-import { InboxLink } from '../../notifications/InboxLink';
-import { useOrderSession } from '../../orders/session';
 import { useSelectedPickupName } from '../../pickup/usePickupPoints';
+import { confirmSignOut } from '../../auth/confirmSignOut';
+import { useCurrentUser } from '../../auth/session';
+import { InboxLink } from '../../notifications/InboxLink';
 
-/** S15 · Cá nhân. Thông tin tài khoản thật lấy từ GET /me khi có đăng nhập (#23). */
+/** S15 · Cá nhân. Thông tin lấy từ phiên đăng nhập (User trong phản hồi /auth/login, /auth/refresh). */
 export default function ProfileScreen() {
-  const signedIn = useOrderSession((s) => s.actor?.user.role === 'STUDENT');
   const router = useRouter();
-  const setRole = useRole((state) => state.setRole);
+  const user = useCurrentUser();
   const pickupName = useSelectedPickupName();
   return (
     <Screen>
@@ -29,17 +28,12 @@ export default function ProfileScreen() {
             <Icon name="user" size={28} />
           </View>
           <View style={s.flex}>
-            <AppText variant="section">
-              {signedIn ? 'Tài khoản sinh viên' : 'Bạn chưa đăng nhập'}
-            </AppText>
+            <AppText variant="section">{user?.name}</AppText>
             <AppText variant="caption" color={colors.muted}>
-              {signedIn
-                ? 'Xem đơn hàng và thông báo của bạn'
-                : 'Đăng nhập để lưu đơn hàng và điểm nhận'}
+              {user?.email}
             </AppText>
           </View>
         </Card>
-        <InboxLink />
         <View style={s.group}>
           <SettingRow
             icon="pin"
@@ -52,20 +46,14 @@ export default function ProfileScreen() {
             label="Đơn hàng của tôi"
             onPress={() => router.navigate('/student/orders')}
           />
+          <InboxLink />
         </View>
         <NoticeCard
           title="Dành cho sinh viên Làng Đại học"
           detail="Nhận món tại điểm hẹn cố định để quán dễ giao và bạn dễ theo dõi."
         />
         <View style={s.spacer} />
-        <Button
-          variant="secondary"
-          label="Chuyển sang giao diện quán"
-          onPress={() => {
-            setRole('shop');
-            router.replace('/shop');
-          }}
-        />
+        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );
