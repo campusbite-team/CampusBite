@@ -216,7 +216,7 @@ Pull Request liên kết với Issue #16.
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**. Phần image, health check và kiểm thử phát hành do Nguyễn Thành Nam phụ trách, xem mục riêng.
 - Thành viên quyết định: dùng VPS và tên miền riêng, build trên GitHub Actions, VPS chỉ nhận image.
-- Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`.
+- Phạm vi: `.github/workflows/cd.yml`, `backend/deploy/vps/`, điều kiện bỏ qua việc thừa trong `ci.yml`, `cd.yml` và `apk.yml`.
 - Kiểm chứng: `test:integration`, `test:container`, đặt và xử lý một đơn qua HTTPS công khai, khởi động lại rồi đối chiếu, thử khóa deploy bị từ chối và thử tự quay về khi image hỏng.
 
 ## Build và phát hành APK Android (#36)

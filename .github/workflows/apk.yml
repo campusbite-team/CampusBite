@@ -21,12 +21,37 @@ env:
   REVISION: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  build:
+  plan:
     # Khóa ký không có trong PR từ fork.
     if: >-
       (github.event_name == 'push') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.app.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          fetch-depth: 0
+          persist-credentials: false
+      # So với bản thử đang phát hành (tag apk-main). PR và tag v* luôn build.
+      - name: Compare with the published test build
+        id: app
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && git diff --quiet refs/tags/apk-main "$REVISION" -- \
+            mobile package.json pnpm-lock.yaml pnpm-workspace.yaml .github/workflows/apk.yml \
+            ':!mobile/test' ':!mobile/*.md'; then
+            echo '::notice::App không đổi, giữ APK đang có.'
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
