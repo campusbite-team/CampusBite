@@ -3,20 +3,14 @@ import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
-import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
-import { StateView } from '../../../shared/ui/StateView';
 import { confirmSignOut } from '../../auth/confirmSignOut';
-import { useCurrentUser } from '../../auth/session';
+import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 
-/**
- * H01 · Tổng quan quán. Chỉ dựng bố cục: GET /shops/me và /shops/me/orders nối dữ liệu ở #21/#27.
- * Không hiện số liệu giả.
- */
+/** H01 · Tổng quan quán với đơn chờ mới nhất. */
 export default function ShopHomeScreen() {
-  const user = useCurrentUser();
   return (
     <Screen>
       <ScreenHeader title="Quán của bạn" />
@@ -25,7 +19,7 @@ export default function ShopHomeScreen() {
           <View style={s.flex}>
             <AppText variant="section">Nhận đơn</AppText>
             <AppText variant="caption" color={colors.muted}>
-              Mở hoặc tạm dừng nhận đơn mới
+              Cài đặt nhận đơn chưa khả dụng
             </AppText>
           </View>
           <Switch
@@ -57,19 +51,9 @@ export default function ShopHomeScreen() {
             </View>
           </View>
         </Card>
-        <NoticeCard
-          icon="store"
-          title={user ? `Đang đăng nhập: ${user.name}` : 'Tài khoản quán'}
-          detail="Đơn mới và doanh thu hôm nay sẽ hiện ở đây khi quán bắt đầu nhận đơn."
-        />
         <View style={s.group}>
           <SectionHeader title="Đơn cần xử lý" />
-          <StateView
-            state="empty"
-            icon="orders"
-            title="Chưa có đơn chờ"
-            detail="Đơn mới từ sinh viên sẽ hiện ở đây để bạn xác nhận."
-          />
+          <PendingShopOrder />
         </View>
         <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
