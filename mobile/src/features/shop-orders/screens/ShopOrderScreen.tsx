@@ -112,6 +112,8 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           ? 'Trạng thái đơn đã thay đổi. Vui lòng kiểm tra thông tin mới nhất.'
           : 'Chưa xác nhận được thao tác. Kiểm tra lại trạng thái đơn trước khi thử lại.',
       );
+      setDialog(undefined);
+      setSaving(undefined);
       if (onlineManager.isOnline()) await refresh(false);
     } finally {
       setDialog(undefined);
