@@ -177,6 +177,6 @@ Pull Request liên kết với Issue #16.
 ## Build và phát hành APK Android (#36)
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
-- Thành viên quyết định: build APK release trên GitHub Actions cùng luồng CD, dùng API trên VPS.
+- Thành viên quyết định: build APK release trên GitHub Actions, dùng API trên VPS. Sau lượt đầu, đổi deploy và build APK sang bấm tay.
 - Phạm vi: `.github/workflows/apk.yml`, `mobile/app.config.ts`, mục tải APK trong README.
 - Kiểm chứng: xem kết quả build, chữ ký và cài thử ghi trong PR. Chưa thử trên máy Android 13 thật.

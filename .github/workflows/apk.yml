@@ -1,39 +1,30 @@
 name: Build Android APK
-# main: thay bản thử ở link cố định "apk-main". Tag v*: bản phát hành. PR sửa cấu hình build: chỉ tạo artifact.
+# Bấm tay: Actions > Build Android APK > Run workflow. Chọn main thì thay bản thử ở link cố định "apk-main",
+# chọn nhánh khác thì chỉ tạo artifact. Tag v*: bản phát hành.
 on:
-  workflow_run:
-    workflows: [Check application]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
   push:
     tags: ['v*']
-  pull_request:
-    paths: [.github/workflows/apk.yml, mobile/app.config.ts, mobile/package.json]
 
 permissions:
   contents: read
 
 concurrency:
   group: apk-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
-  REVISION: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
+  REVISION: ${{ github.sha }}
 
 jobs:
   build:
-    # Khóa ký không có trong PR từ fork.
-    if: >-
-      (github.event_name == 'push') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       HUSKY: '0'
       EXPO_PUBLIC_API_URL: https://api.campusbite.thoint.site/api/v1
       EXPO_NO_TELEMETRY: '1'
-      APP_REVISION: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
+      APP_REVISION: ${{ github.sha }}
       # Tăng dần theo lượt chạy để bản mới luôn cài đè được bản cũ.
       ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
@@ -103,7 +94,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -121,7 +112,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" campusbite.apk campusbite.apk.sha256 --verify-tag \
             --title "CampusBite $GITHUB_REF_NAME" --generate-notes
       - name: Replace test build of main
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_dispatch'
         run: |
           gh release delete apk-main --yes --cleanup-tag 2>/dev/null || true
           gh release create apk-main campusbite.apk campusbite.apk.sha256 --prerelease --target "$REVISION" \
