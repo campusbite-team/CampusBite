@@ -16,6 +16,7 @@ import {
   verifyTransitionsRestart,
 } from './transitions.integration.mjs';
 import { checkNotifications } from './notifications.integration.mjs';
+import { checkPaymentDocs, checkPayments, verifyPaymentsRestart } from './payment.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -38,6 +39,7 @@ let trustProxy = '0';
 let tokens;
 let checkout;
 let transitions;
+let payments;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
     env: {
@@ -68,6 +70,7 @@ async function api(fn) {
     if (fn === checkProxyLimit) return await checkProxyLimit(url + '/api/v1');
     const swagger = await (await fetch(url + '/docs-json')).json();
     checkTransitionDocs(swagger, contract);
+    checkPaymentDocs(swagger, contract);
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;
       for (const status of Object.keys(contract.paths[path].post.responses))
@@ -103,6 +106,7 @@ async function api(fn) {
       Session: 'Session',
       User: 'User',
       Order: 'Order',
+      Payment: 'Payment',
       Restaurant: 'Restaurant',
       Dish: 'Dish',
       PurchasedLine: 'PurchasedLine',
@@ -141,9 +145,11 @@ async function api(fn) {
       console.log('PASS Swagger checkout headers, fields for 16 schemas and QR_PREPARING example');
       checkout = await checkCheckout(url + '/api/v1', tokens, db, contract);
       transitions = await checkTransitions(url + '/api/v1', tokens, db, contract);
+      payments = await checkPayments(url + '/api/v1', tokens, db);
     } else {
       await verifyCheckoutRestart(url + '/api/v1', tokens, db, checkout);
       await verifyTransitionsRestart(url + '/api/v1', tokens, transitions);
+      await verifyPaymentsRestart(url + '/api/v1', tokens, db, payments);
     }
     return await fn(url + '/api/v1', tokens);
   } finally {

@@ -112,7 +112,9 @@ Test tạo schema riêng, chạy migration, seed và cấp tài khoản hai lầ
 
 ### Thử đối soát QR sau review #43
 
-Đăng nhập theo hướng dẫn trên và đổi tài khoản trước bước xác nhận. Cả hai POST đều không có body và yêu cầu `If-Match` là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` để thử tự động với cả đơn mẫu và đơn QR mới.
+Xem đầy đủ 4 endpoint (`GET /payment`, `report`, `confirm`, `reject`) và ví dụ JSON cho hai vai trò tại [tài liệu tích hợp QR #29](../docs/api/issue-29.md).
+
+Đăng nhập theo hướng dẫn trên và đổi tài khoản trước bước xác nhận. Cả ba POST đối soát đều yêu cầu `If-Match` là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` để thử tự động với cả đơn mẫu và đơn QR mới.
 
 | Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
 | --- | --- | --- |
