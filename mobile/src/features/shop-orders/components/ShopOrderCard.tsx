@@ -3,7 +3,7 @@ import { formatVnd } from '../../../shared/format';
 import { colors, radius, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Card } from '../../../shared/ui/Card';
-import { formatOrderDate, statusLabels, type ShopOrder } from '../model';
+import { formatOrderDate, paymentStatusLabels, statusLabels, type ShopOrder } from '../model';
 
 export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: () => void }) {
   const rejectedReason = order.status === 'REJECTED' ? order.history.at(-1)?.reason : undefined;
@@ -58,9 +58,17 @@ export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: 
       )}
       {rejectedReason && <AppText color={colors.danger}>Lý do từ chối · {rejectedReason}</AppText>}
       <View style={s.total}>
-        <AppText variant="captionStrong" color={colors.muted}>
-          {order.paymentMethod}
-        </AppText>
+        <View style={s.main}>
+          <AppText variant="captionStrong" color={colors.muted}>
+            {order.paymentMethod}
+          </AppText>
+          <AppText
+            variant="caption"
+            color={order.paymentStatus === 'PAID' ? colors.success : colors.muted}
+          >
+            {paymentStatusLabels[order.paymentStatus]}
+          </AppText>
+        </View>
         <AppText variant="section" color={colors.brand}>
           {formatVnd(order.total)}
         </AppText>

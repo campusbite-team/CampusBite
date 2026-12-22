@@ -8,14 +8,9 @@ import { StateView } from '../../../shared/ui/StateView';
 import type { ShopOrderAccount } from '../api/orders';
 import { flattenOrders } from '../model';
 import { useShopOrders } from '../orderQueries';
-import { ShopOrderAccess } from './ShopOrderAccess';
 import { ShopOrderCard } from './ShopOrderCard';
 
-export function PendingShopOrder() {
-  return <ShopOrderAccess>{(account) => <PendingOrder account={account} />}</ShopOrderAccess>;
-}
-
-function PendingOrder({ account }: { account: ShopOrderAccount }) {
+export function PendingShopOrder({ account }: { account: ShopOrderAccount }) {
   const router = useRouter();
   const query = useShopOrders(account, 'PENDING');
   const online = useIsOnline();

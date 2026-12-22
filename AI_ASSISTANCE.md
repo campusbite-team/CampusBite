@@ -82,3 +82,10 @@ Pull Request liên kết với Issue #16.
 - Codex chạy `pnpm check` trên Windows. 21 test mobile và 3 test backend đạt. Bốn test mới bao phủ lựa chọn ETA và lý do, phân trang và phiên bản đơn, cache theo phiên và các phản hồi API theo hợp đồng.
 - Codex xuất bundle Expo Web và Android. Chrome với viewport điện thoại và API mô phỏng đã qua các ca tải đơn mới, lọc và phân trang, tải lại sau lỗi, nhận và từ chối đơn, bỏ thao tác lặp và tải lại sau xung đột 409. [Ảnh kiểm thử dùng dữ liệu giả](docs/testing/27/).
 - Chưa ghi nhận Tính tự kiểm thử hoặc thành viên khác review #27. Nghiệm thu cần phiên đăng nhập và API thật từ #23, #24, #25, cùng bài thử hai thiết bị với người phụ trách #28.
+
+## Giao và hoàn tất đơn của quán (#33)
+
+- Người phụ trách là Triệu Quốc Tính (`t1nh233`). OpenAI Codex hỗ trợ ở mức **L3 — phần lớn bản hiện thực ban đầu do AI tạo**.
+- Tính chọn triển khai theo kế hoạch ưu tiên COD và trao đổi về việc mở PR nháp trong lúc chờ tích hợp. Codex đồng bộ nền #27, nối ba mốc giao hàng, trình quay số, xác nhận thanh toán và bộ đếm server trong `mobile/src/features/shop-orders/` và `mobile/src/features/shop-home/`. Codex bổ sung ca kiểm tra trong `mobile/test/shop-orders.test.ts`.
+- Codex chạy `pnpm check` trên Windows, đạt 31 test mobile và 3 test backend. Đã xuất bundle Expo Web và Android. Chrome và API mô phỏng đã qua ca COD, ngắt mạng, mất phản hồi sau khi lưu, hai trang quán cùng hoàn tất, phương án xem số khi thiếu trình quay số và điều kiện QR đã thanh toán. [Ảnh dùng dữ liệu giả](docs/testing/33/).
+- Chưa ghi nhận Tính tự kiểm thử #33 hoặc có review của thành viên khác. Nghiệm thu cần tài khoản thật, trình quay số Android và đối chiếu từng mốc trên hai thiết bị cùng #28.
