@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
-import { checkAuth, checkLogs, prepareAccounts } from './auth.integration.mjs';
+import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
 import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
 import { Store } from '../dist/store.js';
 
@@ -25,11 +25,19 @@ url.searchParams.set('schema', schema);
 process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
 
+// Each API process gets its own proxy configuration. Never inherit the host's proxy.
+let trustProxy = '0';
 let tokens;
 let checkout;
 async function api(fn) {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '0',
+      API_HOST: '127.0.0.1',
+      TRUST_PROXY: trustProxy,
+    },
     silent: true,
   });
   // Check both streams without exposing credentials in CI on failure.
@@ -46,6 +54,8 @@ async function api(fn) {
         throw new Error('API exited before startup');
       }),
     ]);
+    // The proxy-only run must not repeat checkout replay on an already accepted order.
+    if (fn === checkProxyLimit) return await checkProxyLimit(url + '/api/v1');
     const swagger = await (await fetch(url + '/docs-json')).json();
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;
@@ -185,7 +195,13 @@ try {
   );
   await prepareAccounts(db);
   const state = await api(suite.smoke);
-  await api((base, access) => suite.verifyRestart(base, access, state));
+  trustProxy = '127.0.0.1/32';
+  await api(async (base, access) => {
+    await suite.verifyRestart(base, access, state);
+    await checkProxyLimit(base);
+  });
+  trustProxy = '1';
+  await api(checkProxyLimit);
   const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
   const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
   assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');

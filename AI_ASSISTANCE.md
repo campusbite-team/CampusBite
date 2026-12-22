@@ -15,6 +15,22 @@
 - Phạm vi: `mobile/app/`, `mobile/src/shared/` (theme, UI dùng chung, phân loại lỗi API, theo dõi mạng), `mobile/src/features/restaurants`, `profile`, `shop-home`, `pickup`, `mobile/test/`, ảnh trong `mobile/assets/images/` tải từ Figma của nhóm.
 - Kiểm chứng: `pnpm check` (9 test mobile), xuất bundle Android bằng Expo, chạy bản web với mock theo contract và so ảnh chụp với Figma; build APK dev mới (có NetInfo native) và chạy trên máy ảo Android 15 với mock theo contract: màn Khám phá, Cá nhân, Tổng quan của quán và đổi vai trò hiển thị đúng. Trong lúc thử, app bị crash native (SIGSEGV trong `MountingCoordinator::pullTransaction`) vài lần ở lần mở đầu tiên rồi không lặp lại được (10/10 lần mở sau đều ổn); chưa rõ nguyên nhân. Chưa chạy trên Android 13 (API 33).
 
+## Đăng nhập, phiên và phân quyền API (#18)
+
+- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì phần lớn mã và kiểm thử của thay đổi này do AI soạn.
+- Nam yêu cầu bắt đầu #18 riêng, giữ phần còn lại của #16 để tự xử lý và giới hạn công việc ở phần mình phụ trách. Chưa ghi nhận Nam tự kiểm thử hoặc review độc lập bản #18.
+- Codex thực hiện `backend/src/modules/auth`, `backend/src/common`, cấu hình NestJS, kiểm tra quyền trong các controller và Store, migration `AuthSession`, cấp tài khoản dev trong `backend/prisma`, cấu hình phụ thuộc, `backend/test`, README và [ghi chú tích hợp #23](docs/api/issue-18.md).
+- Kiểm chứng tự động trên Windows bằng Prisma validate, `pnpm check`, build backend và `pnpm test:integration` trên schema PostgreSQL riêng. Các ca gồm cấp tài khoản hai lần, đăng nhập sai, thiếu và hết hạn phiên, refresh đồng thời, đăng xuất, đổi ID, sai vai trò, dữ liệu sau khi từ chối, log và khởi động lại API. Chưa thử trên app của #23.
+- Sau [review của Thời trên PR #49](https://github.com/campusbite-team/CampusBite/pull/49#issuecomment-7921697577), Nam yêu cầu sửa giới hạn đăng nhập sau proxy. OpenAI Codex (L3) cập nhật `backend/src/main.ts`, `backend/.env.example`, README và kiểm thử tích hợp. Thời đã kiểm tra luồng phiên với #23 trên Android và web. Chưa ghi nhận kiểm thử độc lập của Nam trên hosting.
+- Đã chạy `pnpm check`, build API và integration test PostgreSQL. Khi truy cập trực tiếp, đổi header IP không mở lại hạn mức. Với proxy tin cậy theo CIDR và cấu hình một proxy bắt buộc, IP thứ nhất bị 429 ở lần 11 còn IP thứ hai đăng nhập thành công. Cần đặt `TRUST_PROXY` theo hạ tầng thực tế trước buổi demo #36.
+
+## Khám phá quán, thực đơn và chọn món (#19)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo** theo issue, API contract và Figma của nhóm.
+- Thành viên quyết định: bám contract thay vì backend demo, giao diện theo Figma khoảng 90%. AI đề xuất để phần sửa giỏ và thanh toán cho #20; màn giỏ hiện tại chỉ để xem.
+- Phạm vi: danh sách quán tải thêm trang theo `nextCursor`, chi tiết quán và thực đơn, chi tiết món (số lượng, ghi chú), giỏ trong `mobile/src/stores/cart.ts`, màn xem nhanh giỏ `mobile/src/features/cart/`, component `RemoteImage`, `QuantityStepper`, hộp xác nhận `dialog.ts`, test `mobile/test/cart.test.ts`. Bỏ ảnh dự phòng `shop-fallback.jpg`; ảnh lỗi giờ hiện ô nền kem kèm icon.
+- Kiểm chứng: `pnpm check` (17 test mobile). Chạy trên máy ảo Android 15 với mock theo contract: tải trang 2 danh sách quán; quán đóng không thêm được món; món hết có nhãn "Hết món" và không chọn được; món ẩn không hiện; ảnh lỗi hiện ô thay thế; thực đơn rỗng; số lượng, ghi chú chuyển đúng sang giỏ; thêm món quán khác hỏi trước khi xoá giỏ; món vừa hết được cập nhật khi quay lại màn và khi mở lại app từ nền; mất mạng hiện "Chưa có kết nối mạng" và tự tải lại khi có mạng; lỗi 500 hiện thông báo và Thử lại tải được. Điều hướng: chi tiết quán và món nằm trong stack của tab Khám phá nên thanh tab luôn hiện; đổi tab rồi quay lại giữ đúng màn; bấm lại tab về đầu stack; từ giỏ quay về quán hoặc món thì giỏ đóng lại, nút Back lùi đúng thứ tự. Chưa thử với API thật vì cần đăng nhập (#23).
+
 ## Lưu trữ backend và đối chiếu API (#16)
 
 - Người phụ trách: Nguyễn Thành Nam.
@@ -62,16 +78,10 @@ Pull Request liên kết với Issue #16.
 - Sau khi Minh cập nhật #39, Nam yêu cầu đồng bộ mã, nâng cấp môi trường local và cập nhật PR. Codex giữ `OrderLine` và `pickupName`, đồng bộ `Store` và các controller với #39 ở `2bf0df8`, bổ sung test quyền sở hữu giữa hai sinh viên trong `backend/test/integration.mjs` và sửa hướng dẫn trong hai README cùng `docs/api/issue-16.md`.
 - Codex đã sao lưu, nâng cấp và seed DB local trên Windows với PostgreSQL 16.16. `pnpm check`, build backend và `pnpm test:integration` đều đạt. Kiểm tra riêng TypeScript và chạy `OrdersService.list/detail` của Minh với Prisma và Store của #43 cho kết quả khớp biên lai qua HTTP, truy cập đơn của sinh viên khác trả 404. Cần chạy lại toàn bộ #39 sau rebase. Đây là kết quả tự động, chưa ghi nhận Nam tự kiểm thử phần đồng bộ.
 
-## Đăng nhập, phiên và phân quyền API (#18)
-
-- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì phần lớn mã và kiểm thử của thay đổi này do AI soạn.
-- Nam yêu cầu bắt đầu #18 riêng, giữ phần còn lại của #16 để tự xử lý và giới hạn công việc ở phần mình phụ trách. Chưa ghi nhận Nam tự kiểm thử hoặc review độc lập bản #18.
-- Codex thực hiện `backend/src/modules/auth`, `backend/src/common`, cấu hình NestJS, kiểm tra quyền trong các controller và Store, migration `AuthSession`, cấp tài khoản dev trong `backend/prisma`, cấu hình phụ thuộc, `backend/test`, README và [ghi chú tích hợp #23](docs/api/issue-18.md).
-- Kiểm chứng tự động trên Windows bằng Prisma validate, `pnpm check`, build backend và `pnpm test:integration` trên schema PostgreSQL riêng. Các ca gồm cấp tài khoản hai lần, đăng nhập sai, thiếu và hết hạn phiên, refresh đồng thời, đăng xuất, đổi ID, sai vai trò, dữ liệu sau khi từ chối, log và khởi động lại API. Chưa thử trên app của #23.
-
 ## Báo giá và tạo đơn một lần (#24)
 
 - Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì AI soạn phần lớn mã và kiểm thử trong thay đổi này.
 - Nam yêu cầu triển khai #24 sau #18. Chưa ghi nhận phần mã do Nam tự viết hay kiểm thử độc lập của Nam cho #24.
+- Khi Nam yêu cầu sửa PR #50, Codex đồng bộ với #49 và tách ca kiểm tra proxy khỏi ca gửi lại đơn sau khi khởi động lại API.
 - Codex bổ sung khóa chống trùng theo sinh viên trong `backend/prisma`, logic tính tiền trong `backend/src/modules/orders/checkout.ts`, giao dịch trong Store, DTO, controller, Swagger và đường dẫn lỗi nhập liệu. Codex viết kiểm thử trong `backend/test`, cập nhật `backend/README.md` và [mẫu gửi đơn cho #26](docs/api/issue-24.md).
 - Kiểm chứng tự động trên Windows với PostgreSQL trong schema thử riêng. Đã kiểm tra Prisma, build và `pnpm test:integration` với ví dụ OpenAPI 109.000đ, phí tắt, món hết và ẩn, liên hệ sai, quyền sở hữu, hai yêu cầu đồng thời, mất phản hồi, gửi lại sau restart và chặn QR khi còn chờ. Chưa thử trên ứng dụng mobile #26.
