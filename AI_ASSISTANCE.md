@@ -242,3 +242,9 @@ Pull Request liên kết với Issue #16.
 - Sau sửa, `pnpm check` đạt 93 test mobile và 13 test backend. Build NestJS, `pnpm test:integration` với PostgreSQL 16 riêng và xuất bundle Expo Web, Android đều đạt. Trên Chromium, ô lý do giữ focus khi tải ngầm, hộp QR giữ nội dung khi đơn chuyển sang `DELIVERING`, lệnh báo chuyển dùng `If-Match` mới và phiên quán thứ hai chỉ mở được thao tác hoàn tất sau khi nhận `PAID`.
 - Codex chuẩn bị kiểm thử Android 15 trên nhánh QA riêng theo yêu cầu của Tính. Bản cài dùng mã `d43a166`, API NestJS với PostgreSQL 16 cô lập và hai tài khoản thử. Các ca gồm giữ hộp QR khi quán bắt đầu giao, Clipboard, giữ focus và bàn phím khi tải ngầm, đối soát và hoàn tất sau `PAID`. Kết quả từng ca và lần chạy được ghi trong [PR #61](https://github.com/campusbite-team/CampusBite/pull/61).
 - Claude Code (L3), theo yêu cầu của Nguyễn Hữu Thời, chạy lại hai ca Android của #34 trên máy ảo Android 13 và 15, rồi sửa `mobile/src/features/payments/PaymentDialog.tsx` vì bàn phím che ô lý do từ chối. Chưa thử trên điện thoại thật.
+
+## Thông báo kết quả thanh toán QR (#65)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `backend/src/modules/notifications/`, `changePayment` trong `backend/src/store.ts`, migration `202612220005_payment_notifications`.
+- Kiểm chứng: `test:integration` với PostgreSQL gồm từ chối, báo lại, xác nhận, xung đột version, rollback và push đã lỗi thời.
