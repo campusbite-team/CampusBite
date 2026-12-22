@@ -48,12 +48,13 @@ def snapshot():
     return list(ElementTree.fromstring(adb('exec-out', 'cat', UI_PATH)).iter('node'))
 
 
-def matches(node, label):
-    return label == node.get('text') or label == node.get('content-desc')
+def matches(node, label, contains=False):
+    values = (node.get('text') or '', node.get('content-desc') or '')
+    return any(label in value for value in values) if contains else label in values
 
 
-def find(label, *, enabled=False):
-    nodes = [node for node in snapshot() if matches(node, label)
+def find(label, *, enabled=False, contains=False):
+    nodes = [node for node in snapshot() if matches(node, label, contains)
              and (not enabled or node.get('enabled') == 'true')]
     return max(nodes, key=lambda node: node.get('clickable') == 'true', default=None)
 
@@ -73,9 +74,11 @@ def tap(node):
     shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
 
 
-def click(label, *, scroll=False):
+def click(label, *, scroll=False, contains=False):
+    assert not (scroll and contains)
     lookup = swiped_find if scroll else find
-    node = wait(lambda: lookup(label, enabled=True), label)
+    node = wait(lambda: lookup(label, enabled=True) if scroll else
+                lookup(label, enabled=True, contains=contains), label)
     tap(node)
 
 
@@ -102,12 +105,6 @@ def sign_in(role, password):
     wait(lambda: find('Đơn hàng'), f'{role} signed in')
 
 
-def link(path):
-    result = shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW',
-                   '-d', f'campusbite:///{path}', APP)
-    assert 'Error:' not in result, 'App deep link failed'
-
-
 def wait_text(label, *, seconds=35):
     return wait(lambda: find(label), label, seconds)
 
@@ -131,9 +128,11 @@ def payment(action):
                  if record['action'] == action and record['status'] == 200), None)
 
 
-def student_qr(order_id, password):
+def student_qr(order_code, password):
     sign_in('student', password)
-    link(f'orders/{order_id}')
+    click('Đơn hàng')
+    click(order_code, contains=True)
+    print('Opened the seeded order from the Android student order list.')
     click('Xem mã QR', scroll=True)
     wait_text('Mã QR thử nghiệm')
     click('Sao chép nội dung', scroll=True)
@@ -150,9 +149,12 @@ def student_qr(order_id, password):
     print(f'PASS Android 15: QR and Clipboard opened, dialog stayed open at DELIVERING, report used If-Match v{version}.')
 
 
-def shop_reject_and_confirm(order_id, password):
+def shop_reject_and_confirm(order_code, password):
     sign_in('shop', password)
-    link(f'shop/orders/{order_id}')
+    click('Đơn hàng')
+    click('Tất cả')
+    click(f'Đơn {order_code}')
+    print('Opened the same order from the Android shop order list.')
     click('Mở đối soát QR', scroll=True)
     click('Từ chối đối soát', scroll=True)
     reason = 'Lý do từ chối đối soát'
@@ -192,5 +194,15 @@ def shop_reject_and_confirm(order_id, password):
 
 if __name__ == '__main__':
     fixture = json.loads(Path(sys.argv[1]).read_text())
-    student_qr(fixture['id'], fixture['student'])
-    shop_reject_and_confirm(fixture['id'], fixture['shop'])
+    try:
+        student_qr(fixture['code'], fixture['student'])
+        shop_reject_and_confirm(fixture['code'], fixture['shop'])
+    except Exception:
+        nodes = snapshot()
+        labels = {(node.get('text') or node.get('content-desc')) for node in nodes
+                  if node.get('class') != 'android.widget.EditText'
+                  and node.get('password') != 'true'}
+        print('Visible Android labels:', ', '.join(sorted(label for label in labels if label)))
+        if nodes and not any(node.get('password') == 'true' for node in nodes):
+            screenshot('android-failure.png')
+        raise

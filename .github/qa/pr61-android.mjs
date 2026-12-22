@@ -172,12 +172,14 @@ try {
   });
 
   await writeFile(uiFile, JSON.stringify({
-    id: qr.id,
+    code: qr.code,
     student: config.STUDENT1_PASSWORD,
     shop: config.SHOP1_PASSWORD,
   }), { mode: 0o600 });
   const ui = spawn('python3', ['-u', '.github/qa/pr61-android.py', uiFile], { stdio: 'inherit' });
-  assert.equal((await once(ui, 'close'))[0], 0, 'Android QR acceptance');
+  const [uiResult] = await once(ui, 'close');
+  if (uiResult !== 0) console.error('Observed API state:', JSON.stringify(state));
+  assert.equal(uiResult, 0, 'Android QR acceptance');
   const final = await api(detail(), 'GET', undefined, 200, student);
   assert.equal(final.paymentStatus, 'PAID');
   assert.equal(final.status, 'COMPLETED');
