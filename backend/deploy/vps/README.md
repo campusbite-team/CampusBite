@@ -2,7 +2,7 @@
 
 API: <https://api.campusbite.thoint.site/api/v1> · Swagger: <https://api.campusbite.thoint.site/docs>
 
-Merge vào `main` và CI đạt thì [`cd.yml`](../../../.github/workflows/cd.yml) build image, đẩy lên GHCR rồi gọi `deploy.sh` trên VPS. Script sao lưu DB, chạy bản mới (migration chạy lúc khởi động) và kiểm tra health. Nếu lỗi, script chạy lại image trước. Migration không tự đảo ngược.
+Merge vào `main` và CI đạt thì [`cd.yml`](../../../.github/workflows/cd.yml) build image, đẩy lên [Docker Hub](https://hub.docker.com/r/thoinguyenhuu/campusbite-api) (secret `DOCKERHUB_TOKEN`) rồi gọi `deploy.sh` trên VPS. Script sao lưu DB, chạy bản mới (migration chạy lúc khởi động) và kiểm tra health. Nếu lỗi, script chạy lại image trước. Migration không tự đảo ngược.
 
 - VPS dùng chung với app khác. Mọi thứ của CampusBite nằm ở `/opt/campusbite` và site nginx `campusbite`.
 - `/opt/campusbite/.env` chứa mật khẩu DB, khóa JWT và mật khẩu hai tài khoản thử `student1@example.invalid`, `shop1@example.invalid`. Tệp chỉ nằm trên VPS.

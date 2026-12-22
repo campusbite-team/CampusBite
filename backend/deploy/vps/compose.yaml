@@ -18,7 +18,7 @@ services:
       timeout: 3s
       retries: 10
   api:
-    image: ghcr.io/campusbite-team/campusbite-api:${APP_REVISION:?}
+    image: thoinguyenhuu/campusbite-api:${APP_REVISION:?}
     restart: unless-stopped
     depends_on:
       db:

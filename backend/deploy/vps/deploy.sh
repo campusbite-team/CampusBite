@@ -1,9 +1,9 @@
 #!/bin/bash
-# Lệnh duy nhất mà khóa SSH của GitHub Actions được chạy. Nhận SHA, đọc token GHCR từ stdin.
+# Lệnh duy nhất mà khóa SSH của GitHub Actions được chạy. Chỉ nhận SHA.
 set -euo pipefail
 umask 077
 repo=campusbite-team/CampusBite
-image=ghcr.io/campusbite-team/campusbite-api
+image=thoinguyenhuu/campusbite-api
 cd /opt/campusbite
 
 sha=${SSH_ORIGINAL_COMMAND:-${1:-}}
@@ -16,13 +16,7 @@ state=$(curl -fs --max-time 20 "https://api.github.com/repos/$repo/compare/main.
   grep -m1 -oE '^  "status": "[a-z]+"' | cut -d'"' -f4) || true
 [[ $state == identical || $state == behind ]] || { echo 'Commit không nằm trên main.' >&2; exit 3; }
 
-if ! docker image inspect "$image:$sha" >/dev/null 2>&1; then
-  DOCKER_CONFIG=$(mktemp -d)
-  export DOCKER_CONFIG
-  trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-  docker login ghcr.io -u github-actions --password-stdin >/dev/null 2>&1
-  docker pull -q "$image:$sha"
-fi
+docker image inspect "$image:$sha" >/dev/null 2>&1 || docker pull -q "$image:$sha"
 
 previous=$(sed -n 's/^APP_REVISION=//p' .env)
 start() {
