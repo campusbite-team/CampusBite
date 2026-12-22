@@ -46,6 +46,13 @@
 - Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng. Dev build cũ cần thay tạm `expo-crypto` lúc chạy, thay đổi đó không commit. [Ảnh](docs/testing/20/).
 - Chưa ghi nhận Thời tự kiểm thử độc lập. Chưa thử trên điện thoại thật.
 
+## Thanh toán và gửi đơn (#26)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức **L3**: phần lớn mã, kiểm thử và tài liệu do AI viết theo issue, `docs/api/issue-24.md` và Figma S06. S06Q, S21, S22 dựng theo danh sách thành phần của Figma, chưa đối chiếu với ảnh.
+- Phạm vi: `mobile/src/features/checkout/`, `mobile/src/stores/attempt.ts`, phần lưu yêu cầu dở trong `mobile/src/stores/draft.ts`, `mobile/src/shared/uuid*.ts`, cảnh báo và tải lại khi quay về trong `CartScreen.tsx`, `mobile/test/checkout.test.ts`.
+- Kiểm chứng do Claude Code chạy: `pnpm check`, `pnpm test:integration` và thao tác bằng script trên máy ảo Android 15 với NestJS, PostgreSQL thử riêng. Mất phản hồi được giả lập bằng proxy cắt kết nối sau khi server xử lý xong. Dev build cũ cần thay tạm `expo-crypto` lúc chạy, thay đổi đó không commit. [Ảnh](docs/testing/26/).
+- Chưa ghi nhận Thời tự kiểm thử độc lập. Chưa thử trên điện thoại thật.
+
 ## Lưu trữ backend và đối chiếu API (#16)
 
 - Người phụ trách: Nguyễn Thành Nam.

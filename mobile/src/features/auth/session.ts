@@ -1,6 +1,7 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { api, configureAuth, queryClient } from '../../shared/api/client';
+import { useOrderAttempt } from '../../stores/attempt';
 import { useCart } from '../../stores/cart';
 import { createDrafts } from '../../stores/draft';
 import { draftFiles } from '../../stores/draftFiles';
@@ -29,6 +30,7 @@ export const auth = createAuthController({
     queryClient.removeQueries();
     useCart.getState().clear();
     usePickupSelection.getState().select(null);
+    useOrderAttempt.getState().setAttempt(null);
   },
 });
 

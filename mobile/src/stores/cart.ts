@@ -87,6 +87,16 @@ export function setLineQuantity(cart: Cart, dishId: string, quantity: number): C
   };
 }
 
+/** Server báo món vừa hết khi đặt: đánh dấu đúng món đó, giữ nguyên các món khác. */
+export function markSoldOut(cart: Cart, dishIds: string[]): Cart {
+  return {
+    ...cart,
+    lines: cart.lines.map((line) =>
+      dishIds.includes(line.dishId) ? { ...line, soldOut: true } : line,
+    ),
+  };
+}
+
 export function removeFromCart(cart: Cart, dishId: string): Cart {
   const lines = cart.lines.filter((line) => line.dishId !== dishId);
   return lines.length ? { ...cart, lines } : emptyCart;
@@ -166,6 +176,7 @@ type CartState = Cart & {
   /** `replace`: người dùng đã đồng ý bỏ giỏ của quán khác. */
   add: (input: AddInput, options?: { replace?: boolean }) => AddResult;
   setQuantity: (dishId: string, quantity: number) => void;
+  markSoldOut: (dishIds: string[]) => void;
   remove: (dishId: string) => void;
   clear: () => void;
   reconcile: (shopId: string, dishes: (DishLike & { isHidden?: boolean })[]) => void;
@@ -182,6 +193,7 @@ export const useCart = create<CartState>((set, get) => ({
     return result;
   },
   setQuantity: (dishId, quantity) => set((state) => setLineQuantity(state, dishId, quantity)),
+  markSoldOut: (dishIds) => set((state) => markSoldOut(state, dishIds)),
   remove: (dishId) => set((state) => removeFromCart(state, dishId)),
   clear: () => set(emptyCart),
   reconcile: (shopId, dishes) => {
