@@ -133,6 +133,19 @@ export class Order {
   paymentRejectionReason?: string;
 }
 
+export class Payment {
+  @ApiProperty({ format: 'uuid' })
+  orderId: string;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 2147483647 })
+  amount: number;
+  @ApiProperty({ minLength: 1, maxLength: 200 })
+  reference: string;
+  @ApiProperty({ pattern: '^CAMPUSBITE-TEST:' })
+  qrPayload: string;
+  @ApiProperty({ type: 'boolean', enum: [true] })
+  testOnly: true;
+}
+
 export class RestaurantPage {
   @ApiProperty({ type: [Restaurant] }) items: Restaurant[];
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;

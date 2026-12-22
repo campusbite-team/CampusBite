@@ -1,8 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  HttpException,
-  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -22,6 +20,15 @@ import {
   vietnamDay,
   type OrderAction,
 } from './modules/orders/transitions';
+import {
+  assertCanReadQr,
+  buildQrPaymentData,
+  normalizeRejectionReason,
+  presentPayment,
+  resolvePaymentAction,
+  staleOrder,
+  type PaymentAction,
+} from './modules/payments/payment.rules';
 
 export { checkTransition };
 
@@ -36,24 +43,6 @@ function completedOn(
     status: 'COMPLETED',
     history: { some: { status: 'COMPLETED', at: day } },
   };
-}
-
-function paymentConflict() {
-  return new ConflictException({
-    code: 'PAYMENT_CONFLICT',
-    message: 'Phương thức hoặc trạng thái không cho phép thao tác này.',
-  });
-}
-
-function staleOrder(currentVersion: number) {
-  return new HttpException(
-    {
-      code: 'STALE_ORDER',
-      message: 'Đơn đã thay đổi. Tải lại trước khi tiếp tục.',
-      currentVersion,
-    },
-    HttpStatus.PRECONDITION_FAILED,
-  );
 }
 
 export const receipt = {
@@ -358,18 +347,37 @@ export class Store {
       }
       // NotificationWorker (#30) reads this durable event only after the order commits.
       await tx.orderEvent.create({ data: { orderId: row.id, status, at, version, reason } });
+      if (status === 'PREPARING' && row.paymentMethod === 'QR') {
+        await tx.payment.upsert({
+          where: { orderId: row.id },
+          update: {},
+          create: buildQrPaymentData(row),
+        });
+      }
       return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
     });
   }
 
+  async getOrderPayment(id: string, studentId: string) {
+    const row = await this.db.order.findUnique({ where: { id }, include: { payment: true } });
+    if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn.' });
+    if (row.studentId !== studentId) throw forbidden('Không có quyền với đơn này.');
+    assertCanReadQr(row);
+    // An older order can derive the same QR from its saved code and total on every read.
+    return row.payment ? presentPayment(row.payment) : buildQrPaymentData(row);
+  }
+
   changePayment(
     id: string,
-    action: 'report' | 'confirm',
+    action: PaymentAction,
     actorId: string,
     expectedVersion: number,
+    reason?: string,
   ) {
     return this.db.$transaction(async (tx) => {
       const reporting = action === 'report';
+      const confirming = action === 'confirm';
+      const rejecting = action === 'reject';
       const actor = await tx.user.findUnique({
         where: { id: actorId },
         select: { role: true, shopId: true },
@@ -385,23 +393,18 @@ export class Store {
         throw forbidden('Không có quyền với đơn này.');
 
       if (row.version !== expectedVersion) throw staleOrder(row.version);
-      const target = reporting ? 'REPORTED' : 'PAID';
-      if (row.paymentMethod !== 'QR') throw paymentConflict();
-      if (row.paymentStatus === target) return present(row);
-      if (
-        !['PREPARING', 'DELIVERING', 'ARRIVED'].includes(row.status) ||
-        row.paymentStatus !== (reporting ? 'UNPAID' : 'REPORTED')
-      )
-        throw paymentConflict();
+      const outcome = resolvePaymentAction(row, action);
+      if (!('nextStatus' in outcome)) return present(row);
+      const rejectionReason = rejecting ? normalizeRejectionReason(reason) : null;
 
       const at = new Date();
       const result = await tx.order.updateMany({
         where: { id, version: expectedVersion },
         data: {
-          paymentStatus: target,
+          paymentStatus: outcome.nextStatus,
           version: { increment: 1 },
           updatedAt: at,
-          paymentRejectionReason: null,
+          paymentRejectionReason: rejectionReason,
         },
       });
       if (!result.count) {
@@ -411,17 +414,14 @@ export class Store {
         });
         throw staleOrder(latest.version);
       }
-      // Also support QR orders created before this migration, without a Payment row.
-      if (!reporting) {
+      // Confirmation also records the audit for older accepted orders without a Payment row.
+      if (confirming) {
         const audit = { confirmedAt: at, confirmedById: actorId };
         await tx.payment.upsert({
           where: { orderId: id },
           update: audit,
           create: {
-            orderId: id,
-            amount: row.total,
-            reference: row.code,
-            qrPayload: 'CAMPUSBITE-TEST:' + row.code + ':' + row.total,
+            ...buildQrPaymentData(row),
             ...audit,
           },
         });

@@ -119,14 +119,17 @@ Test tạo schema riêng, chạy migration, seed và cấp tài khoản hai lầ
 
 ### Thử đối soát QR sau review #43
 
-Đăng nhập theo hướng dẫn trên và đổi tài khoản trước bước xác nhận. Cả hai POST đều không có body và yêu cầu `If-Match` là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` để thử tự động với cả đơn mẫu và đơn QR mới.
+Xem đầy đủ 4 endpoint (`GET /payment`, `report`, `confirm`, `reject`) và ví dụ JSON cho hai vai trò tại [tài liệu tích hợp QR #29](../docs/api/issue-29.md).
+
+Đăng nhập theo hướng dẫn trên và đổi tài khoản trước bước xác nhận. Cả ba POST đối soát đều yêu cầu `If-Match` là version hiện tại đặt trong dấu nháy kép. Chạy `pnpm test:integration` để thử tự động với cả đơn mẫu và đơn QR mới.
 
 | Bước với đơn QR mẫu CB8843 vừa seed | Tài khoản | Kết quả |
 | --- | --- | --- |
 | GET /api/v1/orders/00000000-0000-4000-8000-000000000006 | student1@example.invalid | PREPARING, UNPAID, v2 |
+| GET /api/v1/orders/{orderId}/payment | student1@example.invalid | Mã QR thử, mã đối chiếu và số tiền của đơn |
 | POST /api/v1/orders/{orderId}/payment/report với If-Match `"2"` | student1@example.invalid | REPORTED, v3 |
 | POST /api/v1/shops/me/orders/{orderId}/payment/confirm với If-Match `"3"` | shop1@example.invalid | PAID, v4, lưu người và thời điểm |
-| PATCH /api/v1/shops/{shopId}/orders/{id} lần lượt DELIVERING, ARRIVED, COMPLETED | Quán 1 | COMPLETED, PAID, v7 |
+| PATCH /api/v1/shops/me/orders/{orderId} lần lượt DELIVERING, ARRIVED, COMPLETED | shop1@example.invalid | COMPLETED, PAID, v7 |
 
 Đơn đang ARRIVED cũng có thể báo và xác nhận trước khi hoàn thành. Luôn lấy version thực tế, đặc biệt khi đã dùng seed trước đó. Nếu nhận 412 STALE_ORDER, tải lại đơn và kiểm tra kết quả trước khi thao tác tiếp. Gửi lại cùng thao tác ở phiên bản hiện tại đã đạt đích không tăng version. QR chỉ là mô phỏng, không chuyển tiền thật.
 

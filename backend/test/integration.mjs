@@ -16,6 +16,7 @@ import {
   verifyTransitionsRestart,
 } from './transitions.integration.mjs';
 import { checkNotifications } from './notifications.integration.mjs';
+import { checkPaymentDocs, checkPayments, verifyPaymentsRestart } from './payment.integration.mjs';
 import { checkRestaurantSearch } from './search.integration.mjs';
 import { Store } from '../dist/store.js';
 
@@ -39,6 +40,7 @@ let trustProxy = '0';
 let tokens;
 let checkout;
 let transitions;
+let payments;
 async function api(fn) {
   const revision = 'a'.repeat(40);
   const child = fork('dist/main.js', [], {
@@ -84,6 +86,7 @@ async function api(fn) {
     assert.ok(!probe.security?.length && probe.responses['503']);
     console.log('PASS public health, PostgreSQL readiness and commit header');
     checkTransitionDocs(swagger, contract);
+    checkPaymentDocs(swagger, contract);
     for (const path of ['/orders', '/orders/preview']) {
       const operation = swagger.paths['/api/v1' + path].post;
       for (const status of Object.keys(contract.paths[path].post.responses))
@@ -119,6 +122,7 @@ async function api(fn) {
       Session: 'Session',
       User: 'User',
       Order: 'Order',
+      Payment: 'Payment',
       Restaurant: 'Restaurant',
       Dish: 'Dish',
       PurchasedLine: 'PurchasedLine',
@@ -157,9 +161,11 @@ async function api(fn) {
       console.log('PASS Swagger checkout headers, fields for 16 schemas and QR_PREPARING example');
       checkout = await checkCheckout(url + '/api/v1', tokens, db, contract);
       transitions = await checkTransitions(url + '/api/v1', tokens, db, contract);
+      payments = await checkPayments(url + '/api/v1', tokens, db);
     } else {
       await verifyCheckoutRestart(url + '/api/v1', tokens, db, checkout);
       await verifyTransitionsRestart(url + '/api/v1', tokens, transitions);
+      await verifyPaymentsRestart(url + '/api/v1', tokens, db, payments);
     }
     return await fn(url + '/api/v1', tokens);
   } finally {
