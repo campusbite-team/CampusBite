@@ -69,6 +69,7 @@ export const order = z.object({
   total: amount,
   paymentMethod: z.enum(['COD', 'QR']),
   paymentStatus: z.enum(['UNPAID', 'REPORTED', 'PAID']),
+  paymentRejectionReason: note.optional(),
   status: orderStatus,
   etaAt: dateTime.optional(),
   createdAt: dateTime,

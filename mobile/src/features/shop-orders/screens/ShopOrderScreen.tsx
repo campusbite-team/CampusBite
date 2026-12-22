@@ -20,6 +20,7 @@ import { OrderChoice } from '../components/OrderChoice';
 import { ShopOrderAccess } from '../components/ShopOrderAccess';
 import { ShopOrderCard } from '../components/ShopOrderCard';
 import { ShopOrderDelivery } from '../components/ShopOrderDelivery';
+import { ShopOrderPayment } from '../components/ShopOrderPayment';
 import {
   canApplyOrderAction,
   etaMinutes,
@@ -89,7 +90,8 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
   const { eta, reason } = useWatch({ control });
   const detailKey = shopOrderKeys.detail(account, id);
   const failure = query.error ? classifyError(query.error) : undefined;
-  const disabled = !!saving || mustRefresh || !online || query.isFetching || !!failure;
+  const actionsBlocked = !!saving || mustRefresh || !online || !!failure;
+  const disabled = actionsBlocked || query.isFetching;
 
   async function refresh(checkNetwork = true) {
     if (checkNetwork && !(await recheckNetwork())) return;
@@ -196,6 +198,14 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           />
         )}
         <ShopOrderCard order={query.data} />
+        {query.data.paymentMethod === 'QR' && (
+          <ShopOrderPayment
+            account={account}
+            order={query.data}
+            blocked={actionsBlocked}
+            refresh={async () => (await query.refetch()).isSuccess}
+          />
+        )}
         {query.data.status === 'PENDING' && (
           <Card style={s.actions}>
             <AppText variant="section" accessibilityRole="header">
