@@ -34,6 +34,11 @@ import { applyOrderToCache, shopOrderKeys } from '../orderCache';
 import { useAdvanceShopOrder, useShopOrder } from '../orderQueries';
 
 const orderForm = z.object({ eta: etaMinutes.optional(), reason: rejectReason.optional() });
+const dialogTitles = {
+  ARRIVED: 'Xác nhận đã tới điểm nhận',
+  COMPLETED: 'Xác nhận bàn giao',
+  REJECTED: 'Từ chối đơn',
+};
 
 export default function ShopOrderScreen() {
   const { id } = useLocalSearchParams();
@@ -74,7 +79,7 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
   const mutation = useAdvanceShopOrder(account, id);
   const online = useIsOnline();
   const sending = useRef(false);
-  const [dialog, setDialog] = useState<'reject' | 'complete'>();
+  const [dialog, setDialog] = useState<keyof typeof dialogTitles>();
   const [mustRefresh, setMustRefresh] = useState(false);
   const [warning, setWarning] = useState<string>();
   const [saving, setSaving] = useState<OrderAction['status']>();
@@ -148,8 +153,10 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
     );
   }
 
-  const confirmComplete = dialog === 'complete' && nextDeliveryStatus(query.data) === 'COMPLETED';
-  const confirmReject = dialog === 'reject' && query.data.status === 'PENDING';
+  const nextStatus = nextDeliveryStatus(query.data);
+  const confirmArrival = dialog === 'ARRIVED' && nextStatus === 'ARRIVED';
+  const confirmComplete = dialog === 'COMPLETED' && nextStatus === 'COMPLETED';
+  const confirmReject = dialog === 'REJECTED' && query.data.status === 'PENDING';
 
   return (
     <>
@@ -220,7 +227,7 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
               label="Từ chối đơn"
               variant="secondary"
               disabled={disabled}
-              onPress={() => setDialog('reject')}
+              onPress={() => setDialog('REJECTED')}
             />
           </Card>
         )}
@@ -229,8 +236,8 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           disabled={disabled}
           saving={saving}
           onAdvance={(status) => {
-            if (status === 'COMPLETED') setDialog('complete');
-            else void submit({ status });
+            if (status === 'DELIVERING') void submit({ status });
+            else setDialog(status);
           }}
           onBackToList={() => router.dismissTo('/shop/orders')}
         />
@@ -238,7 +245,7 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
       <Modal
         transparent
         animationType="fade"
-        visible={confirmComplete || confirmReject}
+        visible={confirmArrival || confirmComplete || confirmReject}
         onRequestClose={() => {
           if (!saving) setDialog(undefined);
         }}
@@ -247,9 +254,20 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           <View style={s.scrim} />
           <View style={s.dialog} accessibilityViewIsModal>
             <AppText variant="title" accessibilityRole="header">
-              {confirmComplete ? 'Xác nhận bàn giao' : 'Từ chối đơn'}
+              {dialog && dialogTitles[dialog]}
             </AppText>
-            {confirmComplete ? (
+            {confirmArrival && (
+              <>
+                <AppText color={colors.muted}>Bạn đã tới {query.data.pickupPoint.name}?</AppText>
+                <Button
+                  label="Xác nhận đã tới"
+                  disabled={disabled}
+                  loading={saving === 'ARRIVED'}
+                  onPress={() => void submit({ status: 'ARRIVED' })}
+                />
+              </>
+            )}
+            {confirmComplete && (
               <>
                 <AppText color={colors.muted}>
                   {query.data.paymentMethod === 'COD'
@@ -263,7 +281,8 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
                   onPress={() => void submit({ status: 'COMPLETED' })}
                 />
               </>
-            ) : (
+            )}
+            {confirmReject && (
               <>
                 <AppText color={colors.muted}>Chọn lý do để gửi cho sinh viên.</AppText>
                 <View style={s.choices}>
