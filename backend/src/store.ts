@@ -11,6 +11,7 @@ import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, PreviewInput, QueryRestaurantsDto } from './customer/customer.dto';
 import { chargedFee, checkoutHash, priceCart } from './modules/orders/checkout';
+import { addNotifications } from './modules/notifications/queue';
 import type { CreateDishDto, UpdateDishDto, ShopOrdersQuery } from './shop/shop.dto';
 import { afterShopCursor, shopCursor } from './modules/orders/shop-page';
 import {
@@ -426,6 +427,16 @@ export class Store {
           },
         });
       }
+      if (!reporting)
+        await addNotifications(tx, [
+          {
+            orderId: id,
+            paymentVersion: expectedVersion + 1,
+            type: confirming ? 'PAYMENT_CONFIRMED' : 'PAYMENT_REJECTED',
+            recipient: 'student:' + row.studentId,
+            createdAt: at,
+          },
+        ]);
       return present(await tx.order.findUniqueOrThrow({ where: { id }, include: receipt }));
     });
   }

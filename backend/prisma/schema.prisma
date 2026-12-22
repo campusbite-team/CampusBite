@@ -134,6 +134,7 @@ model Order {
   version                Int           @default(1)
   items                  OrderLine[]
   history                OrderEvent[]
+  notifications          Notification[]
 
   @@unique([studentId, idempotencyKey])
   @@index([studentId, createdAt])
@@ -187,6 +188,8 @@ enum NotificationType {
   DELIVERING
   ARRIVED
   REJECTED
+  PAYMENT_CONFIRMED
+  PAYMENT_REJECTED
 }
 
 model PushDevice {
@@ -207,17 +210,22 @@ model PushDevice {
 }
 
 model Notification {
-  id         String           @id @default(uuid()) @db.Uuid
-  orderId    String           @map("order_id") @db.Uuid
-  version    Int
-  source     OrderEvent       @relation(fields: [orderId, version], references: [orderId, version], onDelete: Cascade)
-  recipient  String
-  type       NotificationType
-  createdAt  DateTime         @map("created_at") @db.Timestamptz(3)
-  isRead     Boolean          @default(false) @map("is_read")
-  deliveries PushDelivery[]
+  id             String           @id @default(uuid()) @db.Uuid
+  orderId        String           @map("order_id") @db.Uuid
+  order          Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Delivery step that caused this notification. Null for payment results.
+  version        Int?
+  source         OrderEvent?      @relation(fields: [orderId, version], references: [orderId, version], onDelete: Cascade)
+  /// Order version after the shop confirmed or rejected a QR payment. Null for delivery steps.
+  paymentVersion Int?             @map("payment_version")
+  recipient      String
+  type           NotificationType
+  createdAt      DateTime         @map("created_at") @db.Timestamptz(3)
+  isRead         Boolean          @default(false) @map("is_read")
+  deliveries     PushDelivery[]
 
   @@unique([orderId, version])
+  @@unique([orderId, paymentVersion])
   @@index([recipient, createdAt(sort: Desc), id])
   @@map("notifications")
 }
