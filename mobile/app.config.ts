@@ -16,6 +16,8 @@ const config: ExpoConfig = {
       : process.env.EAS_BUILD_PROFILE === 'production'
         ? 'production'
         : 'test',
+    // Mã công khai của dự án @campusbite-team/campusbite, cần để lấy Expo push token.
+    eas: { projectId: 'f68a60d6-0505-4fc6-84c4-0136b423e651' },
   },
   android: {
     package: 'vn.campusbite.app',

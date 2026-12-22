@@ -32,6 +32,8 @@ services:
       SHOP1_PASSWORD: ${SHOP1_PASSWORD:?}
       # Đúng một proxy phía trước: nginx trên máy, cổng API không mở ra ngoài.
       TRUST_PROXY: '1'
+      # Gửi thông báo đơn qua Expo tới máy đã đăng ký.
+      EXPO_PUSH_ENABLED: 'true'
     mem_limit: 512m
     logging:
       driver: json-file
