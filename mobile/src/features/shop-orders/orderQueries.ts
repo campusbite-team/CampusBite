@@ -24,7 +24,8 @@ export function useShopOrders(account: ShopOrderAccount, filter: OrderFilter) {
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const page = await getShopOrders(account.shopId, filter, pageParam, signal);
-      signal.throwIfAborted();
+      // React Native's AbortSignal has no throwIfAborted().
+      if (signal.aborted) throw new Error('Request aborted');
       return {
         ...page,
         items: page.items
@@ -48,7 +49,7 @@ export function useShopOrder(account: ShopOrderAccount, id: string) {
     queryKey,
     queryFn: async ({ signal }) => {
       const refreshed = await getShopOrder(account.shopId, id, signal);
-      signal.throwIfAborted();
+      if (signal.aborted) throw new Error('Request aborted');
       return newestOrder(client.getQueryData<ShopOrder>(queryKey), refreshed);
     },
     structuralSharing: (old, next) => newestOrder(old as ShopOrder | undefined, next as ShopOrder),
