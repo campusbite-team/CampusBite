@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -53,25 +54,47 @@ def matches(node, label, contains=False):
     return any(label in value for value in values) if contains else label in values
 
 
-def find(label, *, enabled=False, contains=False):
-    nodes = [node for node in snapshot() if matches(node, label, contains)
+def find(label, *, enabled=False, contains=False, screen=None):
+    nodes = [node for node in (snapshot() if screen is None else screen)
+             if matches(node, label, contains)
              and (not enabled or node.get('enabled') == 'true')]
     return max(nodes, key=lambda node: node.get('clickable') == 'true', default=None)
 
 
 def swiped_find(label, *, enabled=False):
     for _ in range(8):
-        result = find(label, enabled=enabled)
+        screen = snapshot()
+        result = find(label, enabled=enabled, screen=screen)
         if result is not None:
             return result
-        shell('input', 'swipe', '500', '1880', '500', '680', '400')
+        scroll_page(screen)
     return None
 
 
+def bounds(node):
+    return tuple(int(n) for n in re.findall(r'\d+', node.get('bounds')))
+
+
 def tap(node):
-    left, top, right, bottom = (int(n) for n in re.findall(r'\d+', node.get('bounds')))
+    left, top, right, bottom = bounds(node)
     assert right > left and bottom > top
     shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
+
+
+def scroll_page(screen, *, up=False):
+    areas = [bounds(node) for node in screen if node.get('scrollable') == 'true']
+    vertical = [area for area in areas if area[3] - area[1] > 260]
+    if vertical:
+        left, top, right, bottom = max(vertical, key=lambda area: area[3] - area[1])
+    else:
+        png = adb('exec-out', 'screencap', '-p')
+        width, height = struct.unpack('>II', png[16:24])
+        left, top, right, bottom = 0, 0, width, height
+    x = str((left + right) // 2)
+    top_point = str(top + (bottom - top) * 27 // 100)
+    bottom_point = str(top + (bottom - top) * 79 // 100)
+    start, end = (top_point, bottom_point) if up else (bottom_point, top_point)
+    shell('input', 'swipe', x, start, x, end, '400')
 
 
 def click(label, *, scroll=False, contains=False):
@@ -158,7 +181,7 @@ def shop_reject_and_confirm(order_code, password):
     click('Mở đối soát QR', scroll=True)
     click('Từ chối đối soát', scroll=True)
     reason = 'Lý do từ chối đối soát'
-    click(reason)
+    click(reason, scroll=True)
     enter('Chua thay')
     wait(lambda: focused_reason(reason), 'focused rejection reason')
     wait(keyboard_visible, 'native keyboard visible')
@@ -181,7 +204,7 @@ def shop_reject_and_confirm(order_code, password):
     wait(lambda: swiped_find('Chờ xác nhận thanh toán QR trước khi hoàn tất đơn.'),
          'ARRIVED QR blocked for completion')
     assert find('Hoàn tất đơn') is None, 'Completion was visible for an unpaid QR'
-    shell('input', 'swipe', '500', '760', '500', '1770', '420')
+    scroll_page(snapshot(), up=True)
     click('Mở đối soát QR', scroll=True)
     click('Xác nhận đã nhận tiền', scroll=True)
     wait(lambda: payment('confirm'), 'shop confirmation saved in API')
