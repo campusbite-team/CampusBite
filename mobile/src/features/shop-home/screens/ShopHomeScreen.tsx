@@ -9,6 +9,7 @@ import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
+import { InboxLink } from '../../notifications/InboxLink';
 import { confirmSignOut } from '../../auth/confirmSignOut';
 import type { ShopOrderAccount } from '../../shop-orders/api/orders';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
@@ -21,6 +22,7 @@ export default function ShopHomeScreen() {
     <Screen>
       <ScreenHeader title="Quán của bạn" />
       <ScrollView contentContainerStyle={s.content}>
+        <InboxLink />
         <Card style={s.availability}>
           <View style={s.flex}>
             <AppText variant="section">Nhận đơn</AppText>
