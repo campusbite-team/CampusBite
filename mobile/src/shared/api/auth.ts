@@ -2,7 +2,7 @@ import { isAxiosError, type AxiosInstance } from 'axios';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    /** Không gắn token và không tự làm mới phiên: dùng cho /auth/login, /auth/refresh. */
+    /** Không gắn token và không tự làm mới phiên: dùng cho /auth/login, /auth/register, /auth/refresh. */
     skipAuth?: boolean;
     /** Đã gửi lại một lần sau khi làm mới phiên. */
     authRetried?: boolean;

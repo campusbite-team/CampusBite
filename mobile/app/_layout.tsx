@@ -56,6 +56,7 @@ export default function Layout() {
         <Stack.Screen name="index" />
         <Stack.Protected guard={role === null}>
           <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
         </Stack.Protected>
         <Stack.Protected guard={role === 'STUDENT'}>
           <Stack.Screen name="student" />
