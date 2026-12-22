@@ -56,10 +56,20 @@ jobs:
         run: |
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
-          sdkmanager --install 'system-images;android-35;google_apis;x86_64' >/tmp/pr61-sdk.log 2>&1 || { tail -n 80 /tmp/pr61-sdk.log; exit 1; }
-          echo no | avdmanager create avd -n campusbite-pr61 -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager"
+          tools="$(dirname "$sdkmanager")"
+          "$sdkmanager" --install 'system-images;android-35;google_apis;x86_64' >/tmp/pr61-sdk.log 2>&1 || { tail -n 80 /tmp/pr61-sdk.log; exit 1; }
+          echo no | "$tools/avdmanager" create avd -n campusbite-pr61 -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd campusbite-pr61 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 >/tmp/pr61-emulator.log 2>&1 </dev/null &
+      - uses: actions/cache/restore@v4
+        id: qa-apk
+        with:
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          key: pr61-android-apk-${{ runner.os }}-${{ env.APP_REVISION }}-localhost-v1
       - name: Build Android APK for localhost QA
+        if: steps.qa-apk.outputs.cache-hit != 'true'
         run: |
           cd mobile
           pnpm exec expo prebuild --platform android --no-install
@@ -76,6 +86,11 @@ jobs:
           PY
           cd android
           ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64
+      - uses: actions/cache/save@v4
+        if: steps.qa-apk.outputs.cache-hit != 'true'
+        with:
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          key: ${{ steps.qa-apk.outputs.cache-primary-key }}
       - name: Prepare the test backend and PostgreSQL
         run: |
           pnpm db:migrate
@@ -102,7 +117,9 @@ jobs:
           cat "$PR61_PROOF/acceptance.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Show emulator startup diagnostics
         if: failure()
-        run: test ! -f /tmp/pr61-emulator.log || tail -n 60 /tmp/pr61-emulator.log
+        run: |
+          test ! -f /tmp/pr61-emulator.log || tail -n 60 /tmp/pr61-emulator.log
+          adb logcat -d -t 600 -s ReactNativeJS:E AndroidRuntime:E || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
