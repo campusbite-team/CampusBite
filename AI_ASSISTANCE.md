@@ -15,6 +15,15 @@
 - Phạm vi: `mobile/app/`, `mobile/src/shared/` (theme, UI dùng chung, phân loại lỗi API, theo dõi mạng), `mobile/src/features/restaurants`, `profile`, `shop-home`, `pickup`, `mobile/test/`, ảnh trong `mobile/assets/images/` tải từ Figma của nhóm.
 - Kiểm chứng: `pnpm check` (9 test mobile), xuất bundle Android bằng Expo, chạy bản web với mock theo contract và so ảnh chụp với Figma; build APK dev mới (có NetInfo native) và chạy trên máy ảo Android 15 với mock theo contract: màn Khám phá, Cá nhân, Tổng quan của quán và đổi vai trò hiển thị đúng. Trong lúc thử, app bị crash native (SIGSEGV trong `MountingCoordinator::pullTransaction`) vài lần ở lần mở đầu tiên rồi không lặp lại được (10/10 lần mở sau đều ổn); chưa rõ nguyên nhân. Chưa chạy trên Android 13 (API 33).
 
+## Đăng nhập, phiên và phân quyền API (#18)
+
+- Nguyễn Thành Nam phụ trách. Công cụ OpenAI Codex, mức **L3** vì phần lớn mã và kiểm thử của thay đổi này do AI soạn.
+- Nam yêu cầu bắt đầu #18 riêng, giữ phần còn lại của #16 để tự xử lý và giới hạn công việc ở phần mình phụ trách. Chưa ghi nhận Nam tự kiểm thử hoặc review độc lập bản #18.
+- Codex thực hiện `backend/src/modules/auth`, `backend/src/common`, cấu hình NestJS, kiểm tra quyền trong các controller và Store, migration `AuthSession`, cấp tài khoản dev trong `backend/prisma`, cấu hình phụ thuộc, `backend/test`, README và [ghi chú tích hợp #23](docs/api/issue-18.md).
+- Kiểm chứng tự động trên Windows bằng Prisma validate, `pnpm check`, build backend và `pnpm test:integration` trên schema PostgreSQL riêng. Các ca gồm cấp tài khoản hai lần, đăng nhập sai, thiếu và hết hạn phiên, refresh đồng thời, đăng xuất, đổi ID, sai vai trò, dữ liệu sau khi từ chối, log và khởi động lại API. Chưa thử trên app của #23.
+- Sau [review của Thời trên PR #49](https://github.com/campusbite-team/CampusBite/pull/49#issuecomment-7921697577), Nam yêu cầu sửa giới hạn đăng nhập sau proxy. OpenAI Codex (L3) cập nhật `backend/src/main.ts`, `backend/.env.example`, README và kiểm thử tích hợp. Thời đã kiểm tra luồng phiên với #23 trên Android và web. Chưa ghi nhận kiểm thử độc lập của Nam trên hosting.
+- Đã chạy `pnpm check`, build API và integration test PostgreSQL. Khi truy cập trực tiếp, đổi header IP không mở lại hạn mức. Với proxy tin cậy theo CIDR và cấu hình một proxy bắt buộc, IP thứ nhất bị 429 ở lần 11 còn IP thứ hai đăng nhập thành công. Cần đặt `TRUST_PROXY` theo hạ tầng thực tế trước buổi demo #36.
+
 ## Khám phá quán, thực đơn và chọn món (#19)
 
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo** theo issue, API contract và Figma của nhóm.

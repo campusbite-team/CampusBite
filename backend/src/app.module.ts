@@ -1,13 +1,32 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AccessGuard } from './common/access.guard';
+import { AuthController } from './modules/auth/auth.controller';
+import { AuthService } from './modules/auth/auth.service';
+import { Tokens } from './modules/auth/tokens';
 import { PaymentController } from './payment.controller';
 import { Store } from './store';
-import { Module } from '@nestjs/common';
 import { CustomerController } from './customer/customer.controller';
 import { ShopController } from './shop/shop.controller';
 import { PickupPointsController } from './pickup-points.controller';
 import { PrismaService } from './prisma.service';
 
 @Module({
-  controllers: [PaymentController, CustomerController, ShopController, PickupPointsController],
-  providers: [PrismaService, Store],
+  imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }])],
+  controllers: [
+    AuthController,
+    PaymentController,
+    CustomerController,
+    ShopController,
+    PickupPointsController,
+  ],
+  providers: [
+    PrismaService,
+    Store,
+    AuthService,
+    Tokens,
+    { provide: APP_GUARD, useClass: AccessGuard },
+  ],
 })
 export class AppModule {}

@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -9,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
 import type { CreateOrderDto, QueryRestaurantsDto } from './customer/customer.dto';
 import type { CreateDishDto, UpdateDishDto, UpdateShopOrderStatusDto } from './shop/shop.dto';
@@ -51,7 +51,7 @@ function staleOrder(currentVersion: number) {
 }
 
 export function checkTransition(from: OrderStatus, to: OrderStatus, shop: boolean) {
-  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw new ForbiddenException();
+  if (shop ? to === 'CANCELLED' : to !== 'CANCELLED') throw forbidden();
   if (!transitions[from].includes(to)) throw orderConflict(from);
 }
 
@@ -193,7 +193,8 @@ export class Store {
       where: { id, restaurantId },
       data: { ...patch, name: patch.name?.trim() },
     });
-    if (!changed) throw new NotFoundException('Không tìm thấy món');
+    if (!changed)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy món.' });
     return changed;
   }
 
@@ -211,11 +212,7 @@ export class Store {
         const student = await tx.user.findUnique({
           where: { id: studentId, role: 'STUDENT' },
         });
-        if (!student)
-          throw new ForbiddenException({
-            code: 'FORBIDDEN',
-            message: 'Tài khoản sinh viên không hợp lệ.',
-          });
+        if (!student) throw forbidden('Tài khoản sinh viên không hợp lệ.');
         const point = await tx.pickupPoint.findUnique({ where: { id: pickupPointId } });
         if (!point) throw new BadRequestException('Điểm nhận không hợp lệ');
         const ids = input.items.map((i) => i.dishId.toLowerCase());
@@ -278,7 +275,8 @@ export class Store {
 
   async findOrder(id: string, studentId: string) {
     const row = await this.db.order.findUnique({ where: { id, studentId }, include: receipt });
-    if (!row) throw new NotFoundException();
+    if (!row)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
     return present(row);
   }
 
@@ -301,7 +299,7 @@ export class Store {
       const row = await tx.order.findUnique({ where: { id } });
       if (!row || (!shop && row.studentId !== actor.studentId))
         throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng.' });
-      if (shop && row.restaurantId !== owner.restaurantId) throw new ForbiddenException();
+      if (shop && row.restaurantId !== owner.restaurantId) throw forbidden();
       const { status, etaMinutes, reason } = action;
       checkTransition(row.status, status, shop);
       if (status === 'COMPLETED' && row.paymentMethod === 'QR' && row.paymentStatus !== 'PAID')
@@ -360,7 +358,7 @@ export class Store {
           ? actor.role !== 'STUDENT' || row.studentId !== actorId
           : actor.role !== 'SHOP' || row.restaurantId !== actor.shopId)
       )
-        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Không có quyền với đơn này.' });
+        throw forbidden('Không có quyền với đơn này.');
 
       if (row.version !== expectedVersion) throw staleOrder(row.version);
       const target = reporting ? 'REPORTED' : 'PAID';

@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
+import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
 import { Store } from '../dist/store.js';
 
 const contract = parse(readFileSync('../docs/api/openapi.yaml', 'utf8'));
@@ -22,16 +23,25 @@ const schema = 'run_' + crypto.randomUUID().replaceAll('-', '');
 url.searchParams.set('schema', schema);
 process.env.DATABASE_URL = url.href;
 const db = new PrismaClient();
-for (const key of ['DEMO_STUDENT_TOKEN', 'DEMO_SHOP_1_TOKEN', 'DEMO_SHOP_2_TOKEN'])
-  process.env[key] = crypto.randomUUID();
 
-async function api(fn) {
+let tokens;
+async function api(fn, trustProxy = '') {
   const child = fork('dist/main.js', [], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: '0', API_HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '0',
+      API_HOST: '127.0.0.1',
+      TRUST_PROXY: trustProxy,
+    },
     silent: true,
   });
-  child.stderr.pipe(process.stderr);
-  child.stdout.resume();
+  // Check both streams without exposing credentials in CI on failure.
+  let logs = '';
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding('utf8').on('data', (chunk) => (logs += chunk));
+  }
+  const closed = once(child, 'close');
   const exit = once(child, 'exit');
   try {
     const [{ url }] = await Promise.race([
@@ -58,6 +68,11 @@ async function api(fn) {
         assert.ok(operation.responses[status], status);
     }
     for (const [actual, expected] of Object.entries({
+      Register: 'Register',
+      Credentials: 'Credentials',
+      Refresh: 'Refresh',
+      Session: 'Session',
+      User: 'User',
       Order: 'Order',
       Restaurant: 'Restaurant',
       Dish: 'Dish',
@@ -79,7 +94,10 @@ async function api(fn) {
     }
     const example = contract.components.examples.QR_PREPARING.value;
     if (fn === suite.smoke) {
-      const response = await fetch(url + '/api/v1/orders/' + example.id);
+      tokens = await checkAuth(url + '/api/v1', db, swagger);
+      const response = await fetch(url + '/api/v1/orders/' + example.id, {
+        headers: { Authorization: 'Bearer ' + tokens.student },
+      });
       const normalize = (o) =>
         JSON.parse(
           JSON.stringify(o, (key, value) =>
@@ -90,13 +108,14 @@ async function api(fn) {
         );
       assert.deepEqual(normalize(await response.json()), normalize(example));
       console.log(
-        'PASS Swagger required fields and properties for 9 schemas, QR_PREPARING example',
+        'PASS Swagger required fields and properties for 14 schemas, QR_PREPARING example',
       );
     }
-    return await fn(url + '/api/v1');
+    return await fn(url + '/api/v1', tokens);
   } finally {
     child.kill();
-    await exit;
+    await closed;
+    checkLogs(logs);
   }
 }
 
@@ -153,8 +172,13 @@ try {
   console.log(
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
+  await prepareAccounts(db);
   const state = await api(suite.smoke);
-  await api((base) => suite.verifyRestart(base, state));
+  await api(async (base, access) => {
+    await suite.verifyRestart(base, access, state);
+    await checkProxyLimit(base);
+  }, '127.0.0.1/32');
+  await api(checkProxyLimit, '1');
   const first = await db.payment.findUniqueOrThrow({ where: { orderId: state.qrCompleted.id } });
   const second = await db.payment.findUniqueOrThrow({ where: { orderId: state.secondId } });
   assert.equal(first.confirmedById, '00000000-0000-4000-8000-000000000021');

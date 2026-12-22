@@ -44,6 +44,7 @@ enum PaymentStatus {
 }
 
 model User {
+  sessions             AuthSession[]
   confirmedPayments    Payment[]
   id                   String       @id @default(uuid()) @db.Uuid
   email                String       @unique
@@ -56,6 +57,18 @@ model User {
   defaultPickupPointId String?      @db.Uuid
   defaultPickupPoint   PickupPoint? @relation(fields: [defaultPickupPointId], references: [id])
   orders               Order[]
+}
+
+model AuthSession {
+  id            String   @id @db.Uuid
+  userId        String   @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshDigest String   @db.Char(64)
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime @db.Timestamptz(3)
+
+  @@index([userId, expiresAt])
 }
 
 model Restaurant {
