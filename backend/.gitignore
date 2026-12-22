@@ -1,3 +1,4 @@
 node_modules/
 dist/
 cloudflared.exe
+.release-check.local.json

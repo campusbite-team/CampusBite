@@ -4,7 +4,13 @@ import { useCallback, useState } from 'react';
 import { queryClient } from '../../shared/api/client';
 import { writePayment, type Reconciliation } from '../payments/api';
 import { canReconcilePayment, isOpenQr } from '../payments/model';
-import { advanceShopOrder, getShopOrder, getShopOrders, type ShopOrderAccount } from './api/orders';
+import {
+  advanceShopOrder,
+  getShopCompletedToday,
+  getShopOrder,
+  getShopOrders,
+  type ShopOrderAccount,
+} from './api/orders';
 import { newestOrder, order, type OrderAction, type OrderFilter, type ShopOrder } from './model';
 import { applyOrderToCache, rememberOrder, shopOrderKeys } from './orderCache';
 
@@ -17,6 +23,17 @@ function useOrdersFocused() {
     }, []),
   );
   return focused;
+}
+
+export function useShopCompletedToday(account: ShopOrderAccount) {
+  const focused = useOrdersFocused();
+  return useQuery({
+    queryKey: shopOrderKeys.completedToday(account),
+    queryFn: ({ signal }) => getShopCompletedToday(account.shopId, signal),
+    enabled: focused,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
 }
 
 export function useShopOrders(account: ShopOrderAccount, filter: OrderFilter) {
@@ -103,17 +120,24 @@ export async function reconcileShopPayment(
 
 export function useAdvanceShopOrder(account: ShopOrderAccount, id: string) {
   const client = useQueryClient();
+  const detailKey = shopOrderKeys.detail(account, id);
+  const listsKey = shopOrderKeys.lists(account);
   return useMutation({
     mutationFn: (action: OrderAction) => advanceShopOrder(account.shopId, id, action),
     onSuccess: async (saved) => {
-      await client.cancelQueries({ queryKey: shopOrderKeys.scope(account) });
-      if (client.getQueryData(shopOrderKeys.detail(account, id))) {
+      await Promise.all([
+        client.cancelQueries({ queryKey: detailKey }),
+        client.cancelQueries({ queryKey: listsKey }),
+      ]);
+      if (client.getQueryData(detailKey)) {
         applyOrderToCache(client, account, saved);
-        void client.invalidateQueries({ queryKey: shopOrderKeys.lists(account) });
       }
     },
-    onError: () => {
-      void client.invalidateQueries({ queryKey: shopOrderKeys.lists(account) });
+    onSettled: (_saved, _error, action) => {
+      void client.invalidateQueries({ queryKey: listsKey });
+      if (action.status === 'COMPLETED') {
+        void client.invalidateQueries({ queryKey: shopOrderKeys.completedToday(account) });
+      }
     },
     retry: false,
   });

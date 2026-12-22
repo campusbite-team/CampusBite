@@ -1,0 +1,42 @@
+# CampusBite trên VPS dùng chung với app khác: project, mạng và volume riêng.
+# PostgreSQL không mở cổng; API chỉ nghe loopback, nginx của máy lo HTTPS.
+name: campusbite
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campusbite
+      POSTGRES_USER: campusbite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U campusbite -d campusbite']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  api:
+    image: thoinguyenhuu/campusbite-api:${APP_REVISION:?}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://campusbite:${POSTGRES_PASSWORD:?}@db:5432/campusbite
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
+      CAMPUSBITE_DEMO: 'true'
+      STUDENT1_PASSWORD: ${STUDENT1_PASSWORD:?}
+      SHOP1_PASSWORD: ${SHOP1_PASSWORD:?}
+      # Đúng một proxy phía trước: nginx trên máy, cổng API không mở ra ngoài.
+      TRUST_PROXY: '1'
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+    ports:
+      - '127.0.0.1:3100:3000'
+volumes:
+  db-data:

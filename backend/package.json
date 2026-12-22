@@ -11,12 +11,14 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node prisma/seed.mjs",
-    "format": "prettier --write src test \"prisma/*.mjs\"",
-    "format:check": "prettier --check src test \"prisma/*.mjs\"",
+    "format": "prettier --write src test deploy \"prisma/*.mjs\"",
+    "format:check": "prettier --check src test deploy \"prisma/*.mjs\"",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "test:integration": "node test/integration.mjs"
+    "test:integration": "node test/integration.mjs",
+    "test:container": "node test/container.mjs",
+    "test:https": "node --env-file-if-exists=.env.release.local test/https.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.8",

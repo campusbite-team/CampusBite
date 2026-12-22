@@ -28,11 +28,13 @@ export function OrderPayment({
   stale: boolean;
   refresh: () => Promise<boolean>;
 }) {
-  const [dialogVersion, setDialogVersion] = useState<number>();
+  const [dialogOpen, setDialogOpen] = useState(false);
   const action = usePaymentAction(refresh);
   const allowed = canReportPayment(order);
   const isQr = order.paymentMethod === 'QR';
-  const close = () => setDialogVersion(undefined);
+  const close = () => setDialogOpen(false);
+
+  if (dialogOpen && !allowed) setDialogOpen(false);
 
   return (
     <Card style={s.card}>
@@ -70,10 +72,10 @@ export function OrderPayment({
         <Button
           label="Xem mã QR"
           disabled={stale || !action.online || action.busy || action.needsRefresh}
-          onPress={() => setDialogVersion(order.version)}
+          onPress={() => setDialogOpen(true)}
         />
       )}
-      {allowed && dialogVersion === order.version && (
+      {allowed && dialogOpen && (
         <QrDialog
           userId={userId}
           order={order}

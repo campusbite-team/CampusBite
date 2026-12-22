@@ -18,10 +18,12 @@ import { ShopController } from './shop/shop.controller';
 import { ShopOrdersController } from './shop/shop-orders.controller';
 import { PickupPointsController } from './pickup-points.controller';
 import { PrismaService } from './prisma.service';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }])],
   controllers: [
+    HealthController,
     AuthController,
     PaymentController,
     CustomerController,

@@ -29,10 +29,13 @@ export const rejectReasons = ['Hết món', 'Quá tải', 'Đóng cửa'] as con
 
 export const etaMinutes = z.literal(etaOptions);
 export const rejectReason = z.enum(rejectReasons);
+const deliveryStatus = z.enum(['DELIVERING', 'ARRIVED', 'COMPLETED']);
+export type DeliveryStatus = z.infer<typeof deliveryStatus>;
 
 export const orderAction = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('PREPARING'), etaMinutes }),
   z.strictObject({ status: z.literal('REJECTED'), reason: rejectReason }),
+  z.strictObject({ status: deliveryStatus }),
 ]);
 export type OrderAction = z.infer<typeof orderAction>;
 
@@ -81,6 +84,25 @@ export const paymentStatusLabels: Record<ShopOrder['paymentStatus'], string> = {
   REPORTED: 'Đang kiểm tra thanh toán',
   PAID: 'Đã thanh toán',
 };
+
+export function nextDeliveryStatus({
+  status,
+  paymentMethod,
+  paymentStatus,
+}: Pick<ShopOrder, 'status' | 'paymentMethod' | 'paymentStatus'>): DeliveryStatus | undefined {
+  if (status === 'PREPARING') return 'DELIVERING';
+  if (status === 'DELIVERING') return 'ARRIVED';
+  if (status === 'ARRIVED' && (paymentMethod === 'COD' || paymentStatus === 'PAID')) {
+    return 'COMPLETED';
+  }
+}
+
+export function canApplyOrderAction(order: ShopOrder, action: OrderAction) {
+  if (action.status === 'PREPARING' || action.status === 'REJECTED') {
+    return order.status === 'PENDING';
+  }
+  return nextDeliveryStatus(order) === action.status;
+}
 
 export const orderPage = z.object({
   items: z.array(order),

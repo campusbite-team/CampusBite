@@ -13,6 +13,7 @@ import {
   IsUUID,
   IsIn,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
@@ -41,9 +42,14 @@ export class QueryRestaurantsDto {
   limit?: number;
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() cursor?: string;
 
-  @ApiPropertyOptional({ example: 'cơm', description: 'Tìm theo tên quán hoặc địa chỉ' })
+  @ApiPropertyOptional({
+    example: 'com tam',
+    maxLength: 100,
+    description: 'Tìm theo tên quán hoặc địa chỉ, không phân biệt dấu và hoa thường',
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   q?: string;
 
   @ApiPropertyOptional({ enum: AREAS, example: 'Ký túc xá khu B' })

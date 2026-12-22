@@ -24,3 +24,9 @@ Cài bản dev mới có NetInfo. Dùng hai thiết bị có tài khoản sinh v
 | Quán từ chối và nhập lý do. | Sinh viên thấy đúng lý do, đơn nằm trong lịch sử. |
 | Tắt mạng rồi mở lại, chuyển app sang nền và quay lại. | Màn hình giữ dữ liệu cuối kèm cảnh báo khi tải lỗi. Khi trở lại, app tải trạng thái mới. Không tự gửi lại PATCH. |
 | Đóng app, mở lại cùng tài khoản, tìm đơn đã kết thúc. | Đúng biên lai và mã đơn. Không có lượt tải định kỳ mới khi đơn đã đóng. |
+
+## Kiểm thử tự động cùng phía quán
+
+Từ thư mục gốc, dùng PostgreSQL thử theo CONTRIBUTING.md, chạy `pnpm --dir backend build` rồi `pnpm test:integration`. Bài `mobile/test/tracking.integration.ts` dùng token thử của hai vai trò trên cùng NestJS. Quán đổi trạng thái và sinh viên tải lại từ API để đối chiếu lịch sử, ETA 20 phút, biên lai COD và lý do từ chối. Khi quán vừa nhận, hủy phải trả 409 và sinh viên lấy được trạng thái mới.
+
+Bài thử mô phỏng lỗi mạng cho một lần đọc khi quán đã chuyển sang giao. Máy sinh viên giữ PREPARING và lấy lại DELIVERING ở lần đọc tiếp theo. Trước khi đọc ARRIVED, bài thử xóa cache để kiểm tra tải lại, rồi đối chiếu URI gọi quán. Hai phiên HTTP chưa kiểm tra được thao tác chuyển nền, mở lại app và trình quay số trên hai điện thoại.
