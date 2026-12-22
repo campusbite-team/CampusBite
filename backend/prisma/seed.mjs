@@ -116,8 +116,32 @@ try {
         },
         history: {
           create: [
-            { version: 1, status: 'PENDING', at },
-            { version: 2, status: 'PREPARING', at: accepted },
+            {
+              version: 1,
+              status: 'PENDING',
+              at,
+              notification: {
+                create: {
+                  recipient: 'shop:' + id(1),
+                  type: 'NEW_ORDER',
+                  createdAt: at,
+                  isRead: true,
+                },
+              },
+            },
+            {
+              version: 2,
+              status: 'PREPARING',
+              at: accepted,
+              notification: {
+                create: {
+                  recipient: 'student:' + id(20),
+                  type: 'PREPARING',
+                  createdAt: accepted,
+                  isRead: true,
+                },
+              },
+            },
           ],
         },
         payment: {

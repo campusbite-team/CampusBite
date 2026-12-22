@@ -142,6 +142,12 @@ Store ghi OrderEvent cùng giao dịch tạo và chuyển trạng thái của Or
 - PENDING tạo NEW_ORDER cho quán. PREPARING, DELIVERING, ARRIVED và REJECTED báo cho sinh viên sở hữu đơn. Giờ dự kiến trong lời báo PREPARING theo giờ Việt Nam. Chờ nguồn sự kiện đối soát riêng cho hai loại PAYMENT trong hợp đồng.
 - Trường `data` chỉ có `{eventId, orderId, type}`. App dùng `eventId` trùng ID hộp thư để lọc trùng và gọi API có xác thực trước khi mở đơn. Nếu mất phản hồi sau khi Expo nhận, việc thử lại có thể tạo hai push cùng ID. Đăng xuất không thu hồi được tin đã chuyển đến Expo.
 
+### Nâng cấp hộp thư đã có đơn
+
+Chạy `pnpm db:migrate` trước khi khởi động worker. Migration `202612220003_historical_notifications` lấy thời điểm bắt đầu lần cài `202612220002_notifications` thành công làm mốc. Những sự kiện trước mốc đó được lưu vào hộp thư đúng người nhận với ngày gốc và trạng thái đã đọc. Nếu worker đã tạo tin, migration chỉ sửa cờ đã đọc. Tin từ mốc đó trở đi giữ nguyên trạng thái, kể cả khi thuộc cùng một đơn. Migration không tạo lượt gửi push.
+
+Nếu thiếu lịch sử cài đặt trong `_prisma_migrations`, bước này bỏ qua dữ liệu cũ để tránh đánh dấu nhầm tin mới. Với DB mới, seed tạo sẵn hai tin đã đọc của đơn mẫu `CB8843`. Có thể chạy lại seed mà không thay đổi trạng thái tin khác.
+
 ### Chạy thử
 
 1. Đặt `DATABASE_URL` trỏ đến PostgreSQL trống trên localhost, tên kết thúc bằng `_test`. Từ root chạy `pnpm db:migrate`, `pnpm --dir backend build`, `pnpm test:integration`. Bài test tạo đơn và đổi trạng thái qua HTTP trên NestJS thật, dùng PostgreSQL và chỉ giả lập phản hồi Expo. Worker chạy theo từng lượt để kiểm tra kết quả. Xem `test/notifications.integration.mjs`.
