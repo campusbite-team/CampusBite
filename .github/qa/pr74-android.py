@@ -178,6 +178,25 @@ def read_saved_png(qr_payload):
     ''', str(path), qr_payload], check=True, timeout=15)
 
 
+def verify_visible_amount(amount):
+    screenshot('android13-reminder.png')
+    subprocess.run(['node', '-e', '''
+      const assert = require('node:assert/strict');
+      const fs = require('node:fs');
+      const { PNG } = require('pngjs');
+      const image = PNG.sync.read(fs.readFileSync(process.argv[1]));
+      const [left, top, right, bottom] = process.argv.slice(2).map(Number);
+      let ink = 0;
+      for (let y = top; y < Math.min(bottom, image.height); y++) {
+        for (let x = left; x < Math.min(right, image.width); x++) {
+          const index = 4 * (y * image.width + x);
+          if (image.data[index] < 150 && image.data[index + 1] < 160) ink++;
+        }
+      }
+      assert.ok(ink > 25, 'Payment amount is in the UI hierarchy but missing from the rendered frame');
+    ''', str(PROOF / 'android13-reminder.png'), *map(str, bounds(amount))], check=True, timeout=15)
+
+
 def acceptance(fixture):
     order = fixture['order']
     order_path = f"/orders/{order['id']}"
@@ -189,15 +208,16 @@ def acceptance(fixture):
     sign_in('student', fixture['student'])
     open_student(order)
     wait_text('Chờ quán nhận')
-    assert not find('Xem mã QR'), 'Pending order already has the payment CTA'
+    assert find('Xem mã QR') is None, 'Pending order already has the payment CTA'
     api(shop_path, 'PATCH', token=shop_token, body={'status': 'PREPARING', 'etaMinutes': 20})
     wait_text('Xem mã QR')
     first_view = snapshot()
     reminder = find('Xem mã QR', enabled=True, screen=first_view)
     assert reminder is not None, 'QR is outside the first viewport'
     total = f"{order['total']:,}".replace(',', '.')
-    assert find(total, contains=True, screen=first_view), 'Amount is outside the first viewport'
-    screenshot('android13-reminder.png')
+    amount = find(total, contains=True, screen=first_view)
+    assert amount is not None, 'Amount is outside the first viewport'
+    verify_visible_amount(amount)
     print('PASS Android 13: pending has no QR, accepted order shows amount and CTA before scrolling.')
     tap(reminder)
     wait_text('Mã QR thử nghiệm')
@@ -241,7 +261,7 @@ def acceptance(fixture):
     sign_in('student', fixture['student'])
     open_student(order)
     wait(lambda: swiped_find('Đã thanh toán'), 'student sees PAID on reopen')
-    assert not find('Xem mã QR'), 'Paid order still shows the payment CTA'
+    assert find('Xem mã QR') is None, 'Paid order still shows the payment CTA'
     screenshot('android13-paid.png')
     print('PASS Android 13: two roles, report, reject, visible reminder, report again, confirm, and paid on reopen.')
 

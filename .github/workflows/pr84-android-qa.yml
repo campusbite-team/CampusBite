@@ -30,7 +30,7 @@ jobs:
       EXPO_NO_TELEMETRY: '1'
       DATABASE_URL: postgresql://runner:ci_only@127.0.0.1:17689/campusbite_pr74_android
       EXPO_PUBLIC_API_URL: http://127.0.0.1:17684/api/v1
-      APP_REVISION: 7c359e1c14811e799be3f7ccd5d532b1cf20b50c
+      APP_REVISION: 339ad3913d021cd63f53c628e212d4fcf22be97b
     steps:
       - uses: actions/checkout@v4
         with:
