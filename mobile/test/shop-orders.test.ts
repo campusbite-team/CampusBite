@@ -5,9 +5,9 @@ import { AxiosError } from 'axios';
 import {
   advanceShopOrder,
   getOrderAccount,
-  getShopCompletedToday,
   getShopOrder,
   getShopOrders,
+  getShopOverview,
 } from '../src/features/shop-orders/api/orders';
 import {
   canApplyOrderAction,
@@ -212,7 +212,7 @@ test('completion waits for a paid receipt and the count comes from the correct s
   t.after(() => Object.assign(api.defaults, previous));
   api.defaults.baseURL = 'https://fixture.invalid/api/v1';
   let paid = false;
-  let profile = { restaurant: { id: account.shopId }, completedToday: 0 };
+  let profile = { restaurant: { id: account.shopId, isOpen: true }, completedToday: 0 };
   const completed: ShopOrder = {
     ...preparing,
     status: 'COMPLETED',
@@ -239,14 +239,14 @@ test('completion waits for a paid receipt and the count comes from the correct s
   };
 
   const finish = () => advanceShopOrder(account.shopId, pending.id, { status: 'COMPLETED' });
-  assert.equal(await getShopCompletedToday(account.shopId), 0);
+  assert.equal((await getShopOverview(account.shopId)).completedToday, 0);
   await assert.rejects(finish(), (error: unknown) => classifyError(error).kind === 'contract');
   paid = true;
   assert.deepEqual(await finish(), completed);
   profile = { ...profile, completedToday: 4 };
-  assert.equal(await getShopCompletedToday(account.shopId), 4);
+  assert.equal((await getShopOverview(account.shopId)).completedToday, 4);
   profile = { ...profile, completedToday: -1 };
-  await assert.rejects(getShopCompletedToday(account.shopId));
-  profile = { restaurant: { id: pending.id }, completedToday: 4 };
-  await assert.rejects(getShopCompletedToday(account.shopId));
+  await assert.rejects(getShopOverview(account.shopId));
+  profile = { restaurant: { id: pending.id, isOpen: true }, completedToday: 4 };
+  await assert.rejects(getShopOverview(account.shopId));
 });

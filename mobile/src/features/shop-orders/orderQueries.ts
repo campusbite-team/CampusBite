@@ -6,9 +6,9 @@ import { writePayment, type Reconciliation } from '../payments/api';
 import { canReconcilePayment, isOpenQr } from '../payments/model';
 import {
   advanceShopOrder,
-  getShopCompletedToday,
   getShopOrder,
   getShopOrders,
+  getShopOverview,
   type ShopOrderAccount,
 } from './api/orders';
 import { newestOrder, order, type OrderAction, type OrderFilter, type ShopOrder } from './model';
@@ -25,11 +25,11 @@ function useOrdersFocused() {
   return focused;
 }
 
-export function useShopCompletedToday(account: ShopOrderAccount) {
+export function useShopOverview(account: ShopOrderAccount) {
   const focused = useOrdersFocused();
   return useQuery({
-    queryKey: shopOrderKeys.completedToday(account),
-    queryFn: ({ signal }) => getShopCompletedToday(account.shopId, signal),
+    queryKey: shopOrderKeys.overview(account),
+    queryFn: ({ signal }) => getShopOverview(account.shopId, signal),
     enabled: focused,
     staleTime: 0,
     refetchOnWindowFocus: 'always',
@@ -136,7 +136,7 @@ export function useAdvanceShopOrder(account: ShopOrderAccount, id: string) {
     onSettled: (_saved, _error, action) => {
       void client.invalidateQueries({ queryKey: listsKey });
       if (action.status === 'COMPLETED') {
-        void client.invalidateQueries({ queryKey: shopOrderKeys.completedToday(account) });
+        void client.invalidateQueries({ queryKey: shopOrderKeys.overview(account) });
       }
     },
     retry: false,
