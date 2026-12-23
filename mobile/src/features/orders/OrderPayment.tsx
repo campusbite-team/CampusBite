@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { setStringAsync } from 'expo-clipboard';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type Svg from 'react-native-svg';
@@ -24,11 +24,13 @@ export function OrderPayment({
   userId,
   stale,
   refresh,
+  children,
 }: {
   order: Order;
   userId: string;
   stale: boolean;
   refresh: () => Promise<boolean>;
+  children: ReactNode;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const action = usePaymentAction(refresh);
@@ -38,7 +40,7 @@ export function OrderPayment({
 
   if (dialogOpen && !allowed) setDialogOpen(false);
 
-  return (
+  const card = (
     <Card tone={allowed ? 'cream' : undefined} style={s.card}>
       {allowed ? (
         <View style={s.row} accessibilityLiveRegion="polite">
@@ -86,6 +88,14 @@ export function OrderPayment({
           onPress={() => setDialogOpen(true)}
         />
       )}
+    </Card>
+  );
+  return (
+    <>
+      {/* Mount the card in its new position so Android does not reuse clipped native views. */}
+      {allowed && card}
+      {children}
+      {!allowed && card}
       {allowed && dialogOpen && (
         <QrDialog
           userId={userId}
@@ -100,7 +110,7 @@ export function OrderPayment({
           }
         />
       )}
-    </Card>
+    </>
   );
 }
 
