@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { screenState } from '../../shared/api/queryState';
+import { statusLabels } from '../../shared/orderTerms';
 import { colors, radius, space, touchTarget, type as scale } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { StateView } from '../../shared/ui/StateView';
-import { groupOf, statuses, type Order } from './model';
+import { groupOf, type Order } from './model';
 
 export function Status({ status }: { status: Order['status'] }) {
   const active = groupOf(status) === 'active';
@@ -21,7 +22,7 @@ export function Status({ status }: { status: Order['status'] }) {
         variant="captionStrong"
         color={active ? colors.onSky : done ? colors.ink : colors.onPink}
       >
-        {statuses[status]}
+        {statusLabels[status]}
       </AppText>
     </View>
   );
@@ -87,5 +88,7 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.sm,
   },
+  // Chiếm hết bề ngang tab: để tự co theo chữ thì Android có lúc đo thiếu và mất chữ cuối.
+  tabText: { alignSelf: 'stretch', textAlign: 'center' },
   buttonText: { ...scale.bodyStrong, color: colors.onBrand },
 });

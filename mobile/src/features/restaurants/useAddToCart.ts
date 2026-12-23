@@ -17,8 +17,8 @@ export function useAddToCart() {
           const current = useCart.getState().shop?.name ?? 'quán khác';
           const agreed = await confirmAction({
             title: 'Bắt đầu giỏ mới?',
-            message: `Giỏ đang có món của ${current}. Mỗi đơn chỉ đặt ở một quán, nên thêm món này sẽ xoá giỏ cũ.`,
-            confirm: 'Xoá giỏ cũ và thêm',
+            message: `Giỏ đang có món của ${current}. Mỗi đơn chỉ đặt ở một quán, nên thêm món này sẽ xóa giỏ cũ.`,
+            confirm: 'Xóa giỏ cũ và thêm',
             cancel: 'Giữ giỏ cũ',
           });
           return agreed && add(input, { replace: true }).ok;

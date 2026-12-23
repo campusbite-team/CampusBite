@@ -14,16 +14,6 @@ export const orderStatus = z.enum(orderStatuses);
 export type OrderStatus = z.infer<typeof orderStatus>;
 export type OrderFilter = OrderStatus | 'all';
 
-export const statusLabels: Record<OrderStatus, string> = {
-  PENDING: 'Chờ nhận',
-  PREPARING: 'Đang nấu',
-  DELIVERING: 'Đang giao',
-  ARRIVED: 'Đã tới điểm nhận',
-  COMPLETED: 'Hoàn tất',
-  REJECTED: 'Đã từ chối',
-  CANCELLED: 'Đã hủy',
-};
-
 export const etaOptions = [15, 20, 30] as const;
 export const rejectReasons = ['Hết món', 'Quá tải', 'Đóng cửa'] as const;
 
@@ -79,12 +69,6 @@ export const order = z.object({
 });
 export type ShopOrder = z.infer<typeof order>;
 
-export const paymentStatusLabels: Record<ShopOrder['paymentStatus'], string> = {
-  UNPAID: 'Chưa thanh toán',
-  REPORTED: 'Đang kiểm tra thanh toán',
-  PAID: 'Đã thanh toán',
-};
-
 export function nextDeliveryStatus({
   status,
   paymentMethod,
@@ -121,11 +105,5 @@ export function flattenOrders(pages: OrderPage[]) {
   }
   return [...orders.values()].sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id),
-  );
-}
-
-export function formatOrderDate(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(
-    new Date(value),
   );
 }

@@ -1,13 +1,16 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { formatTime } from '../../shared/format';
+import { statusLabels } from '../../shared/orderTerms';
 import { colors } from '../../shared/theme';
 import { cancelOrder, isTransitionConflict } from './api';
-import { localTime, statuses, type Order } from './model';
+import type { Order } from './model';
 import { dialUrl, timeline } from './tracking';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import { DialogSheet } from '../../shared/ui/DialogSheet';
 import { s } from './ui';
 
 type Props = { order: Order; userId: string; stale: boolean };
@@ -42,9 +45,9 @@ export default function OrderTracking({ order, userId, stale }: Props) {
             style={styles.step}
             accessible
             accessibilityLabel={[
-              statuses[status],
+              statusLabels[status],
               current ? 'Hiện tại' : '',
-              at ? localTime(at) : 'Chưa đến',
+              at ? formatTime(at) : 'Chưa đến',
             ]
               .filter(Boolean)
               .join(', ')}
@@ -61,9 +64,9 @@ export default function OrderTracking({ order, userId, stale }: Props) {
             </View>
             <View style={[s.flex, styles.label, index < steps.length - 1 && styles.spacing]}>
               <AppText style={[s.body, !at && styles.future, current && s.link]}>
-                {statuses[status]}
+                {statusLabels[status]}
               </AppText>
-              {at && <AppText style={s.caption}>{localTime(at)}</AppText>}
+              {at && <AppText style={s.caption}>{formatTime(at)}</AppText>}
             </View>
           </View>
         ))}
@@ -108,39 +111,32 @@ export default function OrderTracking({ order, userId, stale }: Props) {
             }}
           />
         ))}
-      <Modal
-        transparent
-        visible={pending && confirming}
-        animationType="fade"
-        onRequestClose={() => setConfirming(false)}
-      >
-        <View style={styles.overlay}>
-          <Card style={[s.card, styles.dialog]} accessibilityViewIsModal>
-            <AppText style={s.title} accessibilityRole="header">
-              Hủy đơn {order.code}?
-            </AppText>
-            <AppText style={s.body}>
-              Bạn chỉ có thể hủy khi quán chưa nhận đơn. Sau khi hủy, bạn sẽ cần đặt lại nếu muốn
-              mua các món này.
-            </AppText>
-            <Button label="Giữ đơn" onPress={() => setConfirming(false)} />
-            {stale ? (
-              <AppText style={s.body}>Cần cập nhật lại đơn trước khi hủy.</AppText>
-            ) : (
-              <Button
-                variant="danger"
-                label="Xác nhận hủy"
-                onPress={() => {
-                  if (submitting.current) return;
-                  submitting.current = true;
-                  setConfirming(false);
-                  cancel.mutate();
-                }}
-              />
-            )}
-          </Card>
-        </View>
-      </Modal>
+      {pending && confirming && (
+        <DialogSheet
+          title={`Hủy đơn ${order.code}?`}
+          closeLabel="Giữ đơn"
+          onClose={() => setConfirming(false)}
+        >
+          <AppText color={colors.muted}>
+            Bạn chỉ có thể hủy khi quán chưa nhận đơn. Sau khi hủy, bạn sẽ cần đặt lại nếu muốn mua
+            các món này.
+          </AppText>
+          {stale ? (
+            <AppText>Cần cập nhật lại đơn trước khi hủy.</AppText>
+          ) : (
+            <Button
+              variant="danger"
+              label="Xác nhận hủy"
+              onPress={() => {
+                if (submitting.current) return;
+                submitting.current = true;
+                setConfirming(false);
+                cancel.mutate();
+              }}
+            />
+          )}
+        </DialogSheet>
+      )}
     </Card>
   );
 }
@@ -162,12 +158,4 @@ const styles = StyleSheet.create({
   future: { color: colors.muted },
   label: { paddingTop: 4 },
   spacing: { paddingBottom: 12 },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(34,48,82,0.52)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  dialog: { width: '100%', maxWidth: 400 },
 });

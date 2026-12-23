@@ -1,17 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../../shared/theme';
-import { AppText } from '../../shared/ui/AppText';
-import { Button } from '../../shared/ui/Button';
+import { colors, radius, space } from '../theme';
+import { AppText } from './AppText';
+import { Button } from './Button';
 
-export function PaymentDialog({
+/** Kiểu hộp thoại duy nhất của app: tấm trượt ở đáy màn hình, nút đóng nằm cuối. */
+export function DialogSheet({
   title,
-  busy,
+  busy = false,
+  closeLabel = 'Quay lại',
   onClose,
   children,
 }: {
   title: string;
-  busy: boolean;
+  busy?: boolean;
+  closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -36,7 +39,7 @@ export function PaymentDialog({
               {title}
             </AppText>
             {children}
-            <Button label="Quay lại" variant="secondary" disabled={busy} onPress={onClose} />
+            <Button label={closeLabel} variant="secondary" disabled={busy} onPress={onClose} />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

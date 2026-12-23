@@ -8,7 +8,7 @@ const titles: Record<NotificationType, string> = {
   ARRIVED: 'Đơn hàng đã tới điểm nhận',
   REJECTED: 'Quán đã từ chối đơn hàng',
   PAYMENT_CONFIRMED: 'Quán đã xác nhận thanh toán',
-  PAYMENT_REJECTED: 'Quán đã từ chối thanh toán',
+  PAYMENT_REJECTED: 'Quán chưa nhận được tiền',
 };
 const clock = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Ho_Chi_Minh',

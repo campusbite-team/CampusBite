@@ -67,8 +67,8 @@ export default function DishScreen() {
         title="Món không còn trong thực đơn"
         detail={
           line
-            ? 'Quán có thể vừa ẩn hoặc xoá món này. Bỏ món khỏi giỏ để tiếp tục đặt các món còn lại.'
-            : 'Quán có thể vừa ẩn hoặc xoá món này.'
+            ? 'Quán có thể vừa ẩn hoặc xóa món này. Bỏ món khỏi giỏ để tiếp tục đặt các món còn lại.'
+            : 'Quán có thể vừa ẩn hoặc xóa món này.'
         }
         action={
           line

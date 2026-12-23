@@ -4,11 +4,11 @@ import { formatVnd } from '../../../shared/format';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
+import { DialogSheet } from '../../../shared/ui/DialogSheet';
 import { TextField } from '../../../shared/ui/TextField';
 import { colors, space } from '../../../shared/theme';
 import type { Reconciliation } from '../../payments/api';
 import { canReconcilePayment, paymentReason } from '../../payments/model';
-import { PaymentDialog } from '../../payments/PaymentDialog';
 import { usePaymentAction } from '../../payments/usePaymentAction';
 import type { ShopOrderAccount } from '../api/orders';
 import type { ShopOrder } from '../model';
@@ -51,7 +51,7 @@ export function ShopOrderPayment({
 
   return (
     <Card style={s.card}>
-      <AppText variant="section">Đối soát QR</AppText>
+      <AppText variant="section">Kiểm tra tiền</AppText>
       {action.message && <AppText accessibilityRole="alert">{action.message}</AppText>}
       {action.needsRefresh && (
         <Button
@@ -67,12 +67,12 @@ export function ShopOrderPayment({
           <AppText color={colors.muted}>
             Sinh viên đã báo chuyển. Kiểm tra mã và số tiền trước khi xác nhận.
           </AppText>
-          <Button label="Mở đối soát QR" variant="secondary" disabled={disabled} onPress={open} />
+          <Button label="Kiểm tra tiền" variant="secondary" disabled={disabled} onPress={open} />
         </>
       )}
       {allowed && dialogVersion !== undefined && (
-        <PaymentDialog
-          title="Đối soát QR"
+        <DialogSheet
+          title="Kiểm tra tiền"
           busy={action.busy}
           onClose={() => setDialogVersion(undefined)}
         >
@@ -92,7 +92,7 @@ export function ShopOrderPayment({
           {rejecting ? (
             <>
               <TextField
-                label="Lý do từ chối đối soát"
+                label="Vì sao chưa nhận được tiền?"
                 value={reason}
                 onChangeText={setReason}
                 editable={!disabled && !changed}
@@ -100,7 +100,7 @@ export function ShopOrderPayment({
                 error={reason && !reasonResult.success ? 'Nhập từ 1 đến 200 ký tự.' : undefined}
               />
               <Button
-                label="Xác nhận từ chối đối soát"
+                label="Báo chưa nhận được tiền"
                 variant="danger"
                 disabled={disabled || changed || !reasonResult.success}
                 loading={action.busy}
@@ -121,14 +121,14 @@ export function ShopOrderPayment({
                 onPress={() => submit({ kind: 'confirm' })}
               />
               <Button
-                label="Từ chối đối soát"
+                label="Chưa nhận được tiền"
                 variant="secondary"
                 disabled={disabled || changed}
                 onPress={() => setRejecting(true)}
               />
             </>
           )}
-        </PaymentDialog>
+        </DialogSheet>
       )}
     </Card>
   );

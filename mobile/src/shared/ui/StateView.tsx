@@ -48,7 +48,7 @@ const failureCopy: Record<FailureKind, Copy> = {
     title: 'Thiếu cấu hình máy chủ',
     detail: 'Đặt EXPO_PUBLIC_API_URL trong mobile/.env rồi khởi động lại Metro.',
   },
-  canceled: { icon: 'alert', title: 'Đã huỷ yêu cầu', detail: 'Kéo xuống để tải lại.' },
+  canceled: { icon: 'alert', title: 'Đã hủy yêu cầu', detail: 'Kéo xuống để tải lại.' },
   unknown: {
     icon: 'alert',
     title: 'Đã có lỗi xảy ra',

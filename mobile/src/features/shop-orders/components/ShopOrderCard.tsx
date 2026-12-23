@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import { formatVnd } from '../../../shared/format';
+import { formatTime, formatVnd } from '../../../shared/format';
+import { paymentMethodLabels, paymentStatusLabels, statusLabels } from '../../../shared/orderTerms';
 import { colors, radius, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Card } from '../../../shared/ui/Card';
-import { formatOrderDate, paymentStatusLabels, statusLabels, type ShopOrder } from '../model';
+import type { ShopOrder } from '../model';
 
 export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: () => void }) {
   const rejectedReason = order.status === 'REJECTED' ? order.history.at(-1)?.reason : undefined;
@@ -17,7 +18,7 @@ export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: 
         <View style={s.main}>
           <AppText variant="section">#{order.code}</AppText>
           <AppText variant="caption" color={colors.muted}>
-            {formatOrderDate(order.createdAt)}
+            {formatTime(order.createdAt)}
           </AppText>
         </View>
         <View style={s.status}>
@@ -53,14 +54,14 @@ export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: 
       </View>
       {order.etaAt && (
         <AppText variant="bodyStrong" color={colors.brand}>
-          Giao dự kiến · {formatOrderDate(order.etaAt)}
+          Giao dự kiến · {formatTime(order.etaAt)}
         </AppText>
       )}
       {rejectedReason && <AppText color={colors.danger}>Lý do từ chối · {rejectedReason}</AppText>}
       <View style={s.total}>
         <View style={s.main}>
           <AppText variant="captionStrong" color={colors.muted}>
-            {order.paymentMethod}
+            {paymentMethodLabels[order.paymentMethod]}
           </AppText>
           <AppText
             variant="caption"

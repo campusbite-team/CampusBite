@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { recheckNetwork, useIsOnline } from '../../shared/api/network';
 import { formatVnd } from '../../shared/format';
+import { paymentMethodLabels } from '../../shared/orderTerms';
 import { colors, radius, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
@@ -259,7 +260,7 @@ function CheckoutForm({ user, cart, onPlaced }: FormProps) {
           <View accessibilityRole="radiogroup" style={s.group}>
             <PaymentOption
               value="COD"
-              title="Tiền mặt khi nhận hàng"
+              title={paymentMethodLabels.COD}
               detail={
                 total === undefined ? 'Trả tại điểm hẹn.' : `Trả ${formatVnd(total)} tại điểm hẹn.`
               }
@@ -269,7 +270,7 @@ function CheckoutForm({ user, cart, onPlaced }: FormProps) {
             />
             <PaymentOption
               value="QR"
-              title="Chuyển khoản qua QR"
+              title={paymentMethodLabels.QR}
               detail="Chỉ thanh toán sau khi quán nhận đơn."
               selected={paymentMethod}
               onSelect={checkout.setPaymentMethod}

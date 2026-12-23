@@ -173,7 +173,7 @@ export default function DiscoverScreen() {
               state="empty"
               icon="search"
               title="Không tìm thấy quán phù hợp"
-              detail="Thử từ khoá ngắn hơn, tên quán khác hoặc khu vực như “khu B”."
+              detail="Thử từ khóa ngắn hơn, tên quán khác hoặc khu vực như “khu B”."
             />
           ) : (
             <StateView

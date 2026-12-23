@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork, useIsOnline } from '../../../shared/api/network';
+import { statusLabels } from '../../../shared/orderTerms';
 import { colors, space } from '../../../shared/theme';
 import { Button } from '../../../shared/ui/Button';
 import { NoticeCard } from '../../../shared/ui/NoticeCard';
@@ -13,7 +14,7 @@ import type { ShopOrderAccount } from '../api/orders';
 import { OrderChoice } from '../components/OrderChoice';
 import { ShopOrderAccess } from '../components/ShopOrderAccess';
 import { ShopOrderCard } from '../components/ShopOrderCard';
-import { flattenOrders, orderStatuses, statusLabels, type OrderFilter } from '../model';
+import { flattenOrders, orderStatuses, type OrderFilter } from '../model';
 import { useShopOrders } from '../orderQueries';
 
 const filters: OrderFilter[] = ['all', ...orderStatuses];

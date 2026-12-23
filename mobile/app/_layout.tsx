@@ -11,6 +11,7 @@ import { NotificationBridge } from '../src/features/notifications/NotificationBr
 import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
+import { DialogHost } from '../src/shared/ui/DialogHost';
 
 startNetworkSync();
 void auth.restore();
@@ -73,6 +74,7 @@ export default function Layout() {
         </Stack.Protected>
       </Stack>
       <NotificationBridge />
+      <DialogHost />
     </QueryClientProvider>
   );
 }
