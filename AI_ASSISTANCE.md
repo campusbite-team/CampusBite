@@ -267,3 +267,9 @@ Pull Request liên kết với Issue #16.
 - Thành viên quyết định: làm công tắc thật thay vì ẩn đi.
 - Phạm vi: `mobile/src/features/shop-home/`, phần đọc `/shops/me` trong `mobile/src/features/shop-orders/`, tải lại danh sách trong `DiscoverScreen.tsx`, `mobile/app/shop/report.tsx`. API có sẵn.
 - Kiểm chứng: `mobile/test/shop-availability.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/78/README.md`.
+
+## Chống chạm đúp đặt đơn và cỡ chữ lớn (#73, #80)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `CartScreen.tsx`, `CheckoutScreen.tsx`, `PickupSelector.tsx`.
+- Kiểm chứng: chạy trên máy ảo Android 15, kết quả ở `docs/testing/73/README.md`.
