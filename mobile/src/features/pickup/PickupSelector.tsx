@@ -19,7 +19,7 @@ export function PickupSelector() {
       style={s.row}
     >
       <Icon name="pin" />
-      <AppText variant="bodyStrong" color={colors.brand} numberOfLines={1} style={s.flex}>
+      <AppText variant="bodyStrong" color={colors.brand} style={s.flex}>
         {pickupName ? `Nhận tại ${pickupName}` : 'Chọn điểm nhận món'}
       </AppText>
       <Icon name="chevronDown" size={20} />
@@ -34,6 +34,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm + 2,
     paddingHorizontal: 14,
+    paddingVertical: space.sm,
   },
   flex: { flex: 1 },
 });
