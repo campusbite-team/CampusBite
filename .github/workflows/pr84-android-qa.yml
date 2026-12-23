@@ -1,0 +1,142 @@
+name: Issue 74 Android 13 acceptance
+on:
+  push:
+    branches: [qa/pr84-android]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr84-android-qa
+  cancel-in-progress: true
+
+jobs:
+  qr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: runner
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: campusbite_pr74_android
+        ports: ['17689:5432']
+        options: >-
+          --health-cmd "pg_isready -U runner -d campusbite_pr74_android"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    env:
+      HUSKY: '0'
+      EXPO_NO_TELEMETRY: '1'
+      DATABASE_URL: postgresql://runner:ci_only@127.0.0.1:17689/campusbite_pr74_android
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:17684/api/v1
+      APP_REVISION: 7c359e1c14811e799be3f7ccd5d532b1cf20b50c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the application source matches PR #84
+        run: git diff --exit-code "$APP_REVISION" HEAD -- mobile backend docs/api pnpm-lock.yaml package.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Install Android 13 and create Pixel 6 AVD
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager"
+          tools="$(dirname "$sdkmanager")"
+          "$sdkmanager" --install 'emulator' 'system-images;android-33;google_apis;x86_64' > "$RUNNER_TEMP/pr84-sdk.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/pr84-sdk.log"; exit 1; }
+          export ANDROID_USER_HOME="$RUNNER_TEMP/pr84-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$tools/avdmanager" create avd --force --name CampusBite_Pr84 \
+            --package 'system-images;android-33;google_apis;x86_64' --device pixel_6 \
+            --path "$ANDROID_AVD_HOME/CampusBite_Pr84.avd"
+          test -s "$ANDROID_AVD_HOME/CampusBite_Pr84.avd/config.ini"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: qa-apk
+        with:
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          key: pr84-android-qa-${{ runner.os }}-${{ env.APP_REVISION }}-localhost-v1
+      - name: Build Android APK for the isolated loopback backend
+        if: steps.qa-apk.outputs.cache-hit != 'true'
+        run: |
+          cd mobile
+          pnpm exec expo prebuild --platform android --no-install
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          android = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', android)
+          doc = ET.parse(manifest)
+          doc.getroot().find('application').set(f'{{{android}}}usesCleartextTraffic', 'true')
+          doc.write(manifest, encoding='utf-8', xml_declaration=True)
+          PY
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64
+      - uses: actions/cache/save@v4
+        if: steps.qa-apk.outputs.cache-hit != 'true'
+        with:
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          key: ${{ steps.qa-apk.outputs.cache-primary-key }}
+      - name: Prepare test backend and PNG reader
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm --dir backend build
+          npm install --prefix "$RUNNER_TEMP/pr84-decoder" --no-package-lock --no-audit --no-fund --ignore-scripts jsqr@1.4.0 pngjs@7.0.0
+          echo "NODE_PATH=$RUNNER_TEMP/pr84-decoder/node_modules" >> "$GITHUB_ENV"
+      - name: Verify payment, save, share, and copy on Android 13
+        run: |
+          set -o pipefail
+          export PR74_PROOF="$RUNNER_TEMP/pr84-proof"
+          mkdir -p "$PR74_PROOF"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/emulator/emulator" -avd CampusBite_Pr84 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -cores 2 -memory 2048 -port 5554 > "$RUNNER_TEMP/pr84-emulator.log" 2>&1 </dev/null &
+          emulator_pid=$!
+          trap 'code=$?; if [ "$code" -ne 0 ]; then tail -n 100 "$RUNNER_TEMP/pr84-emulator.log"; timeout 12 adb logcat -d -t 600 -s ReactNativeJS:E AndroidRuntime:E || true; fi; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          booted=false
+          for tick in $(seq 1 90); do
+            kill -0 "$emulator_pid" || { echo 'Emulator exited before boot'; exit 1; }
+            if adb devices | grep -Eq '^emulator-5554[[:space:]]+device$' && [ "$(timeout 5 adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
+              booted=true
+              break
+            fi
+            sleep 2
+          done
+          test "$booted" = true
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
+          adb shell input keyevent 82
+          adb shell wm size 1080x2400
+          adb shell wm density 440
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb reverse tcp:17684 tcp:17684
+          adb install mobile/android/app/build/outputs/apk/release/app-release.apk
+          sha256sum mobile/android/app/build/outputs/apk/release/app-release.apk > "$PR74_PROOF/qa-apk.sha256"
+          node .github/qa/pr74-android.mjs | tee "$PR74_PROOF/acceptance.log"
+          cat "$PR74_PROOF/acceptance.log" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr84-android-acceptance
+          path: ${{ runner.temp }}/pr84-proof
+          if-no-files-found: ignore
