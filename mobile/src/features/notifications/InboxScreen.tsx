@@ -11,7 +11,7 @@ import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { useCurrentUser } from '../auth/session';
 import { s } from '../orders/ui';
-import { inbox, reference, type Actor, type Notice } from './api';
+import { inbox, type Actor, type Notice } from './api';
 import { openNotice, refreshDevice, usePushState } from './NotificationBridge';
 
 const titles: Record<Notice['type'], string> = {
@@ -120,7 +120,7 @@ function Inbox({ actor }: { actor: Pick<Actor, 'id' | 'role'> }) {
             </View>
             <View style={s.row}>
               <AppText color={colors.muted} variant="caption">
-                {reference(actor, item.orderId)} · {formatTime(item.createdAt)}
+                Đơn #{item.orderCode} · {formatTime(item.createdAt)}
               </AppText>
               <AppText color={colors.brand} variant="bodyStrong">
                 Xem đơn

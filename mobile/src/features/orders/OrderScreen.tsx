@@ -3,13 +3,17 @@ import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { formatTime, formatVnd } from '../../shared/format';
+import { statusLabels } from '../../shared/orderTerms';
+import { colors, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
+import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
+import { PushPrompt } from '../notifications/PushPrompt';
 import { isMissingOrder, orderDetail } from './api';
-import { groupOf, type Order } from './model';
-import { Feedback, Status, s } from './ui';
+import { detailLabels, groupOf, type Order } from './model';
+import { Feedback, s } from './ui';
 import { OrderPayment } from './OrderPayment';
 import OrderTracking from './OrderTracking';
 
@@ -28,7 +32,7 @@ export default function OrderScreen({ id, userId }: { id: string; userId: string
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader
-        title="Đơn hàng"
+        title={order && !missing ? detailLabels(order.status).title : 'Đơn hàng'}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/student/orders'))}
       />
       <ScrollView
@@ -58,6 +62,42 @@ export default function OrderScreen({ id, userId }: { id: string; userId: string
   );
 }
 
+/** Trạng thái và giờ tới là thứ cần thấy trước; đơn không thành thì có lý do và đường đi tiếp. */
+function OrderHeading({ order }: { order: Order }) {
+  const { status, etaAt } = order;
+  const reason = order.history[order.history.length - 1].reason;
+  const arriving = status === 'PREPARING' || status === 'DELIVERING';
+  const failed = status === 'REJECTED' || status === 'CANCELLED';
+  return (
+    <View style={{ gap: space.md }}>
+      <View accessibilityLiveRegion="polite">
+        <AppText accessibilityRole="header" style={s.title}>
+          {statusLabels[status]}
+        </AppText>
+        {arriving && etaAt && (
+          <AppText variant="section">Dự kiến đến lúc {formatTime(etaAt)}</AppText>
+        )}
+        <AppText style={s.caption} selectable>
+          Đơn #{order.code}
+        </AppText>
+      </View>
+      {status === 'REJECTED' && reason && (
+        <Card style={[s.card, { backgroundColor: colors.dangerSoft }]}>
+          <AppText variant="section" color={colors.danger}>
+            Lý do: {reason}
+          </AppText>
+        </Card>
+      )}
+      {failed && (
+        <Button
+          label={status === 'REJECTED' ? 'Chọn quán khác' : 'Về Khám phá'}
+          onPress={() => router.dismissTo('/student')}
+        />
+      )}
+    </View>
+  );
+}
+
 function OrderSummary({
   order,
   userId,
@@ -70,25 +110,29 @@ function OrderSummary({
   refresh: () => Promise<boolean>;
 }) {
   const active = groupOf(order.status) === 'active';
-  const reason = order.history[order.history.length - 1].reason;
   const progress = <OrderTracking key="tracking" order={order} userId={userId} stale={stale} />;
   const summary = (
     <>
       <Card style={s.card}>
-        <Status status={order.status} />
         <View>
           <AppText style={s.name}>{order.restaurantName}</AppText>
           <AppText style={s.caption}>Đặt lúc {formatTime(order.createdAt)}</AppText>
         </View>
-        {reason && <AppText style={s.body}>Lý do: {reason}</AppText>}
         <View style={s.line}>
           <AppText style={s.caption}>Điểm nhận</AppText>
           <AppText style={s.name}>{order.pickupPoint.name}</AppText>
-          {active && order.status !== 'ARRIVED' && order.etaAt && (
-            <AppText style={s.body}>Dự kiến đến lúc {formatTime(order.etaAt)}</AppText>
-          )}
         </View>
       </Card>
+      {active && (
+        <PushPrompt
+          userId={userId}
+          benefit={
+            order.paymentMethod === 'QR'
+              ? 'Báo bạn khi quán nhận đơn, khi quán xác nhận tiền và khi món tới nơi.'
+              : 'Báo bạn khi quán nhận đơn và khi món tới nơi.'
+          }
+        />
+      )}
       {active && progress}
       <Card style={s.card}>
         <AppText style={s.name}>Chi tiết món</AppText>
@@ -124,9 +168,7 @@ function OrderSummary({
   );
   return (
     <>
-      <AppText accessibilityRole="header" style={s.title}>
-        {active ? 'Theo dõi đơn' : 'Biên lai'} {order.code}
-      </AppText>
+      <OrderHeading order={order} />
       <OrderPayment order={order} userId={userId} stale={stale} refresh={refresh}>
         {summary}
       </OrderPayment>

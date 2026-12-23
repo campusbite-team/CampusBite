@@ -16,6 +16,7 @@ const payload = z.object({ eventId: z.uuid(), orderId: z.uuid(), type: kind });
 const item = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
+  orderCode: z.string().min(1),
   type: kind,
   isRead: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
@@ -63,11 +64,6 @@ function orderKey(actor: Account, id: string) {
   return actor.role === 'SHOP' ? ['shop-order', actor.id, id] : ['orders', actor.id, 'detail', id];
 }
 
-// Use the receipt code if known, otherwise distinguish simultaneous orders without fetching every receipt.
-export function reference(actor: Account, id: string) {
-  const cached = queryClient.getQueryData<Order>(orderKey(actor, id));
-  return cached ? 'Đơn ' + cached.code : 'ID …' + id.slice(-6).toUpperCase();
-}
 async function readOrder(actor: Account, id: string) {
   requireApiUrl();
   const path = actor.role === 'SHOP' ? '/shops/me/orders/' : '/orders/';

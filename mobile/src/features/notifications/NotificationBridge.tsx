@@ -22,12 +22,17 @@ function active(): Actor | null {
   return { id, role, epoch: auth.epoch() };
 }
 
-export const usePushState = create<{ status: DeviceState }>(() => ({
+/** `settled` là kết quả gần nhất đã kiểm tra xong, để thẻ nhắc không nhấp nháy khi đang kiểm tra lại. */
+export const usePushState = create<{ status: DeviceState; settled?: DeviceState }>(() => ({
   status: device ? 'ask' : 'unsupported',
 }));
 const sync = device ? deviceSync(device) : null;
 export function refreshDevice(ask = false) {
-  return sync?.(active(), (status) => usePushState.setState({ status }), ask);
+  return sync?.(
+    active(),
+    (status) => usePushState.setState(status === 'busy' ? { status } : { status, settled: status }),
+    ask,
+  );
 }
 
 const useAlert = create<{ alert: Alert | null }>(() => ({ alert: null }));
@@ -101,7 +106,7 @@ export function NotificationBridge() {
         >
           <AppText variant="bodyStrong">
             {order
-              ? 'Đơn ' + order.code + ' · ' + statusLabels[order.status]
+              ? 'Đơn #' + order.code + ' · ' + statusLabels[order.status]
               : 'Chưa mở được đơn hàng'}
           </AppText>
           <AppText color={colors.brand}>

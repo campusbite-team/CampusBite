@@ -112,6 +112,7 @@ Nhãn trạng thái, thanh toán lấy từ `mobile/src/shared/orderTerms.ts`, t
 
 - Viết "hủy", "xóa", "khóa", không viết "huỷ", "xoá", "khoá".
 - Gọi điện: "Gọi quán", "Gọi khách". Rời tài khoản: "Đăng xuất".
+- Mã đơn: trên màn hình ghi `#CB7K3M9Q`, nội dung chuyển khoản ghi `CB7K3M9Q`. Chỉ đơn hoàn tất gọi là "Biên lai".
 - Tiền: `54.000đ`, liền chữ `đ`.
 - Giờ: `23:38` nếu trong ngày, `23:38, 22/12/2026` nếu khác ngày.
 - Hộp thoại: dùng `confirmAction`, `notify` hoặc `DialogSheet`, không gọi `Alert` của hệ điều hành. Nút đóng nằm cuối.

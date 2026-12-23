@@ -3,11 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { parsePush, reference, type Actor, type Push } from '../src/features/notifications/api';
+import { parsePush, type Actor, type Push } from '../src/features/notifications/api';
 import { delivery, type Alert } from '../src/features/notifications/delivery';
 import { deviceSync, type Device, type Permission } from '../src/features/notifications/device';
 import { orderSchema } from '../src/features/orders/model';
-import { queryClient } from '../src/shared/api/client';
 
 const a: Actor = { id: randomUUID(), role: 'STUDENT', epoch: 1 };
 const b: Actor = { id: randomUUID(), role: 'STUDENT', epoch: 2 };
@@ -118,13 +117,6 @@ test('offline tap offers manual retry without exposing cached data', async () =>
   fail = false;
   await bridge.handle(push, 'manual');
   assert.equal(paths.length, 1);
-});
-test('name an order by its code only when this account has it cached', () => {
-  assert.match(reference(shop, order.id), /^ID …/);
-  queryClient.setQueryData(['shop-order', shop.id, order.id], order);
-  assert.equal(reference(shop, order.id), 'Đơn ' + order.code);
-  assert.match(reference(a, order.id), /^ID …/);
-  queryClient.clear();
 });
 function native(permission: Device['permission']): Device {
   return {

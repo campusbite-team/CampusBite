@@ -10,6 +10,7 @@ import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
 import { InboxLink } from '../../notifications/InboxLink';
+import { PushPrompt } from '../../notifications/PushPrompt';
 import { confirmSignOut } from '../../auth/confirmSignOut';
 import type { ShopOrderAccount } from '../../shop-orders/api/orders';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
@@ -27,6 +28,7 @@ export default function ShopHomeScreen() {
         <ShopOrderAccess>
           {(account) => (
             <>
+              <PushPrompt userId={account.userId} benefit="Báo bạn ngay khi có đơn mới." />
               <Overview account={account} />
               <View style={s.group}>
                 <SectionHeader title="Đơn cần xử lý" />

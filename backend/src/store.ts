@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { isCodeTaken, orderCode } from './order-code';
 import { searchPattern } from './common/search';
 import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
@@ -112,6 +112,9 @@ const dishFields = {
   isHidden: true,
 } satisfies Prisma.DishSelect;
 
+/** 30^6 mã nên hiếm khi trùng; giới hạn để lỗi khác không lặp mãi. */
+const MAX_CODE_ATTEMPTS = 5;
+
 @Injectable()
 export class Store {
   constructor(private readonly db: PrismaService) {}
@@ -190,6 +193,9 @@ export class Store {
     });
   }
 
+  /** Overridden in tests to force a collision. */
+  nextCode = orderCode;
+
   async createOrder(input: CreateOrderDto, studentId: string, idempotencyKey: string) {
     const requestHash = checkoutHash(input);
     const previousOrder = async (tx: Prisma.TransactionClient) => {
@@ -206,65 +212,69 @@ export class Store {
       return present(row);
     };
 
-    try {
-      return await this.db.$transaction(
-        async (tx) => {
-          // A retry must still work after the menu, fees, profile or order status changed.
-          const existing = await previousOrder(tx);
-          if (existing) return existing;
-          const { quote, customer, restaurantName, shopPhone } = await priceCart(
-            tx,
-            input,
-            studentId,
-          );
-          const { restaurantId, pickupPoint, items, subtotal, deliveryFee, total } = quote;
-          if (total !== input.expectedTotal)
-            throw new ConflictException({
-              code: 'TOTAL_CHANGED',
-              message: 'Xác nhận lại tổng mới',
-              currentTotal: total,
-            });
-          const at = new Date();
-          return present(
-            await tx.order.create({
-              data: {
-                code: 'CB' + randomUUID().replaceAll('-', '').toUpperCase(),
-                studentId,
-                idempotencyKey,
-                requestHash,
-                restaurantId,
-                restaurantName,
-                shopPhone,
-                pickupPointId: pickupPoint.id,
-                pickupName: pickupPoint.name,
-                customerName: customer.name,
-                customerPhone: customer.phone,
-                note: input.note?.trim() || undefined,
-                subtotal,
-                deliveryFee,
-                total,
-                paymentMethod: input.paymentMethod,
-                createdAt: at,
-                updatedAt: at,
-                items: { create: items.map((line, position) => ({ ...line, position })) },
-                history: { create: { version: 1, status: 'PENDING', at } },
-              },
-              include: receipt,
-            }),
-          );
-        },
-        { isolationLevel: 'RepeatableRead' },
-      );
-    } catch (error) {
-      // The unique index resolves concurrent inserts. Only a new snapshot can see the winner.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2002' || error.code === 'P2034')
-      ) {
-        const winner = await previousOrder(this.db);
-        if (winner) return winner;
+    // A code collision rolls back everything, so the whole transaction runs again with a new code.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.db.$transaction(
+          async (tx) => {
+            // A retry must still work after the menu, fees, profile or order status changed.
+            const existing = await previousOrder(tx);
+            if (existing) return existing;
+            const { quote, customer, restaurantName, shopPhone } = await priceCart(
+              tx,
+              input,
+              studentId,
+            );
+            const { restaurantId, pickupPoint, items, subtotal, deliveryFee, total } = quote;
+            if (total !== input.expectedTotal)
+              throw new ConflictException({
+                code: 'TOTAL_CHANGED',
+                message: 'Xác nhận lại tổng mới',
+                currentTotal: total,
+              });
+            const at = new Date();
+            return present(
+              await tx.order.create({
+                data: {
+                  code: this.nextCode(),
+                  studentId,
+                  idempotencyKey,
+                  requestHash,
+                  restaurantId,
+                  restaurantName,
+                  shopPhone,
+                  pickupPointId: pickupPoint.id,
+                  pickupName: pickupPoint.name,
+                  customerName: customer.name,
+                  customerPhone: customer.phone,
+                  note: input.note?.trim() || undefined,
+                  subtotal,
+                  deliveryFee,
+                  total,
+                  paymentMethod: input.paymentMethod,
+                  createdAt: at,
+                  updatedAt: at,
+                  items: { create: items.map((line, position) => ({ ...line, position })) },
+                  history: { create: { version: 1, status: 'PENDING', at } },
+                },
+                include: receipt,
+              }),
+            );
+          },
+          { isolationLevel: 'RepeatableRead' },
+        );
+      } catch (error) {
+        // The unique index resolves concurrent inserts. Only a new snapshot can see the winner.
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          (error.code === 'P2002' || error.code === 'P2034')
+        ) {
+          const winner = await previousOrder(this.db);
+          if (winner) return winner;
+        }
+        if (attempt < MAX_CODE_ATTEMPTS && isCodeTaken(error)) continue;
+        throw error;
       }
-      throw error;
     }
   }
 

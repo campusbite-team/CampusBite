@@ -1793,6 +1793,7 @@ paths:
                     items:
                       - id: 00000000-0000-4000-8000-000000000010
                         orderId: 00000000-0000-4000-8000-000000000006
+                        orderCode: CB8843
                         type: PAYMENT_REJECTED
                         createdAt: '2026-12-10T04:05:00Z'
                         isRead: false
@@ -1842,6 +1843,7 @@ paths:
                   value:
                     id: 00000000-0000-4000-8000-000000000010
                     orderId: 00000000-0000-4000-8000-000000000006
+                    orderCode: CB8843
                     type: PAYMENT_REJECTED
                     createdAt: '2026-12-10T04:05:00Z'
                     isRead: true
@@ -2316,6 +2318,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          description: Mã ngắn để đọc và làm nội dung chuyển khoản. Đơn mới có dạng CB và 6 ký tự, không
+            dùng 0 O 1 I L U. Đơn cũ giữ mã đã cấp.
         restaurantId:
           type: string
           format: uuid
@@ -2610,6 +2614,7 @@ components:
       required:
         - id
         - orderId
+        - orderCode
         - type
         - createdAt
         - isRead
@@ -2620,6 +2625,10 @@ components:
         orderId:
           type: string
           format: uuid
+        orderCode:
+          type: string
+          minLength: 1
+          description: Mã đơn để hiển thị, giống code của Order.
         type:
           type: string
           enum:
