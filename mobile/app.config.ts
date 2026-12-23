@@ -23,10 +23,18 @@ const config: ExpoConfig = {
     package: 'vn.campusbite.app',
     versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 1),
     googleServicesFile,
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    ],
   },
   plugins: [
     'expo-router',
     'expo-secure-store',
+    [
+      'expo-media-library',
+      { granularPermissions: [], savePhotosPermission: 'Cho phép CampusBite lưu ảnh mã QR.' },
+    ],
     ['expo-notifications', { defaultChannel: 'orders' }],
     ...(googleServicesFile
       ? ['@react-native-firebase/app', '@react-native-firebase/crashlytics']
