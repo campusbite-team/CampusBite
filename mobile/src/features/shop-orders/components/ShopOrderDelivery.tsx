@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
+import { formatTime } from '../../../shared/format';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import {
-  formatOrderDate,
   nextDeliveryStatus,
   type DeliveryStatus,
   type OrderAction,
@@ -47,7 +47,7 @@ export function ShopOrderDelivery({ order, disabled, saving, onAdvance, onBackTo
           Đã giao thành công
         </AppText>
         <AppText color={colors.muted}>
-          Hoàn tất lúc {formatOrderDate(order.history.at(-1)?.at ?? order.updatedAt)}
+          Hoàn tất lúc {formatTime(order.history.at(-1)?.at ?? order.updatedAt)}
         </AppText>
         <Button label="Về danh sách đơn" variant="secondary" onPress={onBackToList} />
       </Card>
@@ -60,10 +60,10 @@ export function ShopOrderDelivery({ order, disabled, saving, onAdvance, onBackTo
     <Card style={s.actions}>
       {arrived && (
         <>
-          <Button label="Mở trình quay số" variant="secondary" onPress={() => void openDialer()} />
+          <Button label="Gọi khách" variant="secondary" onPress={() => void openDialer()} />
           {dialFailed && (
             <AppText accessibilityLiveRegion="polite" color={colors.warning}>
-              Thiết bị chưa mở được trình quay số. Số sinh viên là {order.customer.phone}.
+              Không mở được trình gọi điện. Số của khách là {order.customer.phone}.
             </AppText>
           )}
           {!next && (

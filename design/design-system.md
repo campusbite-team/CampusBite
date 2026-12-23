@@ -87,6 +87,35 @@ Không dùng cỡ ngoài thang (bản v1 có label tab bar 10px). Mọi TEXT nod
 3. Ảnh nội dung (thumbnail, cover) đặt **trên** media slot của component, không đưa vào trong component. Media slot: `72×72` (Shop Row), `80×80` (Menu Card), `56×56` (Cart Row) — tất cả giữ radius 15.
 4. Ảnh phải nằm **ngay trên card của nó nhưng dưới tab bar** (tab bar là lớp nổi, nội dung cuộn chìm bên dưới). Đặt nhầm thứ tự lớp thì ảnh sẽ đè lên tab bar.
 
+## Thuật ngữ và định dạng
+
+Nhãn trạng thái, thanh toán lấy từ `mobile/src/shared/orderTerms.ts`, tiền và ngày giờ lấy từ `mobile/src/shared/format.ts`. Hai vai trò dùng chung.
+
+| Trạng thái đơn | Hiển thị |
+|---|---|
+| `PENDING` | Chờ quán nhận |
+| `PREPARING` | Đang chuẩn bị |
+| `DELIVERING` | Đang giao |
+| `ARRIVED` | Đã tới điểm nhận |
+| `COMPLETED` | Hoàn tất |
+| `REJECTED` | Quán từ chối |
+| `CANCELLED` | Đã hủy |
+
+| Thanh toán | Hiển thị |
+|---|---|
+| `COD` | Tiền mặt |
+| `QR` | Chuyển khoản QR |
+| `UNPAID` | Chưa thanh toán |
+| `REPORTED` | Đang kiểm tra thanh toán |
+| `PAID` | Đã thanh toán |
+| Quán đối chiếu khoản QR | Kiểm tra tiền · Chưa nhận được tiền |
+
+- Viết "hủy", "xóa", "khóa", không viết "huỷ", "xoá", "khoá".
+- Gọi điện: "Gọi quán", "Gọi khách". Rời tài khoản: "Đăng xuất".
+- Tiền: `54.000đ`, liền chữ `đ`.
+- Giờ: `23:38` nếu trong ngày, `23:38, 22/12/2026` nếu khác ngày.
+- Hộp thoại: dùng `confirmAction`, `notify` hoặc `DialogSheet`, không gọi `Alert` của hệ điều hành. Nút đóng nằm cuối.
+
 ## 5. Kiểm chứng
 
 - 4 màn (Trang chủ → Chi tiết quán → Giỏ hàng → Theo dõi đơn) đã export lại, không lệch layout.

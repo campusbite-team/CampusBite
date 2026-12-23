@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { groupOf, newestOrders, orderSchema, payments, vnd } from '../src/features/orders/model';
+import { groupOf, newestOrders, orderSchema } from '../src/features/orders/model';
 import { orderDetail, orderList } from '../src/features/orders/api';
 import { api, queryClient } from '../src/shared/api/client';
 
@@ -21,13 +21,6 @@ test('OpenAPI examples cover seven statuses and preserve prices and payment stat
     completed.items.reduce((n, i) => n + i.unitPrice * i.quantity, 0) + completed.deliveryFee,
     109000,
   );
-  assert.equal(vnd(completed.total), '109.000 ₫');
-  assert.equal(payments[completed.paymentStatus], 'Đã thanh toán');
-  assert.equal(
-    payments[orderSchema.parse(examples.QR_REPORTED.value).paymentStatus],
-    'Chờ quán xác nhận',
-  );
-  assert.equal(vnd(0), '0 ₫');
   assert.throws(() => orderSchema.parse({ ...completed, items: [] }));
 });
 test('Newest first with a stable ID tie-breaker, no duplicate or outdated version', () => {

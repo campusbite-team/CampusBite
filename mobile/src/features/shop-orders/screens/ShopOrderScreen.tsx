@@ -3,14 +3,15 @@ import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork, useIsOnline } from '../../../shared/api/network';
-import { colors, radius, space } from '../../../shared/theme';
+import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
+import { DialogSheet } from '../../../shared/ui/DialogSheet';
 import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
@@ -162,7 +163,7 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
 
   return (
     <>
-      {/* Hộp thoại đối soát nằm trong vùng cuộn này: thiếu "handled" thì lần chạm đầu chỉ đóng bàn phím. */}
+      {/* Hộp thoại kiểm tra tiền nằm trong vùng cuộn này: thiếu "handled" thì lần chạm đầu chỉ đóng bàn phím. */}
       <ScrollView
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
@@ -254,81 +255,66 @@ function OrderDetails({ account, id }: { account: ShopOrderAccount; id: string }
           onBackToList={() => router.dismissTo('/shop/orders')}
         />
       </ScrollView>
-      <Modal
-        transparent
-        animationType="fade"
-        visible={confirmArrival || confirmComplete || confirmReject}
-        onRequestClose={() => {
-          if (!saving) setDialog(undefined);
-        }}
-      >
-        <View style={s.backdrop}>
-          <View style={s.scrim} />
-          <View style={s.dialog} accessibilityViewIsModal>
-            <AppText variant="title" accessibilityRole="header">
-              {dialog && dialogTitles[dialog]}
-            </AppText>
-            {confirmArrival && (
-              <>
-                <AppText color={colors.muted}>Bạn đã tới {query.data.pickupPoint.name}?</AppText>
-                <Button
-                  label="Xác nhận đã tới"
-                  disabled={disabled}
-                  loading={saving === 'ARRIVED'}
-                  onPress={() => void submit({ status: 'ARRIVED' })}
-                />
-              </>
-            )}
-            {confirmComplete && (
-              <>
-                <AppText color={colors.muted}>
-                  {query.data.paymentMethod === 'COD'
-                    ? 'Bạn đã bàn giao đơn và thu đủ tiền mặt?'
-                    : 'Bạn đã bàn giao đơn và kiểm tra khoản thanh toán QR?'}
-                </AppText>
-                <Button
-                  label="Xác nhận hoàn tất"
-                  disabled={disabled}
-                  loading={saving === 'COMPLETED'}
-                  onPress={() => void submit({ status: 'COMPLETED' })}
-                />
-              </>
-            )}
-            {confirmReject && (
-              <>
-                <AppText color={colors.muted}>Chọn lý do để gửi cho sinh viên.</AppText>
-                <View style={s.choices}>
-                  {rejectReasons.map((option) => (
-                    <OrderChoice
-                      key={option}
-                      label={option}
-                      disabled={disabled}
-                      selected={reason === option}
-                      onPress={() => setValue('reason', option)}
-                    />
-                  ))}
-                </View>
-                <Button
-                  label="Xác nhận từ chối"
-                  disabled={disabled || reason === undefined}
-                  loading={saving === 'REJECTED'}
-                  onPress={() =>
-                    void handleSubmit(({ reason }) => {
-                      if (reason !== undefined) return submit({ status: 'REJECTED', reason });
-                    })()
-                  }
-                />
-              </>
-            )}
-            <Button
-              label="Quay lại"
-              variant="secondary"
-              disabled={!!saving}
-              onPress={() => setDialog(undefined)}
-            />
-          </View>
-        </View>
-      </Modal>
+      {dialog && (confirmArrival || confirmComplete || confirmReject) && (
+        <DialogSheet
+          title={dialogTitles[dialog]}
+          busy={!!saving}
+          onClose={() => setDialog(undefined)}
+        >
+          {confirmArrival && (
+            <>
+              <AppText color={colors.muted}>Bạn đã tới {query.data.pickupPoint.name}?</AppText>
+              <Button
+                label="Xác nhận đã tới"
+                disabled={disabled}
+                loading={saving === 'ARRIVED'}
+                onPress={() => void submit({ status: 'ARRIVED' })}
+              />
+            </>
+          )}
+          {confirmComplete && (
+            <>
+              <AppText color={colors.muted}>
+                {query.data.paymentMethod === 'COD'
+                  ? 'Bạn đã bàn giao đơn và thu đủ tiền mặt?'
+                  : 'Bạn đã bàn giao đơn và kiểm tra khoản thanh toán QR?'}
+              </AppText>
+              <Button
+                label="Xác nhận hoàn tất"
+                disabled={disabled}
+                loading={saving === 'COMPLETED'}
+                onPress={() => void submit({ status: 'COMPLETED' })}
+              />
+            </>
+          )}
+          {confirmReject && (
+            <>
+              <AppText color={colors.muted}>Chọn lý do để gửi cho sinh viên.</AppText>
+              <View style={s.choices}>
+                {rejectReasons.map((option) => (
+                  <OrderChoice
+                    key={option}
+                    label={option}
+                    disabled={disabled}
+                    selected={reason === option}
+                    onPress={() => setValue('reason', option)}
+                  />
+                ))}
+              </View>
+              <Button
+                label="Xác nhận từ chối"
+                disabled={disabled || reason === undefined}
+                loading={saving === 'REJECTED'}
+                onPress={() =>
+                  void handleSubmit(({ reason }) => {
+                    if (reason !== undefined) return submit({ status: 'REJECTED', reason });
+                  })()
+                }
+              />
+            </>
+          )}
+        </DialogSheet>
+      )}
     </>
   );
 }
@@ -337,17 +323,4 @@ const s = StyleSheet.create({
   content: { gap: space.md, padding: space.screen, paddingTop: space.md },
   actions: { gap: space.sm, padding: space.lg },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.xs },
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.ink, opacity: 0.4 },
-  dialog: {
-    gap: space.md,
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: 480,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.canvas,
-    padding: space.screen,
-    paddingBottom: space.xxl,
-  },
 });

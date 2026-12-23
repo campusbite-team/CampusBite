@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
+import { formatTime, formatVnd } from '../../shared/format';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
@@ -11,7 +12,7 @@ import { StateView } from '../../shared/ui/StateView';
 import { colors } from '../../shared/theme';
 import { useCurrentUser } from '../auth/session';
 import { orderList } from './api';
-import { groups, localTime, newestOrders, vnd, type Group, type Order } from './model';
+import { groups, newestOrders, type Group, type Order } from './model';
 import { Feedback, Status, s } from './ui';
 
 export default function OrdersScreen() {
@@ -40,7 +41,9 @@ function OrderList({ userId }: { userId: string }) {
             style={[s.button, s.flex, key !== group && { backgroundColor: colors.card }]}
             onPress={() => setGroup(key)}
           >
-            <AppText style={key === group ? s.buttonText : s.link}>{groups[key]}</AppText>
+            <AppText style={[key === group ? s.buttonText : s.link, s.tabText]}>
+              {groups[key]}
+            </AppText>
           </Pressable>
         ))}
       </View>
@@ -99,13 +102,13 @@ function OrderCard({ order, group }: { order: Order; group: Group }) {
       </View>
       <View>
         <AppText style={s.name}>{order.restaurantName}</AppText>
-        <AppText style={s.caption}>{localTime(order.createdAt)}</AppText>
+        <AppText style={s.caption}>{formatTime(order.createdAt)}</AppText>
       </View>
       <AppText numberOfLines={2} style={s.body}>
         {order.items.map((i) => i.quantity + ' × ' + i.name).join(', ')}
       </AppText>
       <View style={[s.line, s.row]}>
-        <AppText style={s.name}>{vnd(order.total)}</AppText>
+        <AppText style={s.name}>{formatVnd(order.total)}</AppText>
         <AppText style={s.link}>{group === 'active' ? 'Theo dõi đơn' : 'Xem biên lai'} ›</AppText>
       </View>
     </Card>

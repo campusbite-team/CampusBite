@@ -35,7 +35,7 @@ export default function ShopHomeScreen() {
             </>
           )}
         </ShopOrderAccess>
-        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
+        <Button variant="secondary" label="Đăng xuất" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );

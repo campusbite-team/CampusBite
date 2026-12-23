@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Linking, View } from 'react-native';
+import { formatTime } from '../../shared/format';
 import { colors } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
@@ -9,14 +10,13 @@ import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { useCurrentUser } from '../auth/session';
-import { localTime } from '../orders/model';
 import { s } from '../orders/ui';
 import { inbox, reference, type Actor, type Notice } from './api';
 import { openNotice, refreshDevice, usePushState } from './NotificationBridge';
 
 const titles: Record<Notice['type'], string> = {
   PAYMENT_CONFIRMED: 'Quán đã xác nhận thanh toán',
-  PAYMENT_REJECTED: 'Quán đã từ chối thanh toán',
+  PAYMENT_REJECTED: 'Quán chưa nhận được tiền',
   NEW_ORDER: 'Quán có đơn mới',
   PREPARING: 'Quán đã nhận đơn',
   DELIVERING: 'Đơn đang được giao',
@@ -120,7 +120,7 @@ function Inbox({ actor }: { actor: Pick<Actor, 'id' | 'role'> }) {
             </View>
             <View style={s.row}>
               <AppText color={colors.muted} variant="caption">
-                {reference(actor, item.orderId)} · {localTime(item.createdAt)}
+                {reference(actor, item.orderId)} · {formatTime(item.createdAt)}
               </AppText>
               <AppText color={colors.brand} variant="bodyStrong">
                 Xem đơn

@@ -124,9 +124,9 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
 
   async function confirmClear() {
     const agreed = await confirmAction({
-      title: 'Xoá giỏ hàng?',
+      title: 'Xóa giỏ hàng?',
       message: `Bỏ ${count} món của ${shop.name} khỏi giỏ.`,
-      confirm: 'Xoá giỏ',
+      confirm: 'Xóa giỏ',
     });
     if (agreed) clear();
   }
@@ -173,7 +173,7 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
                 title={gone ? 'Quán không còn trên CampusBite' : 'Quán đang tạm đóng'}
                 detail={
                   gone
-                    ? 'Xoá giỏ và chọn quán khác để đặt món.'
+                    ? 'Xóa giỏ và chọn quán khác để đặt món.'
                     : 'Giỏ vẫn được giữ. Bạn đặt được khi quán mở lại.'
                 }
               />
@@ -181,7 +181,7 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
             {soldOut > 0 && (
               <NoticeCard
                 title="Giỏ hàng đã thay đổi"
-                detail={`${soldOut} món vừa hết. Xoá món đó để đặt các món còn lại.`}
+                detail={`${soldOut} món vừa hết. Xóa món đó để đặt các món còn lại.`}
               />
             )}
             {failed && (
@@ -224,7 +224,7 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
               <AppText variant="caption" color={colors.muted} style={s.flex}>
                 Một giỏ hàng chỉ gồm món từ một quán.
               </AppText>
-              <TextAction label="Xoá giỏ" color={colors.danger} onPress={confirmClear} />
+              <TextAction label="Xóa giỏ" color={colors.danger} onPress={confirmClear} />
             </View>
           </View>
         }
@@ -244,9 +244,9 @@ function LineCard({ shopId, line }: { shopId: string; line: CartLine }) {
 
   async function confirmRemove() {
     const agreed = await confirmAction({
-      title: 'Xoá món?',
+      title: 'Xóa món?',
       message: `Bỏ ${line.name} khỏi giỏ.`,
-      confirm: 'Xoá món',
+      confirm: 'Xóa món',
     });
     if (agreed) remove(line.dishId);
   }
@@ -275,7 +275,7 @@ function LineCard({ shopId, line }: { shopId: string; line: CartLine }) {
             onPress={() => router.dismissTo(editDishHref(shopId, line.dishId) as Href)}
           />
         )}
-        <TextAction label="Xoá" hint={line.name} color={colors.danger} onPress={confirmRemove} />
+        <TextAction label="Xóa" hint={line.name} color={colors.danger} onPress={confirmRemove} />
         <View style={s.flex} />
         {line.soldOut ? (
           <AppText variant="bodyStrong" color={colors.danger}>

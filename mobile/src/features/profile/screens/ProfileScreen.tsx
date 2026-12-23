@@ -53,7 +53,7 @@ export default function ProfileScreen() {
           detail="Nhận món tại điểm hẹn cố định để quán dễ giao và bạn dễ theo dõi."
         />
         <View style={s.spacer} />
-        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
+        <Button variant="secondary" label="Đăng xuất" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );

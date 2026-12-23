@@ -5,17 +5,19 @@ import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type Svg from 'react-native-svg';
 import { classifyError } from '../../shared/api/errors';
+import { formatVnd } from '../../shared/format';
+import { paymentMethodLabels, paymentStatusLabels } from '../../shared/orderTerms';
 import { colors, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import { DialogSheet } from '../../shared/ui/DialogSheet';
 import { StateView } from '../../shared/ui/StateView';
 import { getQrPayment } from '../payments/api';
 import { canReportPayment } from '../payments/model';
-import { PaymentDialog } from '../payments/PaymentDialog';
 import { usePaymentAction } from '../payments/usePaymentAction';
 import { reportOrderPayment } from './api';
-import { payments, vnd, type Order } from './model';
+import type { Order } from './model';
 import { exportOrderQr, type QrExportAction } from './qr-image';
 import { s } from './ui';
 
@@ -45,20 +47,18 @@ export function OrderPayment({
       {allowed ? (
         <View style={s.row} accessibilityLiveRegion="polite">
           <AppText style={s.name}>Chưa thanh toán</AppText>
-          <AppText style={s.title}>{vnd(order.total)}</AppText>
+          <AppText style={s.title}>{formatVnd(order.total)}</AppText>
         </View>
       ) : (
         <>
           <AppText style={s.name}>Thanh toán</AppText>
-          <AppText style={s.body}>{isQr ? 'Chuyển khoản QR' : 'Tiền mặt khi nhận món'}</AppText>
+          <AppText style={s.body}>{paymentMethodLabels[order.paymentMethod]}</AppText>
           <View accessibilityLiveRegion="polite">
             <AppText
               variant="bodyStrong"
               color={order.paymentStatus === 'PAID' ? colors.success : colors.brand}
             >
-              {isQr && order.paymentStatus === 'REPORTED'
-                ? 'Đang kiểm tra thanh toán'
-                : payments[order.paymentStatus]}
+              {paymentStatusLabels[order.paymentStatus]}
             </AppText>
           </View>
         </>
@@ -68,7 +68,7 @@ export function OrderPayment({
       )}
       {order.paymentRejectionReason && (
         <AppText color={colors.warning}>
-          Lý do từ chối đối soát: {order.paymentRejectionReason}
+          Quán chưa nhận được tiền. Lý do: {order.paymentRejectionReason}
         </AppText>
       )}
       {action.message && <AppText accessibilityRole="alert">{action.message}</AppText>}
@@ -175,7 +175,7 @@ function QrDialog({
   }
 
   return (
-    <PaymentDialog title="Thanh toán QR" busy={busy || !!exportAction} onClose={onClose}>
+    <DialogSheet title="Thanh toán QR" busy={busy || !!exportAction} onClose={onClose}>
       <AppText color={colors.warning}>Mã QR thử nghiệm. Không chuyển tiền thật.</AppText>
       {query.fetchStatus === 'paused' || query.isError ? (
         <StateView
@@ -233,7 +233,7 @@ function QrDialog({
             <AppText variant="section">{order.restaurantName}</AppText>
             <AppText color={colors.muted}>Số tiền</AppText>
             <AppText variant="title" color={colors.brand} selectable>
-              {vnd(payment.amount)}
+              {formatVnd(payment.amount)}
             </AppText>
             <AppText color={colors.muted}>Nội dung chuyển khoản</AppText>
             <AppText variant="bodyStrong" selectable>
@@ -268,7 +268,7 @@ function QrDialog({
           />
         </>
       )}
-    </PaymentDialog>
+    </DialogSheet>
   );
 }
 
