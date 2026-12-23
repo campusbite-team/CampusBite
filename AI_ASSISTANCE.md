@@ -273,3 +273,9 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
 - Phạm vi: `CartScreen.tsx`, `CheckoutScreen.tsx`, `PickupSelector.tsx`.
 - Kiểm chứng: chạy trên máy ảo Android 15, kết quả ở `docs/testing/73/README.md`.
+
+## Thống nhất câu chữ, định dạng và hộp thoại (#79)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `mobile/src/shared/` (`format.ts`, `orderTerms.ts`, `ui/dialog.ts`, `ui/DialogSheet.tsx`, `ui/DialogHost.tsx`), nhãn ở các màn của hai vai trò, bảng thuật ngữ trong `design/design-system.md`, một tiêu đề push ở backend.
+- Kiểm chứng: `mobile/test/dialog-format.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/79/README.md`.
