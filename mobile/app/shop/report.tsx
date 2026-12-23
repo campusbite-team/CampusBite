@@ -5,8 +5,8 @@ export default function ShopReport() {
     <PlaceholderScreen
       title="Báo cáo"
       icon="report"
-      emptyTitle="Chưa có số liệu"
-      emptyDetail="Số đơn và doanh thu theo ngày sẽ hiện ở đây."
+      emptyTitle="Báo cáo sắp có"
+      emptyDetail="Tính năng này chưa hoạt động. Số đơn hoàn tất hôm nay có ở Tổng quan."
     />
   );
 }

@@ -6,10 +6,13 @@ const account = z.discriminatedUnion('role', [
   z.object({ id: z.uuid(), role: z.literal('SHOP'), shopId: z.uuid() }),
   z.object({ id: z.uuid(), role: z.literal('STUDENT') }),
 ]);
-const shopSummary = z.object({
-  restaurant: z.object({ id: z.uuid() }),
+const shopProfile = z.object({ id: z.uuid(), isOpen: z.boolean() });
+const shopOverview = z.object({
+  restaurant: shopProfile,
   completedToday: z.number().int().nonnegative(),
 });
+
+export type ShopOverview = z.infer<typeof shopOverview>;
 
 export type ShopOrderAccount = {
   scope: string;
@@ -25,11 +28,16 @@ export async function getOrderAccount(signal?: AbortSignal) {
   return account.parse(data);
 }
 
-export async function getShopCompletedToday(shopId: string, signal?: AbortSignal) {
+export async function getShopOverview(shopId: string, signal?: AbortSignal) {
   requireApiUrl();
   const { data } = await api.get<unknown>('/shops/me', { signal });
-  return shopSummary.refine((summary) => summary.restaurant.id === shopId).parse(data)
-    .completedToday;
+  return shopOverview.refine(({ restaurant }) => restaurant.id === shopId).parse(data);
+}
+
+export async function setShopOpen(shopId: string, isOpen: boolean) {
+  requireApiUrl();
+  const { data } = await api.patch<unknown>('/shops/me', { isOpen });
+  return shopProfile.refine((shop) => shop.id === shopId && shop.isOpen === isOpen).parse(data);
 }
 
 export async function getShopOrders(

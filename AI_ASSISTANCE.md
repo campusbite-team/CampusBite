@@ -260,3 +260,10 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách theo issue là Triệu Quốc Tính (`t1nh233`). OpenAI Codex, mức L3. Người yêu cầu duyệt kế hoạch bám #34 và yêu cầu triển khai, nghiệm thu. Chưa ghi nhận review hay kiểm thử độc lập của thành viên.
 - Codex sửa `OrderScreen.tsx` và `OrderPayment.tsx`, bổ sung xuất PNG trong `mobile/src/features/orders/qr-image.ts`, cấu hình Expo SDK 55, lockfile và ca hồi quy thanh toán. Dùng dữ liệu QR thử và các thao tác đối soát hiện hành.
 - Đã chạy `pnpm check`, xuất bundle Web và Android, thử hai tài khoản trên Chrome với NestJS và PostgreSQL 16 riêng, kiểm tra fallback xuất ảnh với module thiết bị giả lập. Xem [ca thử và ảnh](docs/testing/74/README.md). Kiểm tra lưu và chia sẻ trên APK Android cần thiết bị hoặc máy ảo chạy bản native mới.
+
+## Công tắc nhận đơn của quán (#78)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Thành viên quyết định: làm công tắc thật thay vì ẩn đi.
+- Phạm vi: `mobile/src/features/shop-home/`, phần đọc `/shops/me` trong `mobile/src/features/shop-orders/`, tải lại danh sách trong `DiscoverScreen.tsx`, `mobile/app/shop/report.tsx`. API có sẵn.
+- Kiểm chứng: `mobile/test/shop-availability.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/78/README.md`.
