@@ -71,11 +71,8 @@ function OrderSummary({
   const active = groupOf(order.status) === 'active';
   const reason = order.history[order.history.length - 1].reason;
   const progress = <OrderTracking key="tracking" order={order} userId={userId} stale={stale} />;
-  return (
+  const summary = (
     <>
-      <AppText accessibilityRole="header" style={s.title}>
-        {active ? 'Theo dõi đơn' : 'Biên lai'} {order.code}
-      </AppText>
       <Card style={s.card}>
         <Status status={order.status} />
         <View>
@@ -122,7 +119,16 @@ function OrderSummary({
           <AppText style={s.title}>{vnd(order.total)}</AppText>
         </View>
       </Card>
-      <OrderPayment order={order} userId={userId} stale={stale} refresh={refresh} />
+    </>
+  );
+  return (
+    <>
+      <AppText accessibilityRole="header" style={s.title}>
+        {active ? 'Theo dõi đơn' : 'Biên lai'} {order.code}
+      </AppText>
+      <OrderPayment order={order} userId={userId} stale={stale} refresh={refresh}>
+        {summary}
+      </OrderPayment>
       {!active && progress}
     </>
   );

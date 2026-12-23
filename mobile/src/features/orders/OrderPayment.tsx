@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { setStringAsync } from 'expo-clipboard';
-import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import type Svg from 'react-native-svg';
 import { classifyError } from '../../shared/api/errors';
 import { colors, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
@@ -15,6 +16,7 @@ import { PaymentDialog } from '../payments/PaymentDialog';
 import { usePaymentAction } from '../payments/usePaymentAction';
 import { reportOrderPayment } from './api';
 import { payments, vnd, type Order } from './model';
+import { exportOrderQr, type QrExportAction } from './qr-image';
 import { s } from './ui';
 
 export function OrderPayment({
@@ -22,11 +24,13 @@ export function OrderPayment({
   userId,
   stale,
   refresh,
+  children,
 }: {
   order: Order;
   userId: string;
   stale: boolean;
   refresh: () => Promise<boolean>;
+  children: ReactNode;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const action = usePaymentAction(refresh);
@@ -36,20 +40,29 @@ export function OrderPayment({
 
   if (dialogOpen && !allowed) setDialogOpen(false);
 
-  return (
-    <Card style={s.card}>
-      <AppText style={s.name}>Thanh toán</AppText>
-      <AppText style={s.body}>{isQr ? 'Chuyển khoản QR' : 'Tiền mặt khi nhận món'}</AppText>
-      <View accessibilityLiveRegion="polite">
-        <AppText
-          variant="bodyStrong"
-          color={order.paymentStatus === 'PAID' ? colors.success : colors.brand}
-        >
-          {isQr && order.paymentStatus === 'REPORTED'
-            ? 'Đang kiểm tra thanh toán'
-            : payments[order.paymentStatus]}
-        </AppText>
-      </View>
+  const card = (
+    <Card tone={allowed ? 'cream' : undefined} style={s.card}>
+      {allowed ? (
+        <View style={s.row} accessibilityLiveRegion="polite">
+          <AppText style={s.name}>Chưa thanh toán</AppText>
+          <AppText style={s.title}>{vnd(order.total)}</AppText>
+        </View>
+      ) : (
+        <>
+          <AppText style={s.name}>Thanh toán</AppText>
+          <AppText style={s.body}>{isQr ? 'Chuyển khoản QR' : 'Tiền mặt khi nhận món'}</AppText>
+          <View accessibilityLiveRegion="polite">
+            <AppText
+              variant="bodyStrong"
+              color={order.paymentStatus === 'PAID' ? colors.success : colors.brand}
+            >
+              {isQr && order.paymentStatus === 'REPORTED'
+                ? 'Đang kiểm tra thanh toán'
+                : payments[order.paymentStatus]}
+            </AppText>
+          </View>
+        </>
+      )}
       {isQr && order.status === 'PENDING' && (
         <AppText color={colors.muted}>Mã QR sẽ mở sau khi quán nhận đơn.</AppText>
       )}
@@ -75,6 +88,14 @@ export function OrderPayment({
           onPress={() => setDialogOpen(true)}
         />
       )}
+    </Card>
+  );
+  return (
+    <>
+      {/* Mount the card in its new position so Android does not reuse clipped native views. */}
+      {allowed && card}
+      {children}
+      {!allowed && card}
       {allowed && dialogOpen && (
         <QrDialog
           userId={userId}
@@ -89,7 +110,7 @@ export function OrderPayment({
           }
         />
       )}
-    </Card>
+    </>
   );
 }
 
@@ -114,24 +135,47 @@ function QrDialog({
     queryFn: ({ signal }) => getQrPayment(order, signal),
     gcTime: 0,
   });
+  const svg = useRef<Svg>(null);
+  const exporting = useRef(false);
+  const [exportAction, setExportAction] = useState<QrExportAction>();
   const [copyStatus, setCopyStatus] = useState<string>();
+  const [exportStatus, setExportStatus] = useState<string>();
   const payment = query.isSuccess ? query.data : undefined;
   const qrSize = Math.min(200, width - space.screen * 2);
+  const canExport = Platform.OS === 'android' || Platform.OS === 'ios';
 
-  async function copyReference(reference: string) {
+  async function copyValue(value: string, field: 'số tiền' | 'nội dung') {
+    const fallback = `Chạm giữ để sao chép ${field}.`;
     try {
-      setCopyStatus(
-        (await setStringAsync(reference))
-          ? 'Đã sao chép nội dung.'
-          : 'Chạm giữ để sao chép nội dung.',
-      );
+      setCopyStatus((await setStringAsync(value)) ? `Đã sao chép ${field}.` : fallback);
     } catch {
-      setCopyStatus('Chạm giữ để sao chép nội dung.');
+      setCopyStatus(fallback);
+    }
+  }
+
+  async function exportImage(action: QrExportAction) {
+    const image = svg.current;
+    if (!image || exporting.current || busy) return;
+    exporting.current = true;
+    setExportAction(action);
+    setExportStatus(undefined);
+    try {
+      const exported = await exportOrderQr(image, action, () => svg.current === image);
+      if (exported && action === 'save') setExportStatus('Đã lưu ảnh QR vào thư viện.');
+    } catch {
+      setExportStatus(
+        action === 'save'
+          ? 'Không lưu được ảnh QR. Bạn có thể chia sẻ ảnh hoặc sao chép thông tin.'
+          : 'Không chia sẻ được ảnh QR. Bạn có thể thử lưu ảnh hoặc sao chép thông tin.',
+      );
+    } finally {
+      exporting.current = false;
+      setExportAction(undefined);
     }
   }
 
   return (
-    <PaymentDialog title="Thanh toán QR" busy={busy} onClose={onClose}>
+    <PaymentDialog title="Thanh toán QR" busy={busy || !!exportAction} onClose={onClose}>
       <AppText color={colors.warning}>Mã QR thử nghiệm. Không chuyển tiền thật.</AppText>
       {query.fetchStatus === 'paused' || query.isError ? (
         <StateView
@@ -153,6 +197,9 @@ function QrDialog({
             accessibilityLabel="Mã QR thử nghiệm"
           >
             <QRCode
+              getRef={(node: Svg | null) => {
+                svg.current = node;
+              }}
               value={payment.qrPayload}
               size={qrSize - space.lg * 2}
               quietZone={space.lg}
@@ -160,11 +207,32 @@ function QrDialog({
               backgroundColor={colors.card}
             />
           </View>
+          {canExport && (
+            <View style={s.row}>
+              <Button
+                label="Lưu ảnh QR"
+                variant="secondary"
+                style={s.grow}
+                disabled={busy || !!exportAction}
+                loading={exportAction === 'save'}
+                onPress={() => void exportImage('save')}
+              />
+              <Button
+                label="Chia sẻ ảnh QR"
+                variant="secondary"
+                style={s.grow}
+                disabled={busy || !!exportAction}
+                loading={exportAction === 'share'}
+                onPress={() => void exportImage('share')}
+              />
+            </View>
+          )}
+          {exportStatus && <AppText accessibilityLiveRegion="polite">{exportStatus}</AppText>}
           <View style={s.line}>
             <AppText color={colors.muted}>Bên nhận thử</AppText>
             <AppText variant="section">{order.restaurantName}</AppText>
             <AppText color={colors.muted}>Số tiền</AppText>
-            <AppText variant="title" color={colors.brand}>
+            <AppText variant="title" color={colors.brand} selectable>
               {vnd(payment.amount)}
             </AppText>
             <AppText color={colors.muted}>Nội dung chuyển khoản</AppText>
@@ -172,16 +240,32 @@ function QrDialog({
               {payment.reference}
             </AppText>
           </View>
-          <Button
-            label="Sao chép nội dung"
-            variant="secondary"
-            onPress={() => void copyReference(payment.reference)}
-          />
+          <View style={s.row}>
+            <Button
+              label="Sao chép số tiền"
+              variant="secondary"
+              style={s.grow}
+              onPress={() => void copyValue(String(payment.amount), 'số tiền')}
+            />
+            <Button
+              label="Sao chép nội dung"
+              variant="secondary"
+              style={s.grow}
+              onPress={() => void copyValue(payment.reference, 'nội dung')}
+            />
+          </View>
           {copyStatus && <AppText accessibilityLiveRegion="polite">{copyStatus}</AppText>}
           {disabled && !busy && (
             <AppText color={colors.muted}>Cần cập nhật đơn để báo đã chuyển.</AppText>
           )}
-          <Button label="Đã chuyển" disabled={disabled} loading={busy} onPress={onReport} />
+          <Button
+            label="Đã chuyển"
+            disabled={disabled || !!exportAction}
+            loading={busy}
+            onPress={() => {
+              if (!exporting.current) onReport();
+            }}
+          />
         </>
       )}
     </PaymentDialog>
