@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -30,6 +30,12 @@ import type { Order } from '../orders/model';
 import { usePickup } from '../pickup/usePickupPoints';
 import { rejectionMessage, type Quote } from './placement';
 import { useCheckout } from './useCheckout';
+
+/**
+ * Nút "Đặt đơn" nằm đúng chỗ nút "Tiếp tục" của giỏ. Đợi một nhịp sau khi màn hiện ra rồi mới nhận
+ * chạm, để lần chạm thừa từ giỏ không tạo đơn (#73).
+ */
+const TAP_GUARD_MS = 1000;
 
 /** S06, S06Q · Thanh toán; S21 · Mất kết nối; S22 · Món vừa hết. */
 export default function CheckoutScreen() {
@@ -90,6 +96,17 @@ function CheckoutForm({ user, cart, onPlaced }: FormProps) {
   const pickupId = pickup.kind === 'ready' ? pickup.point.id : null;
   const checkout = useCheckout({ userId: user.id, cart, pickupId, onPlaced });
   const { quote, sending, rejection, soldOut, paymentMethod } = checkout;
+
+  const [armed, setArmed] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => setArmed(true), TAP_GUARD_MS);
+      return () => {
+        clearTimeout(timer);
+        setArmed(false);
+      };
+    }, []),
+  );
 
   // Đang gửi thì không cho rời màn, để kết quả luôn có chỗ hiện.
   useEffect(() => {
@@ -270,7 +287,7 @@ function CheckoutForm({ user, cart, onPlaced }: FormProps) {
               label={total === undefined ? 'Đặt đơn' : `Đặt đơn · ${formatVnd(total)}`}
               onPress={() => void checkout.place()}
               disabled={!ready}
-              loading={waiting && !failed}
+              loading={(waiting || !armed) && !failed}
             />
           ) : (
             <Button label="Chọn điểm nhận" onPress={() => router.push('/pickup')} />
@@ -318,16 +335,22 @@ function Summary({ quote }: { quote?: Quote }) {
   return (
     <Card style={s.card}>
       <View style={s.row}>
-        <AppText color={colors.muted}>Tạm tính{count ? ` (${count} món)` : ''}</AppText>
+        <AppText color={colors.muted} style={s.shrink}>
+          Tạm tính{count ? ` (${count} món)` : ''}
+        </AppText>
         <AppText>{quote ? formatVnd(quote.subtotal) : '—'}</AppText>
       </View>
       <View style={s.row}>
-        <AppText color={colors.muted}>Phí giao đến điểm hẹn</AppText>
+        <AppText color={colors.muted} style={s.shrink}>
+          Phí giao đến điểm hẹn
+        </AppText>
         <AppText>{fee ?? '—'}</AppText>
       </View>
       <View style={s.divider} />
       <View style={s.row}>
-        <AppText variant="section">Tổng thanh toán</AppText>
+        <AppText variant="section" style={s.shrink}>
+          Tổng thanh toán
+        </AppText>
         <AppText variant="title" color={colors.brand}>
           {quote ? formatVnd(quote.total) : '—'}
         </AppText>
@@ -338,6 +361,8 @@ function Summary({ quote }: { quote?: Quote }) {
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
+  // Cỡ chữ lớn: nhãn xuống dòng để số tiền luôn nằm trong thẻ.
+  shrink: { flexShrink: 1 },
   center: { flex: 1, justifyContent: 'center', padding: space.screen },
   hint: { textAlign: 'center', marginTop: space.lg },
   content: {

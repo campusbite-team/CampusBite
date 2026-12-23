@@ -103,8 +103,10 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
   const { refetch: refetchShop } = shopQuery;
   const { refetch: refetchMenu } = menuQuery;
   const focusedOnce = useRef(false);
+  const leaving = useRef(false);
   useFocusEffect(
     useCallback(() => {
+      leaving.current = false;
       if (focusedOnce.current) {
         void refetchShop();
         void refetchMenu();
@@ -129,10 +131,17 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
     if (agreed) clear();
   }
 
+  // Chạm hai lần liền chỉ mở một màn.
+  function open(href: Href) {
+    if (leaving.current) return;
+    leaving.current = true;
+    router.push(href);
+  }
+
   const next =
     blocker === 'pickup'
-      ? { label: 'Chọn điểm nhận', onPress: () => router.push('/pickup') }
-      : { label: `Tiếp tục · ${formatVnd(total)}`, onPress: () => router.push('/checkout') };
+      ? { label: 'Chọn điểm nhận', onPress: () => open('/pickup') }
+      : { label: `Tiếp tục · ${formatVnd(total)}`, onPress: () => open('/checkout') };
   const blocked =
     failed || checking || blocker === 'closed' || blocker === 'sold-out' || fee === undefined;
 
@@ -203,7 +212,9 @@ function CartContent({ shop, lines }: { shop: CartShop; lines: CartLine[] }) {
               />
               <View style={s.divider} />
               <View style={s.row}>
-                <AppText variant="section">Tổng thanh toán</AppText>
+                <AppText variant="section" style={s.shrink}>
+                  Tổng thanh toán
+                </AppText>
                 <AppText variant="title" color={colors.brand}>
                   {fee === undefined ? '—' : formatVnd(total)}
                 </AppText>
@@ -287,7 +298,9 @@ function LineCard({ shopId, line }: { shopId: string; line: CartLine }) {
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={s.row}>
-      <AppText color={colors.muted}>{label}</AppText>
+      <AppText color={colors.muted} style={s.shrink}>
+        {label}
+      </AppText>
       <AppText>{value}</AppText>
     </View>
   );
@@ -314,6 +327,8 @@ function TextAction({ label, hint, color = colors.brand, onPress }: TextActionPr
 const s = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', padding: space.screen },
   flex: { flex: 1 },
+  // Cỡ chữ lớn: nhãn xuống dòng để số tiền luôn nằm trong thẻ.
+  shrink: { flexShrink: 1 },
   content: { paddingHorizontal: space.screen, paddingBottom: space.xl, gap: space.md },
   header: { gap: space.md, paddingTop: space.sm },
   line: { padding: 11, gap: space.xs },
