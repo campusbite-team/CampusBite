@@ -6,7 +6,6 @@ import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
-import { canReportPayment } from '../payments/model';
 import { isMissingOrder, orderDetail } from './api';
 import { groupOf, localTime, vnd, type Order } from './model';
 import { Feedback, Status, s } from './ui';
@@ -70,18 +69,10 @@ function OrderSummary({
   refresh: () => Promise<boolean>;
 }) {
   const active = groupOf(order.status) === 'active';
-  const paymentDue = canReportPayment(order);
   const reason = order.history[order.history.length - 1].reason;
   const progress = <OrderTracking key="tracking" order={order} userId={userId} stale={stale} />;
-  const payment = (
-    <OrderPayment key="payment" order={order} userId={userId} stale={stale} refresh={refresh} />
-  );
-  return (
+  const summary = (
     <>
-      <AppText accessibilityRole="header" style={s.title}>
-        {active ? 'Theo dõi đơn' : 'Biên lai'} {order.code}
-      </AppText>
-      {paymentDue && payment}
       <Card style={s.card}>
         <Status status={order.status} />
         <View>
@@ -128,7 +119,16 @@ function OrderSummary({
           <AppText style={s.title}>{vnd(order.total)}</AppText>
         </View>
       </Card>
-      {!paymentDue && payment}
+    </>
+  );
+  return (
+    <>
+      <AppText accessibilityRole="header" style={s.title}>
+        {active ? 'Theo dõi đơn' : 'Biên lai'} {order.code}
+      </AppText>
+      <OrderPayment order={order} userId={userId} stale={stale} refresh={refresh}>
+        {summary}
+      </OrderPayment>
       {!active && progress}
     </>
   );
