@@ -2,7 +2,8 @@ openapi: 3.0.3
 info:
   title: CampusBite
   version: 1.1.0
-  description: 'Đặc tả đích cho ứng dụng, không phải mô tả bản demo đang chạy. Trừ kiểm tra dịch vụ, đăng ký, đăng
+  description:
+    'Đặc tả đích cho ứng dụng, không phải mô tả bản demo đang chạy. Trừ kiểm tra dịch vụ, đăng ký, đăng
     nhập, khôi phục mật khẩu và làm mới phiên, mọi API đều yêu cầu Bearer token. Chỉ trả dữ liệu của người đăng nhập
     hoặc quán gắn với phiên; không tin vai trò hay chủ đơn trong request. Trường optional không có giá trị thì bỏ
     qua, không gửi null. Tiền là số nguyên VND. Thời gian lưu UTC. Dữ liệu ví dụ chỉ dùng để thử, không chuyển tiền
@@ -44,7 +45,7 @@ paths:
       operationId: register
       tags:
         - Không cần đăng nhập
-      summary: Đăng ký tài khoản sinh viên
+      summary: Đăng ký tài khoản sinh viên hoặc quán
       responses:
         '201':
           description: Thành công
@@ -60,6 +61,14 @@ paths:
                     role: STUDENT
                     name: Sinh viên thử
                     phone: '0000000000'
+                shop:
+                  value:
+                    id: 00000000-0000-4000-8000-000000000008
+                    email: shop@example.invalid
+                    role: SHOP
+                    shopId: 00000000-0000-4000-8000-000000000009
+                    name: Chủ quán thử
+                    phone: '0000000001'
         '400':
           $ref: '#/components/responses/Invalid'
         '401':
@@ -68,7 +77,10 @@ paths:
           $ref: '#/components/responses/EmailTaken'
         '429':
           $ref: '#/components/responses/SlowDown'
-      description: Tài khoản quán do nhóm cấp riêng. Không cho client gửi vai trò hay mã quán.
+      description:
+        Có shop thì tạo tài khoản quán cùng quán mới, không có thì tạo tài khoản sinh viên. Quán mới tạm
+        đóng, tắt phí giao và chỉ hiện với sinh viên khi có món đang hiện. Không cho client gửi vai trò hay mã
+        quán.
       requestBody:
         required: true
         content:
@@ -82,6 +94,15 @@ paths:
                   password: only-for-examples
                   name: Sinh viên thử
                   phone: '0000000000'
+              shop:
+                value:
+                  email: shop@example.invalid
+                  password: only-for-examples
+                  name: Chủ quán thử
+                  phone: '0000000001'
+                  shop:
+                    name: Bún bò O Xuân
+                    address: Cổng B2, Ký túc xá khu B
   /auth/login:
     post:
       operationId: login
@@ -292,7 +313,8 @@ paths:
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-      description: 'deliveryFee bằng 0 khi tắt thu phí. Phí không phụ thuộc điểm nhận. Thứ tự: tên tăng dần, nếu trùng
+      description:
+        'deliveryFee bằng 0 khi tắt thu phí. Phí không phụ thuộc điểm nhận. Thứ tự: tên tăng dần, nếu trùng
         thì id tăng dần. Cursor gắn với người dùng và bộ lọc, không hợp lệ trả 400. nextCursor bằng null ở trang cuối.
         Đổi bộ lọc phải tải lại từ đầu.'
       parameters:
@@ -315,7 +337,8 @@ paths:
             type: string
             maxLength: 100
           example: com tam
-          description: Tìm trong tên và địa chỉ quán, không tìm tên món. Không phân biệt dấu và hoa thường. Bỏ qua khoảng
+          description:
+            Tìm trong tên và địa chỉ quán, không tìm tên món. Không phân biệt dấu và hoa thường. Bỏ qua khoảng
             trắng hai đầu; chuỗi rỗng như không gửi. Dùng nextCursor của kết quả nào thì gửi lại đúng q đó.
         - in: query
           name: area
@@ -464,7 +487,7 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
-      description: Dùng imageId do quán tải lên. Giá tính theo đồng cho một phần.
+      description: Chỉ cần tên và giá. Món chưa có ảnh dùng ảnh mặc định. Giá tính theo đồng cho một phần.
       requestBody:
         required: true
         content:
@@ -474,11 +497,7 @@ paths:
               additionalProperties: false
               required:
                 - name
-                - description
                 - price
-                - imageId
-                - isAvailable
-                - isHidden
               properties:
                 name:
                   type: string
@@ -577,7 +596,8 @@ paths:
           schema:
             type: string
             format: uuid
-      description: Chỉ thay trường đã gửi. Món ẩn không hiện cho sinh viên; món hết vẫn hiện nhưng không chọn được.
+      description:
+        Chỉ thay trường đã gửi. Món ẩn không hiện cho sinh viên; món hết vẫn hiện nhưng không chọn được.
         Cả hai đều không thể đặt. Không sửa giá hoặc tên đã lưu trong đơn cũ.
   /shops/me:
     get:
@@ -702,7 +722,8 @@ paths:
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
-      description: Quán mới mặc định tắt thu phí, lưu sẵn 5.000đ. Chỉ cập nhật trường gửi lên. Tắt vẫn giữ mức đã
+      description:
+        Quán mới mặc định tắt thu phí, lưu sẵn 5.000đ. Chỉ cập nhật trường gửi lên. Tắt vẫn giữ mức đã
         lưu, bật lại dùng mức đó. Mọi điểm nhận cùng phí. Phía sinh viên thấy phí thực thu, bằng 0 khi tắt. Không
         đổi phí đơn đã tạo.
       requestBody:
@@ -759,7 +780,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/CheckoutConflict'
-      description: 'Dùng tên và điện thoại từ hồ sơ. Từ chối món trùng, sai quán hoặc điểm nhận không hợp lệ. Trong
+      description:
+        'Dùng tên và điện thoại từ hồ sơ. Từ chối món trùng, sai quán hoặc điểm nhận không hợp lệ. Trong
         một giao dịch: kiểm tra quán và món, tính lại tổng từ DB, lưu giá và phí, điểm nhận, liên hệ và lịch sử. Không
         tin expectedTotal: nếu khác tổng mới, trả 409 TOTAL_CHANGED để người dùng xác nhận lại. Khóa duy nhất theo
         sinh viên. Nếu mất phản hồi, gửi lại nguyên body và khóa: trả 201 cùng đơn, kể cả hai lần gửi đồng thời, không
@@ -905,7 +927,8 @@ paths:
             type: string
             minLength: 1
           description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
-      description: ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
+      description:
+        ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
         không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ lọc phải tải lại từ đầu.'
   /orders/{orderId}:
     get:
@@ -967,7 +990,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/OrderConflict'
-      description: Nếu quán nhận trước thì trả 409 INVALID_TRANSITION cùng trạng thái hiện tại. Tải lại đơn thay vì
+      description:
+        Nếu quán nhận trước thì trả 409 INVALID_TRANSITION cùng trạng thái hiện tại. Tải lại đơn thay vì
         tự đổi trạng thái.
       requestBody:
         required: true
@@ -1093,7 +1117,8 @@ paths:
             type: string
             minLength: 1
           description: Bỏ qua ở trang đầu; dùng nextCursor với cùng bộ lọc ở trang sau.
-      description: ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
+      description:
+        ' Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng dần. Cursor gắn với người dùng và bộ lọc,
         không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ lọc phải tải lại từ đầu.'
   /shops/me/orders/{orderId}:
     get:
@@ -1164,7 +1189,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/OrderConflict'
-      description: Chỉ chủ quán của đơn được xử lý. Khi nhận bắt buộc ETA 15, 20 hoặc 30 phút; tính etaAt một lần
+      description:
+        Chỉ chủ quán của đơn được xử lý. Khi nhận bắt buộc ETA 15, 20 hoặc 30 phút; tính etaAt một lần
         từ giờ nhận. Khi từ chối bắt buộc lý do. Ghi trạng thái kèm lịch sử nguyên tử; chỉ một thao tác nhận/hủy đồng
         thời thành công. Hoàn tất COD xác nhận đã thu tiền. Không hoàn tất QR chưa đối soát. Với COD, bàn giao và
         thu tiền trong cùng bước hoàn tất.
@@ -1230,7 +1256,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/PaymentConflict'
-      description: Chỉ chủ đơn QR đang chuẩn bị, đang giao hoặc đã tới, chưa thanh toán. Các trường hợp khác trả 409.
+      description:
+        Chỉ chủ đơn QR đang chuẩn bị, đang giao hoặc đã tới, chưa thanh toán. Các trường hợp khác trả 409.
         Mã thử không chứa dữ liệu chuyển khoản, luôn báo không chuyển tiền thật.
       parameters:
         - in: path
@@ -1305,7 +1332,8 @@ paths:
           $ref: '#/components/responses/PaymentConflict'
         '412':
           $ref: '#/components/responses/Stale'
-      description: Chỉ chủ đơn QR đã được nhận. Chuyển UNPAID sang REPORTED, không tự xác nhận. Gọi lặp với phiên
+      description:
+        Chỉ chủ đơn QR đã được nhận. Chuyển UNPAID sang REPORTED, không tự xác nhận. Gọi lặp với phiên
         bản hiện tại khi đang REPORTED trả đơn hiện tại. So phiên bản trong cùng giao dịch trước khi ghi. Yêu cầu
         mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu đã đạt trạng thái yêu cầu, dùng dữ liệu mới
         nhất, không gửi lại tự động.
@@ -1323,7 +1351,8 @@ paths:
             type: string
             pattern: ^"[1-9][0-9]*"$
           example: '"2"'
-          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+          description:
+            Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
             trước khi thao tác.
   /shops/me/orders/{orderId}/payment/confirm:
     post:
@@ -1391,7 +1420,8 @@ paths:
           $ref: '#/components/responses/PaymentConflict'
         '412':
           $ref: '#/components/responses/Stale'
-      description: Chỉ đơn QR của quán ở REPORTED. Chuyển sang PAID đúng một lần, lưu người và thời điểm, không đổi
+      description:
+        Chỉ đơn QR của quán ở REPORTED. Chuyển sang PAID đúng một lần, lưu người và thời điểm, không đổi
         mốc giao hàng. Gọi lại với phiên bản hiện tại sau thành công trả đơn hiện tại. So phiên bản trong cùng giao
         dịch trước khi ghi. Yêu cầu mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu đã đạt trạng thái
         yêu cầu, dùng dữ liệu mới nhất, không gửi lại tự động.
@@ -1409,7 +1439,8 @@ paths:
             type: string
             pattern: ^"[1-9][0-9]*"$
           example: '"3"'
-          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+          description:
+            Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
             trước khi thao tác.
   /devices/{deviceId}:
     put:
@@ -1424,7 +1455,8 @@ paths:
           $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-      description: ID cài đặt do app tạo. Thay token khi đổi và gỡ liên kết cũ khi đổi tài khoản. Sau khi lưu đơn,
+      description:
+        ID cài đặt do app tạo. Thay token khi đổi và gỡ liên kết cũ khi đổi tài khoản. Sau khi lưu đơn,
         báo quán khi có đơn mới; báo sinh viên khi nhận kèm ETA, từ chối, đang giao hoặc đã tới. Payload chỉ gồm eventId,
         orderId và loại sự kiện; tải chi tiết qua API có xác thực. Báo cả khi quán xác nhận hoặc từ chối đối soát.
         Loại sự kiện theo Notification.type.
@@ -1510,7 +1542,8 @@ paths:
           $ref: '#/components/responses/Large'
         '415':
           $ref: '#/components/responses/Unsupported'
-      description: Một ảnh JPEG, PNG hoặc WebP tối đa 5 MiB. Kiểm tra định dạng thực, bỏ metadata. Chỉ quán tải lên
+      description:
+        Một ảnh JPEG, PNG hoặc WebP tối đa 5 MiB. Kiểm tra định dạng thực, bỏ metadata. Chỉ quán tải lên
         được phép gắn imageId vào món. Không nhận URL tùy ý.
       requestBody:
         required: true
@@ -1587,7 +1620,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/CartConflict'
-      description: 'Không tạo đơn hay giữ hàng. Kiểm tra như lúc đặt: một quán đang mở, điểm nhận hợp lệ, món không
+      description:
+        'Không tạo đơn hay giữ hàng. Kiểm tra như lúc đặt: một quán đang mở, điểm nhận hợp lệ, món không
         trùng và còn bán. Nếu hợp lệ trả giá từng dòng, phí thực thu và tổng. Món hết hoặc ẩn trả 409 kèm dishIds.
         Gửi total làm expectedTotal khi tạo đơn; nếu giá thay đổi thì xem trước lại và xác nhận tổng mới. Món vừa
         ẩn trả cùng lỗi như hết hàng để không tiết lộ dữ liệu nội bộ.'
@@ -1667,7 +1701,8 @@ paths:
           $ref: '#/components/responses/E401'
         '429':
           $ref: '#/components/responses/SlowDown'
-      description: Luôn trả 202 cho email hợp lệ về cú pháp, kể cả khi không có tài khoản. Gửi mã một lần qua email
+      description:
+        Luôn trả 202 cho email hợp lệ về cú pháp, kể cả khi không có tài khoản. Gửi mã một lần qua email
         nếu có tài khoản. Giới hạn tần suất theo địa chỉ mạng và email. Không trả mã trong phản hồi.
       requestBody:
         required: true
@@ -1703,7 +1738,8 @@ paths:
           $ref: '#/components/responses/BadToken'
         '429':
           $ref: '#/components/responses/SlowDown'
-      description: Mã ngẫu nhiên gắn với tài khoản, hết hạn sau 15 phút, chỉ dùng một lần. Không ghi mã vào log. Đổi
+      description:
+        Mã ngẫu nhiên gắn với tài khoản, hết hạn sau 15 phút, chỉ dùng một lần. Không ghi mã vào log. Đổi
         thành công thu hồi mọi phiên và mã còn lại, yêu cầu đăng nhập lại.
       requestBody:
         required: true
@@ -1759,7 +1795,8 @@ paths:
           $ref: '#/components/responses/E401'
         '503':
           $ref: '#/components/responses/Unavailable'
-      description: Chỉ trả 200 khi truy vấn kiểm tra DB thành công. Không trả cấu hình, đường dẫn hoặc chi tiết lỗi
+      description:
+        Chỉ trả 200 khi truy vấn kiểm tra DB thành công. Không trả cấu hình, đường dẫn hoặc chi tiết lỗi
         nội bộ.
   /notifications:
     get:
@@ -1802,7 +1839,8 @@ paths:
           $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/E401'
-      description: 'Lưu cả khi thiết bị từ chối quyền push. Chỉ mở đơn sau khi kiểm tra quyền. id là eventId trong
+      description:
+        'Lưu cả khi thiết bị từ chối quyền push. Chỉ mở đơn sau khi kiểm tra quyền. id là eventId trong
         push; không sao chép thông tin liên hệ vào payload. Thứ tự: thời điểm tạo giảm dần, nếu trùng thì id tăng
         dần. Cursor gắn với người dùng và bộ lọc, không hợp lệ trả 400. nextCursor bằng null ở trang cuối. Đổi bộ
         lọc phải tải lại từ đầu.'
@@ -1946,7 +1984,8 @@ paths:
           $ref: '#/components/responses/PaymentConflict'
         '412':
           $ref: '#/components/responses/Stale'
-      description: 'Chỉ quán của đơn QR đang chờ đối soát. Chuyển REPORTED về UNPAID, lưu lý do và báo sinh viên.
+      description:
+        'Chỉ quán của đơn QR đang chờ đối soát. Chuyển REPORTED về UNPAID, lưu lý do và báo sinh viên.
         Không đổi mốc giao. Sinh viên có thể báo lại trên cùng đơn. Không đảo giao dịch đã xác nhận. So phiên bản
         trong cùng giao dịch trước khi ghi. Yêu cầu mang phiên bản cũ trả 412, kể cả khi gửi lại sau timeout. Nếu
         đã đạt trạng thái yêu cầu, dùng dữ liệu mới nhất, không gửi lại tự động. Nếu báo lại, lấy phiên bản mới nhất
@@ -1983,7 +2022,8 @@ paths:
             type: string
             pattern: ^"[1-9][0-9]*"$
           example: '"3"'
-          description: Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
+          description:
+            Giá trị version của đơn đặt trong dấu nháy kép. Nếu phiên bản đã đổi, trả 412 và tải lại đơn
             trước khi thao tác.
 components:
   securitySchemes:
@@ -2016,6 +2056,21 @@ components:
         phone:
           type: string
           pattern: ^0[0-9]{9}$
+        shop:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - address
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            address:
+              type: string
+              minLength: 1
+              maxLength: 200
     Credentials:
       type: object
       additionalProperties: false
@@ -2318,7 +2373,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Mã ngắn để đọc và làm nội dung chuyển khoản. Đơn mới có dạng CB và 6 ký tự, không
+          description:
+            Mã ngắn để đọc và làm nội dung chuyển khoản. Đơn mới có dạng CB và 6 ký tự, không
             dùng 0 O 1 I L U. Đơn cũ giữ mã đã cấp.
         restaurantId:
           type: string
@@ -2397,7 +2453,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-      description: Mã code để hiển thị, id để truy vấn. history tăng theo thời gian, kết thúc ở status. etaAt chỉ
+      description:
+        Mã code để hiển thị, id để truy vấn. history tăng theo thời gian, kết thúc ở status. etaAt chỉ
         có sau khi quán nhận. Giá, điểm giao và thông tin liên hệ là bản chụp lúc đặt. version bắt đầu từ 1, tăng
         một lần cho mỗi thay đổi đã lưu, kể cả đối soát. updatedAt là thời điểm thay đổi gần nhất. Yêu cầu lặp không
         làm tăng phiên bản. Mobile bỏ phản hồi cũ hơn theo từng id. paymentRejectionReason chỉ có khi quán vừa từ
@@ -2543,7 +2600,8 @@ components:
         currentVersion:
           type: integer
           minimum: 1
-      description: Chọn hành động theo code, không so sánh message. Lỗi nhập liệu trả errors với field dạng đường
+      description:
+        Chọn hành động theo code, không so sánh message. Lỗi nhập liệu trả errors với field dạng đường
         dẫn, ví dụ items.0.quantity. Với lỗi cấp biểu mẫu dùng field là root.
     PreviewInput:
       type: object

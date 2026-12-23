@@ -10,6 +10,16 @@ Xem [hướng dẫn triển khai, biến môi trường, tài khoản thử và 
 - `GET /api/v1/health` trả 200 và `{"status":"ok"}` khi truy vấn được bảng đơn. Nếu DB lỗi, API trả 503 `NOT_READY`. Header `X-CampusBite-Commit` cho biết SHA bản đang chạy.
 - Với DB tích hợp, liên hệ người phụ trách backend để nhận riêng tài khoản thử đúng vai qua kênh bảo mật. Không dùng mật khẩu local. Để xác minh từ mạng ngoài, chạy [kiểm thử HTTPS trước và sau khi restart](deploy/README.md#kiểm-tra-sau-khi-triển-khai).
 
+## Tự đăng ký tài khoản
+
+`POST /api/v1/auth/register` nhận `email`, `password`, `name`, `phone`. Thêm `shop: { name, address }` để đăng ký quán; không có `shop` thì tạo tài khoản sinh viên. Xem hai ví dụ trong [OpenAPI](../docs/api/openapi.yaml). Không gửi `role` hoặc `shopId`.
+
+Tài khoản chủ quán và quán mới được tạo cùng một giao dịch. Email trùng trả `409 EMAIL_IN_USE`, không để lại quán thừa. Quán mới tạm đóng, chưa thu phí giao và chưa xuất hiện trong danh sách sinh viên khi chưa có món đang hiện.
+
+Đăng ký trả hồ sơ tài khoản, không trả token. Gọi `POST /api/v1/auth/login` để nhận phiên; tài khoản quán có `role: SHOP` và `shopId`. Chủ quán thêm món ở `POST /api/v1/shops/me/dishes`, rồi mở nhận đơn bằng `PATCH /api/v1/shops/me` với `{ "isOpen": true }`.
+
+Với `DATABASE_URL` trỏ đến DB local có hậu tố `_test`, chạy `pnpm --dir backend build && pnpm --dir backend test:registration` từ root. Test dùng schema riêng và xóa schema khi kết thúc; không sửa dữ liệu demo.
+
 ## Chạy local
 
 Dùng [hướng dẫn ở root](../README.md#chạy-ứng-dụng-từ-bản-clone-mới) để cài pnpm, PostgreSQL và chạy API. Nếu dùng Docker, xem [cách build với mã commit](deploy/README.md#vòng-đời-bản-phát-hành). Container tự chạy migration trên PostgreSQL được cấp qua `DATABASE_URL` khi khởi động.

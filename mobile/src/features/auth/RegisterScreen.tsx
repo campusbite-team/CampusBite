@@ -8,8 +8,9 @@ import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
+import { FormError, FormScroll } from '../../shared/ui/form';
 import { TextField } from '../../shared/ui/TextField';
-import { FormError, FormScroll, PasswordField } from './form';
+import { PasswordField } from './form';
 import {
   checkRegistration,
   EMAIL_MAX,
@@ -19,15 +20,22 @@ import {
   SignInAfterRegisterError,
   type Registration,
   type RegistrationErrors,
+  type RegistrationField,
+  type User,
 } from './model';
 import { auth } from './session';
 
 const empty: Registration = { name: '', phone: '', email: '', password: '' };
+const emptyShop = { name: '', address: '' };
 
-/** Đăng ký tài khoản sinh viên. Đăng nhập xong thì app/_layout.tsx tự mở khu vực sinh viên. */
-export default function RegisterScreen() {
+/** Mỗi vai có route riêng; dùng chung biểu mẫu và cách tạo phiên. */
+export default function RegisterScreen({ role }: { role: User['role'] }) {
+  const isShop = role === 'SHOP';
   const [input, setInput] = useState(empty);
+  const [shop, setShop] = useState(emptyShop);
   const [errors, setErrors] = useState<RegistrationErrors>({});
+  const addressRef = useRef<TextInput>(null);
+  const nameRef = useRef<TextInput>(null);
   const phoneRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -45,21 +53,29 @@ export default function RegisterScreen() {
   });
   const pending = register.isPending;
 
-  const change = (field: keyof Registration) => (text: string) => {
-    setInput((prev) => ({ ...prev, [field]: text }));
+  const clearError = (field: RegistrationField) => {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+  const change = (field: Exclude<keyof Registration, 'shop'>) => (text: string) => {
+    setInput((prev) => ({ ...prev, [field]: text }));
+    clearError(field);
+  };
+  const changeShop = (field: keyof typeof emptyShop) => (text: string) => {
+    setShop((prev) => ({ ...prev, [field]: text }));
+    clearError(field === 'name' ? 'shopName' : 'shopAddress');
   };
   const submit = () => {
     if (sending.current) return;
-    const found = checkRegistration(input);
+    const body = isShop ? { ...input, shop } : input;
+    const found = checkRegistration(body);
     setErrors(found);
     if (Object.keys(found).length) return;
     sending.current = true;
     // Lỗi trả về đẩy nút xuống dưới bàn phím nếu bàn phím còn mở.
     Keyboard.dismiss();
-    register.mutate(input);
+    register.mutate(body);
   };
-  const back = () => router.dismissTo('/login');
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/register'));
 
   const failure =
     register.error && !(register.error instanceof SignInAfterRegisterError)
@@ -68,11 +84,44 @@ export default function RegisterScreen() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ScreenHeader title="Tạo tài khoản sinh viên" onBack={pending ? undefined : back} />
+      <ScreenHeader
+        title={isShop ? 'Đăng ký quán ăn' : 'Đăng ký sinh viên'}
+        onBack={pending ? undefined : back}
+      />
       <FormScroll>
         <View style={s.form}>
+          {isShop && (
+            <>
+              <TextField
+                label="Tên quán"
+                value={shop.name}
+                onChangeText={changeShop('name')}
+                error={errors.shopName}
+                autoCapitalize="words"
+                maxLength={NAME_MAX}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => addressRef.current?.focus()}
+                editable={!pending}
+              />
+              <TextField
+                ref={addressRef}
+                label="Địa chỉ quán"
+                value={shop.address}
+                onChangeText={changeShop('address')}
+                error={errors.shopAddress}
+                placeholder="Ví dụ: Cổng B2, Ký túc xá khu B"
+                maxLength={NAME_MAX}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => nameRef.current?.focus()}
+                editable={!pending}
+              />
+            </>
+          )}
           <TextField
-            label="Họ tên"
+            ref={nameRef}
+            label={isShop ? 'Họ tên chủ quán' : 'Họ tên'}
             value={input.name}
             onChangeText={change('name')}
             error={errors.name}
@@ -91,7 +140,7 @@ export default function RegisterScreen() {
             value={input.phone}
             onChangeText={change('phone')}
             error={errors.phone}
-            placeholder="Quán gọi số này khi giao tới"
+            placeholder={isShop ? 'Sinh viên gọi số này khi cần' : 'Quán gọi số này khi giao tới'}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -132,9 +181,11 @@ export default function RegisterScreen() {
           />
           {failure && <FormError message={failure} />}
           <Button label="Tạo tài khoản" onPress={submit} loading={pending} />
-          <AppText variant="caption" color={colors.muted} style={s.note}>
-            Tài khoản quán do nhóm CampusBite cấp riêng.
-          </AppText>
+          {isShop && (
+            <AppText variant="caption" color={colors.muted} style={s.note}>
+              Quán mới bắt đầu ở trạng thái tạm đóng. Bạn thêm món rồi mở nhận đơn khi sẵn sàng.
+            </AppText>
+          )}
         </View>
       </FormScroll>
     </Screen>

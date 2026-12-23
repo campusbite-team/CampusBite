@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, Prisma, Restaurant } from '@prisma/client';
 import { isCodeTaken, orderCode } from './order-code';
+import { DEFAULT_IMAGE } from './common/images';
 import { searchPattern } from './common/search';
 import { forbidden } from './common/access.errors';
 import { PrismaService } from './prisma.service';
@@ -125,6 +126,8 @@ export class Store {
       area,
       isOpen: openOnly || undefined,
       searchText: keyword ? { contains: keyword } : undefined,
+      // Quán mới đăng ký chưa có món thì sinh viên chưa đặt được gì.
+      dishes: { some: { isHidden: false } },
     };
     if (cursor && !(await this.db.restaurant.findFirst({ where: { ...where, id: cursor } })))
       throw new BadRequestException('Cursor không hợp lệ');
@@ -170,7 +173,7 @@ export class Store {
         ...input,
         restaurantId,
         name: input.name.trim(),
-        imageUrl: input.imageUrl ?? 'https://placehold.co/300x200?text=CampusBite',
+        imageUrl: input.imageUrl ?? DEFAULT_IMAGE,
       },
     });
   }

@@ -13,6 +13,7 @@ import { InboxLink } from '../../notifications/InboxLink';
 import { PushPrompt } from '../../notifications/PushPrompt';
 import { confirmSignOut } from '../../auth/confirmSignOut';
 import type { ShopOrderAccount } from '../../shop-orders/api/orders';
+import { FirstDishCard } from '../../shop-menu/components/FirstDishCard';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 import { ShopOrderAccess } from '../../shop-orders/components/ShopOrderAccess';
 import { useShopOverview } from '../../shop-orders/orderQueries';
@@ -28,6 +29,7 @@ export default function ShopHomeScreen() {
         <ShopOrderAccess>
           {(account) => (
             <>
+              <FirstDishCard />
               <PushPrompt userId={account.userId} benefit="Báo bạn ngay khi có đơn mới." />
               <Overview account={account} />
               <View style={s.group}>

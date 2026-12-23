@@ -9,9 +9,10 @@ import { Button } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { NoticeCard } from '../../shared/ui/NoticeCard';
 import { Screen } from '../../shared/ui/Screen';
+import { FormError, FormScroll } from '../../shared/ui/form';
 import { TextField } from '../../shared/ui/TextField';
 import { checkCredentials, loginFailureMessage, EMAIL_MAX, type CredentialErrors } from './model';
-import { FormError, FormScroll, PasswordField } from './form';
+import { PasswordField } from './form';
 import { auth, useSession } from './session';
 
 /**
@@ -105,7 +106,7 @@ export default function LoginScreen({ registered }: { registered?: string }) {
           {failure && <FormError message={failure} />}
           <Button label="Đăng nhập" onPress={submit} loading={login.isPending} />
           <Button
-            label="Tạo tài khoản sinh viên"
+            label="Tạo tài khoản"
             variant="secondary"
             onPress={() => router.navigate('/register')}
             disabled={login.isPending}
@@ -115,7 +116,7 @@ export default function LoginScreen({ registered }: { registered?: string }) {
         <View style={s.spacer} />
         <AppText variant="caption" color={colors.muted} style={s.footnote}>
           Sinh viên và quán dùng chung ứng dụng. Sau khi đăng nhập, app mở đúng giao diện của tài
-          khoản. Tài khoản quán do nhóm CampusBite cấp.
+          khoản.
         </AppText>
       </FormScroll>
     </Screen>

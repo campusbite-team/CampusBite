@@ -99,6 +99,7 @@ export async function checkAuth(base, db, swagger) {
     { shopId: id(1) },
     { studentId: id(20) },
     { password: 'short' },
+    { shop: { name: 'Quán mới' } },
   ]) {
     const error = await register({ ...student, ...extra }, 400);
     assert.equal(error.code, 'VALIDATION_ERROR');
@@ -302,5 +303,110 @@ export async function checkProxyLimit(base) {
   await call(base, '/auth/logout', 'POST', 204, other.accessToken);
   console.log(
     'PASS login limits isolate client IPs behind a trusted proxy and ignore spoofed prefixes',
+  );
+}
+
+/** Quán tự đăng ký, thêm món rồi mới hiện với sinh viên (#90). Tự xoá dữ liệu khi xong. */
+export async function checkShopRegistration(base, db, buyer) {
+  const send = (...args) => call(base, ...args);
+  const password = randomBytes(20).toString('hex');
+  const owner = {
+    email: 'new-shop@example.invalid',
+    name: 'Chủ quán thử',
+    phone: '0123456789',
+    password,
+    shop: { name: '  Quán mới  ', address: '  Cổng C  ' },
+  };
+  const shops = await db.restaurant.count();
+  const users = await db.user.count();
+  for (const invalid of [
+    { ...owner, shop: { name: ' ', address: 'Cổng C' } },
+    { ...owner, role: 'SHOP' },
+  ]) {
+    const error = await send('/auth/register', 'POST', 400, null, invalid);
+    assert.equal(error.code, 'VALIDATION_ERROR');
+    assert.ok(!JSON.stringify(error).includes(password), 'validation exposed the password');
+  }
+  assert.equal(await db.user.count(), users, 'payload sai không tạo tài khoản');
+  assert.equal(await db.restaurant.count(), shops, 'payload sai không tạo quán');
+  await send('/auth/register', 'POST', 409, null, { ...owner, email: 'student1@example.invalid' });
+  assert.equal(await db.restaurant.count(), shops, 'trùng email không để lại quán');
+
+  const competing = await Promise.all([
+    send('/auth/register', 'POST', [201, 409], null, owner),
+    send('/auth/register', 'POST', [201, 409], null, {
+      ...owner,
+      email: owner.email.toUpperCase(),
+    }),
+  ]);
+  assert.equal(competing.filter((result) => result.code === 'EMAIL_IN_USE').length, 1);
+  const created = competing.find((result) => result.id);
+  assert.ok(created);
+  assert.equal(created.role, 'SHOP');
+  assert.equal(created.email, owner.email);
+  assert.equal(created.name, owner.name);
+  assert.equal(created.phone, owner.phone);
+  assert.ok(!('password' in created) && !('passwordHash' in created));
+  assert.equal(await db.user.count(), users + 1, 'đăng ký đồng thời chỉ tạo một tài khoản');
+  assert.equal(await db.restaurant.count(), shops + 1, 'đăng ký đồng thời chỉ tạo một quán');
+  const { accessToken: shop, user } = await send('/auth/login', 'POST', 200, null, {
+    email: owner.email.toUpperCase(),
+    password,
+  });
+  assert.deepEqual(user, created);
+  assert.deepEqual(await send('/me', 'GET', 200, shop), created);
+  const { restaurant } = await send('/shops/me', 'GET', 200, shop);
+  assert.equal(restaurant.id, created.shopId);
+  assert.deepEqual(
+    [restaurant.name, restaurant.address, restaurant.isOpen, restaurant.deliveryFee],
+    ['Quán mới', 'Cổng C', false, 0],
+  );
+
+  const listed = async () =>
+    (await send('/restaurants?q=quan%20moi', 'GET', 200, buyer)).items.map((r) => r.id);
+  assert.deepEqual(await listed(), []);
+  assert.deepEqual(await send('/shops/me/dishes', 'GET', 200, shop), []);
+  await send('/shops/me', 'GET', 403, buyer);
+  await send('/shops/me', 'GET', 401);
+  const dish = await send('/shops/me/dishes', 'POST', 201, shop, { name: 'Mì xào', price: 30000 });
+  assert.equal(dish.name, 'Mì xào');
+  assert.ok(dish.imageUrl && dish.isAvailable && !dish.isHidden);
+  assert.deepEqual(await listed(), [created.shopId]);
+  assert.deepEqual(
+    (await send('/restaurants?q=quan%20moi&openOnly=true', 'GET', 200, buyer)).items,
+    [],
+  );
+  const opened = await send('/shops/me', 'PATCH', 200, shop, { isOpen: true });
+  assert.equal(opened.isOpen, true);
+  assert.deepEqual(
+    (await send('/restaurants?q=quan%20moi&openOnly=true', 'GET', 200, buyer)).items.map(
+      (item) => item.id,
+    ),
+    [created.shopId],
+  );
+  await send('/shops/me/dishes', 'POST', 403, buyer, { name: 'Mì xào', price: 30000 });
+  const other = await db.dish.findFirstOrThrow({ where: { restaurantId: id(1) } });
+  await send('/shops/me/dishes/' + other.id, 'PATCH', 404, shop, { price: 1 });
+  const edited = await send('/shops/me/dishes/' + dish.id, 'PATCH', 200, shop, {
+    price: 32000,
+    isHidden: true,
+  });
+  assert.deepEqual([edited.price, edited.isHidden, edited.name], [32000, true, 'Mì xào']);
+  assert.deepEqual(await listed(), []);
+  const shown = await send('/shops/me/dishes/' + dish.id, 'PATCH', 200, shop, {
+    isHidden: false,
+  });
+  assert.equal(shown.price, 32000, 'hiện món không làm mất giá đã sửa');
+  assert.deepEqual(await listed(), [created.shopId]);
+  assert.equal(
+    (await send('/restaurants/' + created.shopId + '/dishes', 'GET', 200, buyer))[0].price,
+    32000,
+  );
+
+  await db.user.delete({ where: { id: created.id } });
+  await db.dish.deleteMany({ where: { restaurantId: created.shopId } });
+  await db.restaurant.delete({ where: { id: created.shopId } });
+  console.log(
+    'PASS shop registration: validation, duplicate race, correct session, closed until opened, menu visibility and ownership',
   );
 }
