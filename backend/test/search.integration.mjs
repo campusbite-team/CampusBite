@@ -11,6 +11,9 @@ export async function checkRestaurantSearch(db) {
       data: { name, address: 'Đường số 1', area: 'Khu thử', imageUrl, ...data },
     });
     ids.push(row.id);
+    await db.dish.create({
+      data: { restaurantId: row.id, name: 'Món thử', price: 1000, imageUrl },
+    });
   };
   const names = async (query) => (await store.listRestaurants(query)).items.map((r) => r.name);
   try {
@@ -46,10 +49,15 @@ export async function checkRestaurantSearch(db) {
       status: 400,
     });
 
+    // Quán chưa có món nào đang hiện thì chưa xuất hiện với sinh viên.
+    await db.dish.updateMany({ where: { restaurantId: ids[1] }, data: { isHidden: true } });
+    assert.deepEqual(await names({ q: 'quan thu 11' }), []);
+
     // Quán đổi tên thì cột tìm kiếm tự cập nhật.
     await db.restaurant.update({ where: { id: ids[0] }, data: { name: 'Bánh mì Sáu' } });
     assert.deepEqual(await names({ q: 'banh mi' }), ['Bánh mì Sáu']);
   } finally {
+    await db.dish.deleteMany({ where: { restaurantId: { in: ids } } });
     await db.restaurant.deleteMany({ where: { id: { in: ids } } });
   }
   console.log('PASS restaurant search: accents, wildcards, filters, pages and renamed shop');

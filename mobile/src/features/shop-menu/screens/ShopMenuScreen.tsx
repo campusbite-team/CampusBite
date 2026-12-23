@@ -1,27 +1,26 @@
-import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork } from '../../../shared/api/network';
 import { screenState } from '../../../shared/api/queryState';
 import { colors, space } from '../../../shared/theme';
+import { Button } from '../../../shared/ui/Button';
 import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { StateView } from '../../../shared/ui/StateView';
-import { auth, useCurrentUser } from '../../auth/session';
-import { getShopMenu, type ShopMenuKey } from '../api/shopMenu';
+import type { ShopMenuKey } from '../api/shopMenu';
 import { MenuDishCard } from '../components/MenuDishCard';
+import { useShopMenu, useShopMenuKey } from '../useShopMenu';
 
 export default function ShopMenuScreen() {
-  const user = useCurrentUser();
-  const shopId = user?.role === 'SHOP' ? user.shopId : undefined;
-  const epoch = auth.epoch();
+  const queryKey = useShopMenuKey();
 
   return (
     <Screen>
       <ScreenHeader title="Thực đơn" />
-      {shopId ? (
-        <ShopMenuContent key={`${shopId}:${epoch}`} queryKey={['shop-menu', shopId, epoch]} />
+      {queryKey ? (
+        <ShopMenuContent key={queryKey.join(':')} queryKey={queryKey} />
       ) : (
         <View style={s.content}>
           <StateView state="failure" failure={{ kind: 'auth' }} />
@@ -32,11 +31,8 @@ export default function ShopMenuScreen() {
 }
 
 function ShopMenuContent({ queryKey }: { queryKey: ShopMenuKey }) {
-  const query = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => getShopMenu(signal),
-    gcTime: 0,
-  });
+  const router = useRouter();
+  const query = useShopMenu(queryKey);
   const refreshFailure = query.error ? classifyError(query.error) : undefined;
   const state =
     refreshFailure?.kind === 'auth'
@@ -77,8 +73,14 @@ function ShopMenuContent({ queryKey }: { queryKey: ShopMenuKey }) {
             />
           )}
           {state.data.length === 0 && (
-            <StateView state="empty" icon="menu" title="Chưa có món nào" />
+            <StateView
+              state="empty"
+              icon="menu"
+              title="Chưa có món nào"
+              detail="Quán hiện với sinh viên sau khi bạn thêm món đầu tiên."
+            />
           )}
+          <Button label="Thêm món" onPress={() => router.navigate('/shop/menu/dish')} />
           {state.data.map((dish) => (
             <MenuDishCard key={dish.id} dish={dish} queryKey={queryKey} />
           ))}

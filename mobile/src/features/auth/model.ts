@@ -56,9 +56,16 @@ export function checkCredentials(email: string, password: string): CredentialErr
 
 export const NAME_MAX = 200;
 
-/** Schema Register trong docs/api/openapi.yaml. Vai trò không gửi lên: server luôn tạo sinh viên. */
-export type Registration = { name: string; phone: string; email: string; password: string };
-export type RegistrationErrors = Partial<Record<keyof Registration, string>>;
+/** Schema Register trong docs/api/openapi.yaml. Có `shop` thì server tạo tài khoản quán. */
+export type Registration = {
+  name: string;
+  phone: string;
+  email: string;
+  password: string;
+  shop?: { name: string; address: string };
+};
+export type RegistrationField = Exclude<keyof Registration, 'shop'> | 'shopName' | 'shopAddress';
+export type RegistrationErrors = Partial<Record<RegistrationField, string>>;
 
 /** Bỏ khoảng trắng thừa; số điện thoại chấp nhận cách viết 090 123 4567 và +84 901 234 567. */
 export function normalizeRegistration(input: Registration): Registration {
@@ -67,12 +74,17 @@ export function normalizeRegistration(input: Registration): Registration {
     phone: input.phone.replace(/[\s.-]/g, '').replace(/^\+84/, '0'),
     email: input.email.trim(),
     password: input.password,
+    ...(input.shop && {
+      shop: { name: input.shop.name.trim(), address: input.shop.address.trim() },
+    }),
   };
 }
 
 export function checkRegistration(input: Registration): RegistrationErrors {
-  const { name, phone, email, password } = normalizeRegistration(input);
+  const { name, phone, email, password, shop } = normalizeRegistration(input);
   const errors: RegistrationErrors = {};
+  if (shop && !shop.name) errors.shopName = 'Nhập tên quán.';
+  if (shop && !shop.address) errors.shopAddress = 'Nhập địa chỉ quán.';
   if (!name) errors.name = 'Nhập họ tên.';
   else if (name.length > NAME_MAX) errors.name = `Họ tên có tối đa ${NAME_MAX} ký tự.`;
   if (!phone) errors.phone = 'Nhập số điện thoại.';

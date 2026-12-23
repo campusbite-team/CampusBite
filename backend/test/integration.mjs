@@ -7,7 +7,13 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import suite from './api.smoke.js';
-import { checkAuth, checkLogs, checkProxyLimit, prepareAccounts } from './auth.integration.mjs';
+import {
+  checkAuth,
+  checkLogs,
+  checkProxyLimit,
+  prepareAccounts,
+  checkShopRegistration,
+} from './auth.integration.mjs';
 import { checkOrders } from './orders.integration.mjs';
 import { checkCheckout, verifyCheckoutRestart } from './checkout.integration.mjs';
 import {
@@ -283,6 +289,7 @@ try {
   trustProxy = '127.0.0.1/32';
   await api(async (base, access) => {
     await suite.verifyRestart(base, access, state);
+    await checkShopRegistration(base, db, access.student);
     await checkOrders(db, base, access);
     const { stdout } = await run(
       process.execPath,

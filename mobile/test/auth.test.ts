@@ -212,6 +212,25 @@ test('registering sends only contract fields, then signs in', async () => {
   ]);
 });
 
+test('a shop registration needs its name and address and sends them trimmed', async () => {
+  const shop = { name: ' Quán mới ', address: ' Cổng C ' };
+  assert.deepEqual(checkRegistration({ ...newStudent, shop }), {});
+  assert.deepEqual(
+    Object.keys(checkRegistration({ ...newStudent, shop: { name: ' ', address: '' } })),
+    ['shopName', 'shopAddress'],
+  );
+  const t = setup((config) =>
+    config.url === '/auth/register'
+      ? { status: 201, data: student }
+      : { status: 200, data: loginExample },
+  );
+  await t.auth.register({ ...newStudent, shop });
+  assert.deepEqual((t.calls[0].body as { shop: unknown }).shop, {
+    name: 'Quán mới',
+    address: 'Cổng C',
+  });
+});
+
 test('a taken email stops before sign-in; a failed sign-in says the account exists', async () => {
   const taken = setup(() => ({ status: 409, data: { code: 'EMAIL_IN_USE', message: 'x' } }));
   await assert.rejects(taken.auth.register(newStudent), (error) => {
