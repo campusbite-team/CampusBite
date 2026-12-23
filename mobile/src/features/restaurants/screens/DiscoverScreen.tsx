@@ -1,5 +1,6 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -22,7 +23,7 @@ import { StateView } from '../../../shared/ui/StateView';
 import { PickupSelector } from '../../pickup/PickupSelector';
 import { CartBar } from '../components/CartBar';
 import { ShopCard } from '../components/ShopCard';
-import { useRestaurants } from '../useRestaurants';
+import { restaurantKeys, useRestaurants } from '../useRestaurants';
 import { shopHref } from '../routes';
 
 /** Đợi ngừng gõ 300ms mới tìm. Xoá hết chữ thì trả danh sách đầy đủ ngay. */
@@ -40,20 +41,41 @@ const promo = require('../../../../assets/images/promo-lunch.jpg');
 /** S01 · Khám phá. */
 export default function DiscoverScreen() {
   const router = useRouter();
+  const client = useQueryClient();
   const [keyword, setKeyword] = useState('');
   const search = useDebounced(keyword.trim());
   const query = useRestaurants(search);
   const online = useIsOnline();
   const [retrying, setRetrying] = useState(false);
+  const [pulling, setPulling] = useState(false);
   const state = screenState(query);
   const items = useMemo(
     () => (state.kind === 'ready' ? state.data.pages.flatMap((page) => page.items) : []),
     [state],
   );
 
+  // Quay về màn này thì tải lại ngầm để thấy quán vừa đóng hoặc mở; lần mở đầu đã tự tải.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current)
+        void client.invalidateQueries({ queryKey: restaurantKeys.lists }, { cancelRefetch: false });
+      focusedOnce.current = true;
+    }, [client]),
+  );
+
   function loadMore() {
     if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
       void query.fetchNextPage();
+    }
+  }
+
+  async function pull() {
+    setPulling(true);
+    try {
+      await query.refetch();
+    } finally {
+      setPulling(false);
     }
   }
 
@@ -165,8 +187,8 @@ export default function DiscoverScreen() {
         }
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !retrying}
-            onRefresh={() => void query.refetch()}
+            refreshing={pulling}
+            onRefresh={() => void pull()}
             tintColor={colors.brand}
             colors={[colors.brand]}
           />

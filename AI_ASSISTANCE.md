@@ -254,3 +254,10 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
 - Phạm vi: `mobile/src/features/auth/`, `mobile/app/register.tsx`, `mobile/app/login.tsx`. API đăng ký có sẵn từ #18.
 - Kiểm chứng: `mobile/test/auth.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/81/README.md`.
+
+## Công tắc nhận đơn của quán (#78)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Thành viên quyết định: làm công tắc thật thay vì ẩn đi.
+- Phạm vi: `mobile/src/features/shop-home/`, phần đọc `/shops/me` trong `mobile/src/features/shop-orders/`, tải lại danh sách trong `DiscoverScreen.tsx`, `mobile/app/shop/report.tsx`. API có sẵn.
+- Kiểm chứng: `mobile/test/shop-availability.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/78/README.md`.
