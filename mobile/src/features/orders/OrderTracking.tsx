@@ -113,7 +113,7 @@ export default function OrderTracking({ order, userId, stale }: Props) {
         ))}
       {pending && confirming && (
         <DialogSheet
-          title={`Hủy đơn ${order.code}?`}
+          title={`Hủy đơn #${order.code}?`}
           closeLabel="Giữ đơn"
           onClose={() => setConfirming(false)}
         >

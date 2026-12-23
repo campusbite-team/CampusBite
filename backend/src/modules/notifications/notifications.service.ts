@@ -6,7 +6,17 @@ import type { Actor } from '../../common/access.guard';
 import { forbidden, unauthenticated } from '../../common/access.errors';
 import { after, invalid, page, pageLimit } from '../../common/page';
 
-const select = { id: true, orderId: true, type: true, createdAt: true, isRead: true };
+const select = {
+  id: true,
+  orderId: true,
+  order: { select: { code: true } },
+  type: true,
+  createdAt: true,
+  isRead: true,
+} satisfies Prisma.NotificationSelect;
+
+type Row = Prisma.NotificationGetPayload<{ select: typeof select }>;
+const present = ({ order, ...item }: Row) => ({ ...item, orderCode: order.code });
 
 // Shop alerts belong to the shop, student alerts to the account.
 function recipientOf({ user }: Actor) {
@@ -77,7 +87,7 @@ export class NotificationsService {
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: limit + 1,
     });
-    return page(rows, limit, scope);
+    return page(rows.map(present), limit, scope);
   }
 
   async read(actor: Actor, id: string, body: Record<string, unknown>) {
@@ -90,6 +100,6 @@ export class NotificationsService {
     });
     if (!item)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy thông báo.' });
-    return item;
+    return present(item);
   }
 }

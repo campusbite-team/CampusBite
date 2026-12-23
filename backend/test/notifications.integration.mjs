@@ -178,7 +178,14 @@ async function checkDelivery(app, db, base) {
       (n) => n.orderId === order.id && n.type === type,
     );
     assert.ok(item, type);
-    assert.deepEqual(Object.keys(item).sort(), ['createdAt', 'id', 'isRead', 'orderId', 'type']);
+    assert.deepEqual(Object.keys(item).sort(), [
+      'createdAt',
+      'id',
+      'isRead',
+      'orderCode',
+      'orderId',
+      'type',
+    ]);
     const push = sent.find((m) => m.data.eventId === item.id);
     assert.ok(push);
     assert.equal(push.to, user.token);

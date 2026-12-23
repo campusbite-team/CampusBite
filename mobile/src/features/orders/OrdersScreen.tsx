@@ -12,7 +12,7 @@ import { StateView } from '../../shared/ui/StateView';
 import { colors } from '../../shared/theme';
 import { useCurrentUser } from '../auth/session';
 import { orderList } from './api';
-import { groups, newestOrders, type Group, type Order } from './model';
+import { detailLabels, groups, newestOrders, type Group, type Order } from './model';
 import { Feedback, Status, s } from './ui';
 
 export default function OrdersScreen() {
@@ -74,7 +74,7 @@ function OrderList({ userId }: { userId: string }) {
             />
           ) : null
         }
-        renderItem={({ item }) => <OrderCard order={item} group={group} />}
+        renderItem={({ item }) => <OrderCard order={item} />}
         ListFooterComponent={
           query.isFetchingNextPage || query.isFetchNextPageError ? (
             <Feedback
@@ -90,14 +90,14 @@ function OrderList({ userId }: { userId: string }) {
   );
 }
 
-function OrderCard({ order, group }: { order: Order; group: Group }) {
+function OrderCard({ order }: { order: Order }) {
   return (
     <Card
       style={s.card}
       onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
     >
       <View style={s.row}>
-        <AppText style={s.link}>{order.code}</AppText>
+        <AppText style={s.link}>#{order.code}</AppText>
         <Status status={order.status} />
       </View>
       <View>
@@ -109,7 +109,7 @@ function OrderCard({ order, group }: { order: Order; group: Group }) {
       </AppText>
       <View style={[s.line, s.row]}>
         <AppText style={s.name}>{formatVnd(order.total)}</AppText>
-        <AppText style={s.link}>{group === 'active' ? 'Theo dõi đơn' : 'Xem biên lai'} ›</AppText>
+        <AppText style={s.link}>{detailLabels(order.status).link} ›</AppText>
       </View>
     </Card>
   );

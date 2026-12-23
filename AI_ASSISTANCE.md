@@ -279,3 +279,10 @@ Pull Request liên kết với Issue #16.
 - Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
 - Phạm vi: `mobile/src/shared/` (`format.ts`, `orderTerms.ts`, `ui/dialog.ts`, `ui/DialogSheet.tsx`, `ui/DialogHost.tsx`), nhãn ở các màn của hai vai trò, bảng thuật ngữ trong `design/design-system.md`, một tiêu đề push ở backend.
 - Kiểm chứng: `mobile/test/dialog-format.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/79/README.md`.
+
+## Mã đơn ngắn, ảnh món, nhắc bật thông báo và đơn không thành (#72, #75, #76, #77)
+
+- Issue giao cho Nguyễn Thành Nam (#72, #77) và Trương Hoàng Minh (#75, #76). Nguyễn Hữu Thời nhận làm thay. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `backend/src/order-code.ts`, `createOrder` trong `backend/src/store.ts`, `orderCode` trong API thông báo, `backend/prisma/seed.mjs`, `site/food/`, `mobile/src/features/orders/`, `mobile/src/features/notifications/`.
+- Ảnh món từ Wikimedia Commons, nguồn và giấy phép ở `site/food/CREDITS.md`. Hai ảnh quán do AI tạo từ Assignment 2.
+- Kiểm chứng: `pnpm check`, `pnpm test:integration` và chạy trên máy ảo Android 13, kết quả ở `docs/testing/72/README.md`.

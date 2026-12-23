@@ -175,6 +175,52 @@ async function api(fn) {
   }
 }
 
+// Two orders must never share a code, and a collision must not lose or duplicate the order (#72).
+async function checkCodeCollision(store, input, studentId, taken) {
+  assert.match(taken, /^CB[2-9A-HJKMNP-TV-Z]{6}$/);
+  const { nextCode } = store;
+  const before = await db.order.count();
+  const key = crypto.randomUUID();
+  let calls = 0;
+  store.nextCode = () => (++calls < 3 ? taken : nextCode());
+  const order = await store.createOrder(input, studentId, key);
+  assert.equal(calls, 3);
+  assert.notEqual(order.code, taken);
+  assert.equal((await store.createOrder(input, studentId, key)).id, order.id);
+  assert.equal(await db.order.count(), before + 1);
+
+  store.nextCode = () => taken;
+  await assert.rejects(store.createOrder(input, studentId, crypto.randomUUID()), { code: 'P2002' });
+  assert.equal(await db.order.count(), before + 1);
+  store.nextCode = nextCode;
+  await store.transitionOrder(order.id, { status: 'CANCELLED' }, { studentId });
+  console.log('PASS order code collision: retried with a new code, one order, bounded attempts');
+}
+
+// Databases seeded before #77 get the new pictures; pictures chosen by the shop stay.
+async function checkSeedPictures() {
+  const dishes = { bunBo: '00000000-0000-4000-8000-000000000004' };
+  dishes.comTam = '00000000-0000-4000-8000-000000000013';
+  const original = await db.dish.findMany({ orderBy: { id: 'asc' } });
+  await db.dish.update({
+    where: { id: dishes.bunBo },
+    data: { imageUrl: 'https://placehold.co/600x400?text=CampusBite', description: '' },
+  });
+  const own = { imageUrl: 'https://example.invalid/own.jpg', description: 'Món nhà làm' };
+  await db.dish.update({ where: { id: dishes.comTam }, data: own });
+  await run(process.execPath, ['prisma/seed.mjs']);
+  const byId = (id) => db.dish.findUniqueOrThrow({ where: { id } });
+  assert.deepEqual(
+    await byId(dishes.bunBo),
+    original.find((dish) => dish.id === dishes.bunBo),
+  );
+  const kept = await byId(dishes.comTam);
+  assert.deepEqual({ imageUrl: kept.imageUrl, description: kept.description }, own);
+  const { imageUrl, description } = original.find((dish) => dish.id === dishes.comTam);
+  await db.dish.update({ where: { id: dishes.comTam }, data: { imageUrl, description } });
+  console.log('PASS seed replaces placeholder pictures only');
+}
+
 // Exercise the same Store interface as #39 without adding a second login mechanism.
 async function checkStudentOwnership() {
   const store = new Store(db);
@@ -203,6 +249,7 @@ async function checkStudentOwnership() {
   const cancelled = await store.transitionOrder(order.id, cancel, { studentId: secondId });
   assert.equal(cancelled.status, 'CANCELLED');
   assert.equal(cancelled.version, order.version + 1);
+  await checkCodeCollision(store, input, secondId, order.code);
   console.log('PASS Store: second student owns receipt and cancellation, other student denied');
 }
 
@@ -228,6 +275,7 @@ try {
   console.log(
     'PASS empty schema migration and seed x2: 4 users, 2 shops, 5 dishes, 2 pickup points, 1 QR order',
   );
+  await checkSeedPictures();
   await prepareAccounts(db);
   await checkRestaurantSearch(db);
   await checkNotifications(db);

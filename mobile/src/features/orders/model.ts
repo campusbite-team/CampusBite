@@ -55,6 +55,13 @@ export const groups = { active: 'Đang xử lý', closed: 'Lịch sử' };
 export function groupOf(state: Order['status']): Group {
   return ['COMPLETED', 'REJECTED', 'CANCELLED'].includes(state) ? 'closed' : 'active';
 }
+/** Tên màn chi tiết và chữ dẫn vào màn đó. Chỉ đơn hoàn tất mới có biên lai. */
+export function detailLabels(status: Order['status']) {
+  if (groupOf(status) === 'active') return { title: 'Theo dõi đơn', link: 'Theo dõi đơn' };
+  if (status === 'COMPLETED') return { title: 'Biên lai', link: 'Xem biên lai' };
+  return { title: 'Chi tiết đơn', link: 'Xem chi tiết' };
+}
+
 export function newestOrders(orders: Order[], group: Group) {
   const byId = new Map<string, Order>();
   for (const order of orders) {
