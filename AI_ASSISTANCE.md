@@ -286,3 +286,10 @@ Pull Request liên kết với Issue #16.
 - Phạm vi: `backend/src/order-code.ts`, `createOrder` trong `backend/src/store.ts`, `orderCode` trong API thông báo, `backend/prisma/seed.mjs`, `site/food/`, `mobile/src/features/orders/`, `mobile/src/features/notifications/`.
 - Ảnh món từ Wikimedia Commons, nguồn và giấy phép ở `site/food/CREDITS.md`. Hai ảnh quán do AI tạo từ Assignment 2.
 - Kiểm chứng: `pnpm check`, `pnpm test:integration` và chạy trên máy ảo Android 13, kết quả ở `docs/testing/72/README.md`.
+
+## Màu trạng thái và số đơn chờ của quán (#92)
+
+- Người phụ trách là Trương Hoàng Minh (`hminh1805`). Công cụ hỗ trợ là OpenAI Codex. Mức L1 cho phần cải tiến #92.
+- Minh trực tiếp thử vai quán cùng một người dùng vai sinh viên, tổng hợp góp ý và tự viết các thay đổi trong `mobile/app/shop/_layout.tsx`, `mobile/src/shared/ui/RoleTabs.tsx` và `mobile/src/features/shop-orders/`. Minh phân nhóm màu cho bảy trạng thái, hiển thị số đơn chờ theo quán, cập nhật số khi xử lý đơn và sửa lỗi mất thanh tab khi tải tài khoản thất bại.
+- Codex chỉ vị trí file và API, giải thích cơ chế truy vấn và bộ nhớ đệm, đưa ví dụ mã cho một số bước, góp ý khi đọc code và hỗ trợ chẩn đoán lỗi TypeScript, định dạng và hiển thị. Minh tự triển khai và chỉnh sửa mã trong nhánh.
+- Minh đã thử luồng đặt và xử lý đơn với người dùng, quan sát màu trạng thái và số đơn chờ trên laptop. Codex kiểm tra tự động trên web bằng API giả lập, gồm đổi quán, đổi vai, lỗi tải tài khoản và số chờ vượt một trang. Kết quả kiểm tra tự động được tách riêng khỏi buổi thử thực tế.

@@ -7,7 +7,7 @@ import { colors, radius, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
-export type TabItem = { name: string; href: Href; label: string; icon: IconName };
+export type TabItem = { name: string; href: Href; label: string; icon: IconName; badge?: number };
 
 /** Thanh tab dưới đáy cho một vai trò (CB/Navigation/Student, CB/Navigation/Shop). */
 export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
@@ -18,7 +18,7 @@ export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
       <TabList style={[s.bar, { paddingBottom: Math.max(bottom, 8) }]}>
         {tabs.map((tab) => (
           <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-            <TabButton label={tab.label} icon={tab.icon} />
+            <TabButton label={tab.label} icon={tab.icon} badge={tab.badge} />
           </TabTrigger>
         ))}
       </TabList>
@@ -26,10 +26,10 @@ export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
   );
 }
 
-type ButtonProps = TabTriggerSlotProps & { label: string; icon: IconName };
+type ButtonProps = TabTriggerSlotProps & { label: string; icon: IconName; badge?: number };
 
 const TabButton = forwardRef<View, ButtonProps>(function TabButton(
-  { label, icon, isFocused, ...rest },
+  { label, icon, badge, isFocused, ...rest },
   ref,
 ) {
   return (
@@ -43,6 +43,13 @@ const TabButton = forwardRef<View, ButtonProps>(function TabButton(
     >
       <View style={[s.pill, isFocused && s.pillActive]}>
         <Icon name={icon} color={isFocused ? colors.brand : colors.muted} />
+        {badge !== undefined && badge > 0 && (
+          <View style={s.badge}>
+            <AppText variant="captionStrong" color={colors.onBrand} style={s.badgeText}>
+              {badge}
+            </AppText>
+          </View>
+        )}
       </View>
       <AppText
         variant={isFocused ? 'captionStrong' : 'caption'}
@@ -76,4 +83,20 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   pillActive: { backgroundColor: colors.cream },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: 6,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontSize: 10,
+    lineHeight: 12,
+  },
 });

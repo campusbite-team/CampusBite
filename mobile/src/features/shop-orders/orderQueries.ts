@@ -9,6 +9,7 @@ import {
   getShopOrder,
   getShopOrders,
   getShopOverview,
+  getPendingOrderCount,
   type ShopOrderAccount,
 } from './api/orders';
 import { newestOrder, order, type OrderAction, type OrderFilter, type ShopOrder } from './model';
@@ -33,6 +34,20 @@ export function useShopOverview(account: ShopOrderAccount) {
     enabled: focused,
     staleTime: 0,
     refetchOnWindowFocus: 'always',
+  });
+}
+
+export function usePendingOrderCount(account?: ShopOrderAccount) {
+  const focused = useOrdersFocused();
+  return useQuery({
+    queryKey: account
+      ? shopOrderKeys.pendingCount(account)
+      : ['shop-orders', 'pendingCount', 'none'],
+    queryFn: ({ signal }) => getPendingOrderCount(signal),
+    enabled: focused && Boolean(account),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 3000,
   });
 }
 
@@ -135,6 +150,7 @@ export function useAdvanceShopOrder(account: ShopOrderAccount, id: string) {
     },
     onSettled: (_saved, _error, action) => {
       void client.invalidateQueries({ queryKey: listsKey });
+      void client.invalidateQueries({ queryKey: shopOrderKeys.pendingCount(account) });
       if (action.status === 'COMPLETED') {
         void client.invalidateQueries({ queryKey: shopOrderKeys.overview(account) });
       }

@@ -13,6 +13,14 @@ export function ShopOrderScope({ children }: { children: ReactNode }) {
   return <Scope.Provider value={scope}>{children}</Scope.Provider>;
 }
 
+export function useShopOrderScope() {
+  const scope = useContext(Scope);
+  if (scope === null) {
+    throw new Error('useShopOrderScope requires a shop navigation scope');
+  }
+  return scope;
+}
+
 export function ShopOrderAccess({
   children,
 }: {
