@@ -125,7 +125,10 @@ Nhóm sẽ phân biệt kết quả đã quan sát được với giả thuyết
 
 ## 9. Landing page
 
-Trang giới thiệu dự án dùng cho Assignment 2 (tiêu chí H): trình bày vấn đề, người dùng mục tiêu, giá trị, tính năng MVP, các màn hình đã chọn và hai liên kết Behance / Figma.
+Trang Assignment 3 kế thừa thiết kế của Assignment 2. Trang có nút tải APK Android, hướng dẫn cài đặt, ảnh chạy thử, poster A0 và liên kết góp ý công khai qua GitHub Issues. Liên kết Figma và Behance nằm ở chân trang.
+
+- Nút tải và mã QR trên poster dùng `releases/latest/download/campusbite.apk`. Khi phát hành cần giữ nguyên tên tệp APK. Tệp `site/CampusBite-A0.pdf` được chép sang `dist/` trong lúc build.
+- Màn Khám phá dùng dữ liệu mẫu từ bản Expo web ở khung nhìn 390 × 844. Trang giới thiệu dùng ảnh chụp 3×. Poster A0 giữ bố cục của màn này, nhúng phông chữ và biểu tượng dạng vector để có thể phóng to. Ảnh món ăn và quán vẫn là ảnh gốc. Bốn ảnh còn lại lấy từ các ca thử trong `docs/testing/` gồm `19/dish.png`, `26/cod.png`, `27/orders.png` và `33/student-completed-api.png`.
 
 - Nguồn: `site/` (HTML/CSS/JS thuần, GSAP + ScrollTrigger + Lenis đặt trong `site/vendor/`, font self-host trong `site/assets/fonts/`).
 - Build ra `dist/` bằng script không phụ thuộc package ngoài:
@@ -139,7 +142,7 @@ python3 -m http.server 8099 -d dist   # xem tại http://127.0.0.1:8099
 
 - Mọi href Behance/Figma trong `site/index.html` là placeholder `{{FIGMA_URL}}` / `{{BEHANCE_URL}}`. Khi build, giá trị được thay từ biến môi trường; biến trống thì nút vẫn hiện nhưng bấm vào sẽ báo "đang hoàn thiện" thay vì dẫn tới link chết.
 - Deploy: workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) build rồi deploy lên GitHub Pages khi push `main`. Cần đặt biến `FIGMA_URL`, `BEHANCE_URL` ở **Settings → Secrets and variables → Actions → Variables**, và chọn **Settings → Pages → Source: GitHub Actions** (bước này phải làm trong UI, token hiện tại không có quyền admin để bật).
-- Trang sống tại: `https://campusbite-team.github.io/CampusBite/` (sau lần deploy đầu tiên).
+- Trang sống tại: `https://campusbite-team.github.io/CampusBite/`.
 
 ### Chạy bằng Docker
 
