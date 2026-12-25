@@ -12,6 +12,7 @@ import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
 import { DialogHost } from '../src/shared/ui/DialogHost';
+import { ToastHost } from '../src/shared/ui/Toast';
 
 startNetworkSync();
 void auth.restore();
@@ -61,13 +62,27 @@ export default function Layout() {
         </Stack.Protected>
         <Stack.Protected guard={role === 'STUDENT'}>
           <Stack.Screen name="student" />
+          <Stack.Screen name="restaurants/[id]/index" />
+          <Stack.Screen
+            name="restaurants/[id]/dishes/[dishId]"
+            options={{ animation: 'slide_from_bottom' }}
+          />
           <Stack.Screen name="cart" />
           <Stack.Screen name="checkout" />
-          <Stack.Screen name="pickup" />
+          <Stack.Screen
+            name="pickup"
+            options={{
+              presentation: 'transparentModal',
+              animation: 'fade',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
           <Stack.Screen name="orders/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={role === 'SHOP'}>
           <Stack.Screen name="shop" />
+          <Stack.Screen name="shop-order/[id]" />
+          <Stack.Screen name="shop-dish" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
         <Stack.Protected guard={role !== null}>
           <Stack.Screen name="notifications" />
@@ -75,6 +90,7 @@ export default function Layout() {
       </Stack>
       <NotificationBridge />
       <DialogHost />
+      <ToastHost />
     </QueryClientProvider>
   );
 }

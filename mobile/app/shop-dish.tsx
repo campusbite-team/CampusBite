@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import DishFormScreen from '../../../src/features/shop-menu/screens/DishFormScreen';
+import DishFormScreen from '../src/features/shop-menu/screens/DishFormScreen';
 
 /** Không có `id` là thêm món mới. */
 export default function DishRoute() {

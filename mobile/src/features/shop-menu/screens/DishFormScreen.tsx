@@ -24,14 +24,14 @@ import {
 } from '../model';
 import { useShopMenu, useShopMenuKey } from '../useShopMenu';
 
-/** H13 · Thêm món mới và H09 · Chỉnh sửa món. */
+/** H13 · Thêm món mới và H09 · Chỉnh sửa món (mở toàn màn, ẩn tab bar). */
 export default function DishFormScreen({ dishId }: { dishId?: string }) {
   const router = useRouter();
   const queryKey = useShopMenuKey();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/shop/menu'));
   return (
-    <Screen>
-      <ScreenHeader title={dishId ? 'Sửa món' : 'Thêm món'} onBack={back} />
+    <Screen edges={['top', 'bottom']}>
+      <ScreenHeader title={dishId ? 'Sửa món' : 'Thêm món'} backIcon="x" onBack={back} />
       {!queryKey ? (
         <View style={s.center}>
           <StateView state="failure" failure={{ kind: 'auth' }} />

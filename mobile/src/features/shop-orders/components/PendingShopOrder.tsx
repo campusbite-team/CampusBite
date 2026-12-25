@@ -48,12 +48,7 @@ export function PendingShopOrder({ account }: { account: ShopOrderAccount }) {
       {pending ? (
         <ShopOrderCard
           order={pending}
-          onPress={() =>
-            router.push(
-              { pathname: '/shop/orders/[id]', params: { id: pending.id } },
-              { withAnchor: true },
-            )
-          }
+          onPress={() => router.push({ pathname: '/shop-order/[id]', params: { id: pending.id } })}
         />
       ) : (
         <StateView state="empty" icon="orders" title="Chưa có đơn chờ" />

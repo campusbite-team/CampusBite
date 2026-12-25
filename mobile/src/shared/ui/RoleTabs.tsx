@@ -3,11 +3,11 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'ex
 import { forwardRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, touchTarget } from '../theme';
+import { colors, radius, shadows, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
-export type TabItem = { name: string; href: Href; label: string; icon: IconName };
+export type TabItem = { name: string; href: Href; label: string; icon: IconName; badge?: number };
 
 /** Thanh tab dưới đáy cho một vai trò (CB/Navigation/Student, CB/Navigation/Shop). */
 export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
@@ -18,7 +18,7 @@ export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
       <TabList style={[s.bar, { paddingBottom: Math.max(bottom, 8) }]}>
         {tabs.map((tab) => (
           <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-            <TabButton label={tab.label} icon={tab.icon} />
+            <TabButton label={tab.label} icon={tab.icon} badge={tab.badge} />
           </TabTrigger>
         ))}
       </TabList>
@@ -26,10 +26,10 @@ export function RoleTabs({ tabs }: { tabs: TabItem[] }) {
   );
 }
 
-type ButtonProps = TabTriggerSlotProps & { label: string; icon: IconName };
+type ButtonProps = TabTriggerSlotProps & { label: string; icon: IconName; badge?: number };
 
 const TabButton = forwardRef<View, ButtonProps>(function TabButton(
-  { label, icon, isFocused, ...rest },
+  { label, icon, badge, isFocused, ...rest },
   ref,
 ) {
   return (
@@ -39,10 +39,12 @@ const TabButton = forwardRef<View, ButtonProps>(function TabButton(
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
-      style={s.tab}
+      android_ripple={{ color: colors.cream, borderless: true, radius: 36 }}
+      style={({ pressed }) => [s.tab, pressed && s.pressed]}
     >
       <View style={[s.pill, isFocused && s.pillActive]}>
-        <Icon name={icon} color={isFocused ? colors.brand : colors.muted} />
+        <Icon name={icon} size={22} color={isFocused ? colors.brand : colors.muted} />
+        {badge !== undefined && badge > 0 && <View style={s.dot} />}
       </View>
       <AppText
         variant={isFocused ? 'captionStrong' : 'caption'}
@@ -63,17 +65,30 @@ const s = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: 8,
+    ...shadows.bar,
   },
-  tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 4 },
+  tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 3 },
   pill: {
     width: 56,
-    height: 32,
-    borderRadius: radius.chip,
+    height: 30,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillActive: { backgroundColor: colors.cream },
+  dot: {
+    position: 'absolute',
+    top: 4,
+    right: 12,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.pink,
+    borderWidth: 1.5,
+    borderColor: colors.card,
+  },
+  pressed: { opacity: 0.75 },
 });

@@ -1,17 +1,24 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork, useIsOnline } from '../../../shared/api/network';
 import { statusLabels } from '../../../shared/orderTerms';
 import { colors, space } from '../../../shared/theme';
 import { Button } from '../../../shared/ui/Button';
 import { NoticeCard } from '../../../shared/ui/NoticeCard';
-import { OrderChoice } from '../components/OrderChoice';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { StateView } from '../../../shared/ui/StateView';
+import { useState } from 'react';
 import type { ShopOrderAccount } from '../api/orders';
+import { OrderChoice } from '../components/OrderChoice';
 import { ShopOrderAccess } from '../components/ShopOrderAccess';
 import { ShopOrderCard } from '../components/ShopOrderCard';
 import { flattenOrders, orderStatuses, type OrderFilter } from '../model';
@@ -41,7 +48,9 @@ function OrdersList({ account }: { account: ShopOrderAccount }) {
   }
 
   function loadMore() {
-    if (query.hasNextPage && !query.isFetching) void query.fetchNextPage();
+    if (query.hasNextPage && !query.isFetching && !query.isFetchNextPageError) {
+      void query.fetchNextPage();
+    }
   }
 
   return (
@@ -55,6 +64,7 @@ function OrdersList({ account }: { account: ShopOrderAccount }) {
           {filters.map((status) => (
             <OrderChoice
               key={status}
+              pill
               label={status === 'all' ? 'Tất cả' : statusLabels[status]}
               selected={filter === status}
               onPress={() => setFilter(status)}
@@ -93,10 +103,8 @@ function OrdersList({ account }: { account: ShopOrderAccount }) {
               colors={[colors.brand]}
             />
           }
-          onEndReached={() => {
-            if (!query.isError) loadMore();
-          }}
-          onEndReachedThreshold={0.3}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
           ListHeaderComponent={
             !online ? (
               <NoticeCard
@@ -121,22 +129,21 @@ function OrdersList({ account }: { account: ShopOrderAccount }) {
             />
           }
           ListFooterComponent={
-            query.hasNextPage ? (
+            query.isFetchingNextPage ? (
+              <ActivityIndicator color={colors.brand} style={s.spinner} />
+            ) : query.isFetchNextPageError && query.hasNextPage ? (
               <Button
                 variant="secondary"
-                label={query.isFetchNextPageError ? 'Thử tải thêm' : 'Tải thêm đơn'}
-                loading={query.isFetchingNextPage}
+                label="Thử tải thêm"
                 disabled={query.isRefetching}
-                onPress={loadMore}
+                onPress={() => void query.fetchNextPage()}
               />
             ) : null
           }
           renderItem={({ item }) => (
             <ShopOrderCard
               order={item}
-              onPress={() =>
-                router.push({ pathname: '/shop/orders/[id]', params: { id: item.id } })
-              }
+              onPress={() => router.push({ pathname: '/shop-order/[id]', params: { id: item.id } })}
             />
           )}
         />
@@ -146,7 +153,8 @@ function OrdersList({ account }: { account: ShopOrderAccount }) {
 }
 
 const s = StyleSheet.create({
-  filters: { marginBottom: space.sm },
+  filters: { marginBottom: space.xs },
   choices: { gap: space.sm, paddingHorizontal: space.screen, paddingVertical: space.xs },
-  content: { gap: space.md, padding: space.screen, paddingTop: space.md, flexGrow: 1 },
+  content: { gap: space.md, padding: space.screen, paddingTop: space.sm, flexGrow: 1 },
+  spinner: { paddingVertical: space.md },
 });
