@@ -1,0 +1,144 @@
+\section{Kiến trúc và cách hiện thực}
+
+\subsection{Tổng quan hệ thống}
+Hệ thống gồm một ứng dụng di động dùng chung cho hai vai trò, một máy chủ API và một cơ sở dữ liệu quan hệ (Hình~\ref{fig:arch}). Ứng dụng không bao giờ tự quyết định giá, trạng thái hay quyền; mọi quy tắc nằm ở máy chủ để hai điện thoại luôn thấy cùng một sự thật.
+
+\begin{figure}[!htbp]\centering
+\exc[0.95\textwidth]{02-kien-truc}
+\caption{Kiến trúc tổng thể của CampusBite}\label{fig:arch}
+\end{figure}
+
+\subsection{Công nghệ và lý do chọn}
+Khi chọn công nghệ, nhóm ưu tiên ba điều: bốn người làm song song được, chạy được trên một máy chủ nhỏ, và lỗi lộ ra càng sớm càng tốt. Bảng~\ref{tab:tech} là những lựa chọn chính.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{4.0cm}L{6.5cm}L{5.5cm}@{}}
+\caption{Công nghệ, lý do chọn và cái giá phải trả}\label{tab:tech}\\
+\toprule \textbf{Công nghệ} & \textbf{Lý do phù hợp} & \textbf{Đánh đổi}\\ \midrule \endfirsthead
+\toprule \textbf{Công nghệ} & \textbf{Lý do phù hợp} & \textbf{Đánh đổi}\\ \midrule \endhead
+\bottomrule \endfoot
+React Native 0.83, Expo SDK 55 & Cả nhóm đều biết TypeScript; Expo có sẵn thông báo đẩy, lưu trữ an toàn, chia sẻ tệp. & Tệp APK 78~MB vì chứa mã cho ba kiến trúc chip.\\
+Một ứng dụng cho hai vai trò & Chỉ cần nộp và cập nhật một APK; dùng chung thuật ngữ và thành phần giao diện. & Phải chặn chặt để vai này không vào được màn của vai kia.\\
+TanStack Query cho dữ liệu máy chủ, Zustand cho giỏ hàng & Dữ liệu máy chủ cần tải lại và bộ nhớ đệm (cache); giỏ hàng là ý định của người dùng, máy chủ chưa biết. & Hai cơ chế, cần quy ước rõ cái nào giữ gì.\\
+NestJS 11, Prisma 6 & Cấu trúc theo module nên chia việc dễ; lược đồ và phiên bản cơ sở dữ liệu nằm trong Git. & Nhiều lớp hơn một máy chủ Express tối giản.\\
+PostgreSQL 16 & Đơn hàng cần giao dịch, ràng buộc duy nhất và khóa lạc quan. & Phải tự vận hành và sao lưu.\\
+Đặc tả API theo chuẩn OpenAPI (API contract) & Ứng dụng và máy chủ phát triển song song trên cùng một mô tả, máy tự kiểm tra tính hợp lệ. & Phải cập nhật đặc tả đồng thời với mã nguồn.\\
+Hỏi định kỳ (polling) thay cho WebSocket & Mỗi đơn chỉ đổi trạng thái vài lần; ít thành phần, tự hồi phục sau khi mất mạng. & Chậm tối đa 10--15 giây khi đang mở màn hình; thông báo đẩy bù phần này.\\
+VPS tự quản, Docker & Chi phí thấp, kiểm soát được nhật ký và sao lưu. & Một máy chủ duy nhất, hỏng là dừng dịch vụ.\\
+\end{longtable}
+\end{tabfont}
+
+\subsection{Ứng dụng di động}
+\subsubsection{Tổ chức mã nguồn}
+Nhóm chia mã nguồn theo \textbf{tính năng} chứ không theo loại tệp. Mỗi tính năng (đăng nhập, giỏ hàng, thanh toán, đơn hàng, thực đơn quán\ldots) giữ màn hình, lời gọi API và quy tắc riêng; thư mục \code{app/} chỉ khai báo đường dẫn. Nhờ vậy bốn người có thể sửa bốn tính năng mà ít khi đụng cùng một tệp. Hình~\ref{fig:layers} cho thấy ba lớp: tính năng được dùng phần chung, còn phần chung không được phụ thuộc ngược vào tính năng.
+
+\begin{figure}[!htbp]\centering
+\exc{03-lop-ung-dung}
+\caption{Ba lớp mã nguồn của ứng dụng (xanh dương: sinh viên hoặc cả hai vai; xanh lá: quán)}\label{fig:layers}
+\end{figure}
+
+Mỗi vai trò có thanh điều hướng riêng: sinh viên có ba thẻ (Khám phá, Đơn hàng, Cá nhân), quán có bốn thẻ (Tổng quan, Đơn hàng, Thực đơn, Tài khoản). Mỗi thẻ giữ lịch sử màn hình riêng, nên đổi thẻ rồi quay lại vẫn ở đúng chỗ cũ; còn các màn chi tiết và biểu mẫu (chi tiết quán, chi tiết đơn, form thêm/sửa món) mở trên tầng điều hướng gốc (root stack) để ẩn thanh tab bên dưới. Đường dẫn của vai khác bị chặn ngay ở lớp điều hướng, và máy chủ kiểm tra quyền thêm một lần nữa.
+
+\subsubsection{Dữ liệu nằm ở đâu}
+Nhóm quy ước mỗi loại dữ liệu chỉ có một nơi giữ bản chính (Bảng~\ref{tab:state}).
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Nơi lưu và vòng đời của dữ liệu trong ứng dụng}\label{tab:state}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{4.3cm}Y@{}}
+\toprule \textbf{Dữ liệu} & \textbf{Nơi giữ} & \textbf{Vòng đời}\\ \midrule
+Quán, thực đơn, đơn hàng & Bộ đệm TanStack Query & Coi là mới trong 30 giây; khóa bộ đệm có mã người dùng nên đổi tài khoản không thấy dữ liệu cũ.\\
+Giỏ hàng, điểm hẹn & Zustand, ghi ra tệp theo tài khoản & Còn sau khi đóng ứng dụng; đăng xuất thì xóa giỏ, giữ điểm hẹn.\\
+Yêu cầu đặt đơn đang gửi dở & Tệp theo tài khoản, ghi \textbf{trước khi} gửi & Chỉ xóa khi biết chắc kết quả.\\
+Mã truy cập (access token) & Bộ nhớ RAM & Hết hạn sau 15 phút.\\
+Mã làm mới (refresh token) & Expo SecureStore (Android Keystore) & Hết hạn sau 30 ngày, mỗi mã dùng một lần.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Xử lý mạng và vòng đời ứng dụng}
+Lớp gọi API chờ tối đa 10 giây và quy mọi lỗi về một số loại cố định: mất mạng, quá giờ, lỗi máy chủ, hết phiên, yêu cầu sai, dữ liệu trả về sai định dạng. Màn hình dựa vào loại lỗi để nói đúng việc người dùng nên làm, thay vì một câu ``đã có lỗi xảy ra'' cho mọi trường hợp.
+
+Lệnh đọc được tự thử lại tối đa hai lần. Lệnh ghi thì \textbf{không bao giờ} tự gửi lại khi có mạng: nếu sinh viên đặt món lúc 11h, mất mạng rồi quên, ứng dụng không được âm thầm đặt vào lúc 13h. Khi ứng dụng xuống nền, việc hỏi định kỳ dừng để tiết kiệm pin và dữ liệu; khi quay lại, dữ liệu cũ được tải mới.
+
+\subsection{Mô hình dữ liệu}
+Cơ sở dữ liệu có 12 bảng, xoay quanh bảng Đơn hàng (Hình~\ref{fig:er}).
+
+\begin{figure}[!htbp]\centering
+\exc[0.95\textwidth]{04-du-lieu}
+\caption{Quan hệ giữa các bảng chính (rút gọn các cột)}\label{fig:er}
+\end{figure}
+
+Khi thiết kế các bảng này, nhóm có ba quyết định chính:
+\begin{enumerate}
+  \item \textbf{Đơn hàng chép lại tên món, giá, tên quán, điểm hẹn và số điện thoại lúc đặt.} Quán sửa giá hôm sau thì biên lai hôm nay không đổi. Dữ liệu bị lặp lại một chút, nhưng nhóm chấp nhận điều đó để biên lai luôn đúng.
+  \item \textbf{Mỗi lần đổi trạng thái ghi thêm một dòng sự kiện} trong cùng giao dịch. Dòng này vừa dựng dòng thời gian cho sinh viên, vừa là nguồn để gửi thông báo.
+  \item \textbf{Thông tin thanh toán tách riêng} vì chỉ đơn QR đã được nhận mới có. Hàng này lưu cả người và giờ xác nhận tiền để tra lại khi có tranh cãi.
+\end{enumerate}
+
+\subsection{Vòng đời đơn hàng}
+Đơn đi theo một chiều qua năm mốc, với hai nhánh kết thúc sớm (Hình~\ref{fig:state}). Máy chủ từ chối mọi bước không có trên hình, kể cả khi yêu cầu đến từ một ứng dụng bị sửa.
+
+\begin{figure}[!htbp]\centering
+\exc{05-vong-doi}
+\caption{Các trạng thái của đơn. Từ mốc thứ hai trở đi chỉ quán chuyển được trạng thái.}\label{fig:state}
+\end{figure}
+
+Tình huống khó xử lý nhất là hai người bấm cùng lúc, ví dụ sinh viên hủy đúng lúc quán nhận. Mỗi đơn có một số phiên bản; lệnh cập nhật chỉ thành công nếu trạng thái và phiên bản vẫn như lúc đọc (khóa lạc quan, \emph{optimistic locking}). Người đến sau nhận mã lỗi 409 kèm trạng thái hiện tại, và ứng dụng hiện trạng thái mới thay vì báo lỗi chung chung. Hình~\ref{fig:race} minh họa trường hợp này. Nhóm kiểm tra tự động 98 tổ hợp vai trò và trạng thái.
+
+\begin{figure}[!htbp]\centering
+\exc[.88\textwidth]{06-tranh-chap}
+\caption{Sinh viên hủy đúng lúc quán nhận đơn}\label{fig:race}
+\end{figure}
+
+\subsection{Đặt đơn đúng một lần}
+Mạng di động có thể đứt \textbf{sau khi} máy chủ đã tạo đơn nhưng \textbf{trước khi} điện thoại nhận được câu trả lời. Nếu ứng dụng báo lỗi và người dùng đặt lại, quán sẽ nấu hai phần. Hình~\ref{fig:idem} là cách nhóm xử lý.
+
+\begin{figure}[!htbp]\centering
+\exc[0.95\textwidth]{07-chong-trung}
+\caption{Đặt đơn khi câu trả lời bị mất giữa đường}\label{fig:idem}
+\end{figure}
+
+Khóa chống trùng (\emph{idempotency key}) là một mã ngẫu nhiên do ứng dụng sinh cho mỗi ý định đặt món. Cơ sở dữ liệu có ràng buộc duy nhất trên cặp (sinh viên, khóa), nên hai yêu cầu đến cùng một phần nghìn giây vẫn chỉ tạo một đơn. Máy chủ còn lưu giá trị băm của nội dung: cùng khóa mà khác nội dung thì bị từ chối, tránh trả nhầm đơn cũ cho một giỏ hàng mới.
+
+Trước khi ghi, máy chủ \textbf{tính lại toàn bộ tiền} theo giá hiện tại. Nếu khác tổng mà sinh viên đã thấy, đơn không được tạo và ứng dụng hiện giá mới để xác nhận lại. Món vừa hết hoặc quán vừa đóng cũng được báo riêng từng trường hợp.
+
+\subsection{Thanh toán QR và đối chiếu}
+Đơn QR đi qua ba trạng thái tiền: \emph{chưa thanh toán}, \emph{đang kiểm tra}, \emph{đã thanh toán} (Hình~\ref{fig:qr}). Nhóm để quán tự xác nhận vì nhóm không truy cập được giao dịch ngân hàng, còn cổng thanh toán thì đòi hỏi tư cách pháp nhân.
+
+\begin{figure}[!htbp]\centering
+\exc[0.92\textwidth]{08-doi-chieu-qr}
+\caption{Quy trình báo chuyển và đối chiếu}\label{fig:qr}
+\end{figure}
+
+Quán gửi kèm phiên bản đơn mà họ đang nhìn thấy (tiêu đề HTTP \code{If-Match}). Nếu đơn đã đổi, máy chủ trả lỗi 412 thay vì ghi nhận tiền cho một trạng thái đã cũ. Nội dung mã QR hiện là dữ liệu thử nghiệm chưa liên kết tài khoản ngân hàng thật; màn hình giữ bố cục ứng dụng thực tế với nút sao chép nhanh, lưu và chia sẻ ảnh QR, còn phạm vi thử nghiệm được nêu rõ khi hướng dẫn người dùng.
+
+\subsection{Thông báo}
+Nếu máy chủ gọi dịch vụ đẩy ngay trong lúc cập nhật đơn, dịch vụ đó chậm hoặc lỗi sẽ kéo theo cả thao tác của quán. Vì vậy nhóm tách làm hai bước (Hình~\ref{fig:push}): giao dịch chỉ ghi sự kiện, còn một tiến trình riêng quét sự kiện mới mỗi 3 giây và gửi đi. Mẫu thiết kế này gần với \emph{transactional outbox}.
+
+\begin{figure}[!htbp]\centering
+\exc{09-thong-bao}
+\caption{Đường đi của một thông báo}\label{fig:push}
+\end{figure}
+
+Nội dung đẩy chỉ chứa mã sự kiện, mã đơn và loại, không chứa món, địa chỉ hay số điện thoại. Khi người dùng chạm, ứng dụng hỏi lại máy chủ nên luôn thấy trạng thái mới nhất, kể cả khi thông báo đến muộn. Nếu trạng thái đã đổi trước khi gửi được, thông báo cũ bị bỏ qua. Người dùng từ chối quyền thông báo vẫn đọc được mọi cập nhật trong hộp thông báo.
+
+\subsection{Phiên đăng nhập}
+Mã truy cập chỉ sống 15 phút để hạn chế thiệt hại nếu bị lộ. Khi mã hết hạn, nhiều yêu cầu có thể cùng thất bại một lúc; nếu mỗi yêu cầu tự xin mã mới, mã làm mới dùng một lần sẽ bị dùng lặp và người dùng bị đăng xuất oan. Vì vậy ứng dụng gom lại thành đúng một lần làm mới (Hình~\ref{fig:session}).
+
+\begin{figure}[!htbp]\centering
+\exc[.8\textwidth]{10-phien}
+\caption{Làm mới phiên khi mã truy cập hết hạn}\label{fig:session}
+\end{figure}
+
+Mỗi lần đăng nhập còn được đánh số thứ tự. Nếu người dùng đổi tài khoản trong lúc một yêu cầu cũ chưa xong, yêu cầu đó bị bỏ đi thay vì được gửi lại bằng mã của tài khoản mới.
+
+\subsection{Bảo mật và quyền riêng tư}
+\begin{itemize}
+  \item \textbf{Mặc định là cấm.} Mọi endpoint API đòi đăng nhập trừ những endpoint được đánh dấu công khai, nên quên khai báo quyền thì bị chặn chứ không bị hở.
+  \item \textbf{Mật khẩu} băm bằng thuật toán scrypt kèm salt; email không tồn tại cũng tốn thời gian tính như email có thật để không lộ ai đã đăng ký.
+  \item \textbf{Phiên đăng nhập} dùng mã truy cập ngắn hạn và mã làm mới dùng một lần; đăng xuất thu hồi ngay trên máy chủ và gỡ thiết bị khỏi danh sách nhận thông báo.
+  \item \textbf{Giới hạn} 10 lần đăng nhập hoặc đăng ký mỗi phút cho mỗi địa chỉ IP.
+  \item \textbf{Cô lập dữ liệu theo chủ sở hữu (owner isolation).} Mỗi truy vấn đơn đều lọc theo chủ sở hữu; mở đơn của người khác trả về 404 thay vì 403 để không xác nhận đơn đó tồn tại.
+  \item \textbf{Số liệu đo lường (analytics)} không có email, mã đơn, món hay điểm hẹn; đã tắt thu thập tự động và mã quảng cáo.
+  \item \textbf{Khóa bí mật} nằm trong kho bí mật của GitHub và máy chủ, không có trong Git.
+\end{itemize}

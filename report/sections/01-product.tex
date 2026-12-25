@@ -1,0 +1,89 @@
+\section{Tổng quan sản phẩm}
+
+\subsection{Vấn đề}
+Sinh viên quanh Làng Đại học thường đặt món của quán nhỏ bằng tin nhắn hoặc bài đăng trên mạng xã hội. Đặt kiểu này thì không biết quán đã nhận đơn chưa, món đang ở đâu và mấy giờ nên xuống cổng. Để xem vấn đề có phổ biến không, nhóm làm một khảo sát từ 08 đến 11/10/2026 và nhận được 14 phản hồi, trong đó 12 phản hồi hợp lệ. Hình~\ref{fig:survey} cho thấy hai khó khăn phổ biến nhất đều là thiếu thông tin về đơn, còn khó tìm thực đơn hay giá chỉ đứng cuối.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[x=0.082cm,y=0.78cm]
+\foreach \v/\n/\l [count=\i] in {75.0/9/Không biết khi nào món đến,66.7/8/Không biết trạng thái đơn,50.0/6/Khó theo dõi đơn,41.7/5/Chờ quán phản hồi lâu,16.7/2/Khó tìm thực đơn hoặc giá}{
+  \node[anchor=east,font=\small] at (-1,-\i) {\l};
+  \fill[brand] (0,-\i-0.27) rectangle (\v,-\i+0.27);
+  \node[anchor=west,font=\small] at (\v+1,-\i) {\pgfmathprintnumber[fixed,precision=1,use comma]{\v}\% (\n/12)};
+}
+\draw[black!50] (0,-0.5)--(0,-5.5);
+\end{tikzpicture}
+\caption{Khó khăn khi đặt món hiện tại (12 phản hồi hợp lệ, chọn nhiều đáp án)}\label{fig:survey}
+\end{figure}
+
+Về phía quán, nhóm mới quan sát chứ chưa phỏng vấn được chủ quán nào. Giờ cao điểm 11h--13h, quán vừa nấu vừa đọc tin nhắn từ nhiều nơi nên dễ sót đơn, và phải tự dò lịch sử chuyển khoản để biết ai đã trả tiền. Vì vậy những nhận định về quán trong báo cáo vẫn là giả định của nhóm, chưa phải kết luận từ dữ liệu.
+
+Nhóm biết 12 người là quá ít để đại diện cho sinh viên Làng Đại học, nên chỉ dùng thứ tự ưu tiên của các khó khăn để chọn việc cần làm, không suy rộng tỷ lệ phần trăm.
+
+\subsection{Hướng giải quyết}
+Ý tưởng của nhóm là thay nhiều kênh tin nhắn bằng một đơn hàng chung mà cả hai bên cùng nhìn thấy (Hình~\ref{fig:before}). Mỗi lần quán bấm sang bước tiếp theo, sinh viên biết ngay mà không cần hỏi.
+
+\begin{figure}[!htbp]\centering
+\exc{01-truoc-sau}
+\caption{Cách đặt món hiện tại và cách của CampusBite}\label{fig:before}
+\end{figure}
+
+\subsection{Người dùng mục tiêu}
+\begin{description}[leftmargin=0pt]
+  \item[Sinh viên] ở ký túc xá khu A, khu B hoặc trọ gần đó, có 30 đến 60 phút nghỉ trưa, thường nhận món ở cổng vì người giao không vào được khu ở. Họ cần biết đơn đã được nhận chưa và khi nào nên xuống cổng.
+  \item[Chủ quán nhỏ] tự nấu và tự giao trong bán kính ngắn, dùng một điện thoại Android, tay thường bận hoặc dính dầu mỡ. Họ cần thấy đơn mới ngay, thao tác ít bước và biết đơn chuyển khoản nào đã báo trả tiền.
+\end{description}
+
+\subsection{Giá trị cốt lõi}
+\begin{quote}\itshape
+Với sinh viên ở quanh Làng Đại học, CampusBite cho biết đơn đã tới bước nào và mấy giờ nên xuống cổng. Với quán nhỏ, CampusBite gom mọi đơn về một danh sách và cho biết bước cần xử lý tiếp theo của từng đơn.
+\end{quote}
+
+Nhóm không định cạnh tranh với Grab hay ShopeeFood về số quán hoặc đội giao hàng. Điểm khác của CampusBite là mỗi đơn gắn với một \textbf{điểm hẹn cố định} (ví dụ ``Cổng B2 · KTX khu B''), và quán \textbf{tự giao, tự báo giờ}. Nhờ vậy sản phẩm không cần định vị người giao mà vẫn trả lời được câu hỏi ``mấy giờ xuống cổng''.
+
+\subsection{Chức năng của phiên bản cuối}
+Bảng~\ref{tab:features} là tình trạng của từng chức năng, sau khi nhóm đối chiếu với mã nguồn, máy chủ đang chạy và bản cài trên điện thoại ngày 25/12/2026.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{1.0cm}L{4.0cm}L{2.7cm}L{7.9cm}@{}}
+\caption{Chức năng và mức hoàn thành}\label{tab:features}\\
+\toprule \textbf{Mã} & \textbf{Chức năng} & \textbf{Trạng thái} & \textbf{Ghi chú}\\ \midrule \endfirsthead
+\toprule \textbf{Mã} & \textbf{Chức năng} & \textbf{Trạng thái} & \textbf{Ghi chú}\\ \midrule \endhead
+\bottomrule \endfoot
+F01 & Xem quán và thực đơn & \Done & Tải thêm theo trang, hiện quán đang nhận đơn hay tạm đóng, phí giao; hỗ trợ lọc quán đang mở và miễn phí giao.\\
+F02 & Giỏ hàng, điểm hẹn, tạo đơn & \Done & Giỏ hàng và thanh toán gộp thành một màn Xác nhận đơn; máy chủ tính lại tổng tiền; giỏ còn nguyên khi đóng ứng dụng.\\
+F03 & Quán nhận hoặc từ chối đơn & \Done & Khi nhận chọn 15, 20 hoặc 30 phút; khi từ chối phải có lý do.\\
+F04 & Theo dõi năm mốc & \Done & Màn hình đang mở tự cập nhật mỗi 10 giây; hiển thị bản đồ tĩnh vị trí điểm hẹn cố định.\\
+F05 & Thông báo đẩy & \Done & Bảy loại sự kiện; vẫn xem lại được trong hộp thông báo.\\
+F06 & Lịch sử và biên lai & \Done & Giữ tên món và giá tại thời điểm đặt; hỗ trợ đặt lại nhanh cho đơn đã kết thúc.\\
+F07 & Chuyển khoản QR, gọi điện & \Part & Đủ quy trình báo chuyển, kiểm tra, xác nhận. Mã QR là dữ liệu thử nghiệm, \textbf{chưa chuyển được tiền thật}.\\
+F08 & Tài khoản và phân vai & \Done & Sinh viên và quán tự đăng ký. Chưa xác minh email, chưa có quên mật khẩu.\\
+F09 & Báo còn món, hết món & \Done & Món hết bị chặn ở cả thực đơn lẫn lúc đặt.\\
+F10 & Tìm quán & \Done & Tìm theo tên hoặc khu vực, không cần gõ dấu.\\
+-- & Quán bật hoặc tắt nhận đơn & \Done & Bổ sung sau bản v0.1.0 (\gh{78}).\\
+-- & Đăng ký quán, thêm và sửa món & \Done & Có trên nhánh chính (\gh{90}, cải tiến giao diện chuẩn di động ở \gh{94} kèm bộ logo/biểu tượng mới), \textbf{chưa có trong bản v0.2.0}. Đăng ký quán chia 2 bước; món hỗ trợ nhập liên kết ảnh có xem trước, chưa tải ảnh trực tiếp từ thư viện điện thoại.\\
+-- & Báo cáo trong ngày & \Part & Màn Tổng quan hiện số đơn hoàn tất trong ngày; tab thứ tư của quán là màn Tài khoản quản lý quán. Báo cáo doanh thu chi tiết để giai đoạn sau.\\
+-- & Quên và đổi mật khẩu & \Plan & Có trong đặc tả API, chưa cài đặt.\\
+F11 & Đặt chung một nhóm & \Plan & Để sau bản MVP.\\
+F12--16 & Đánh giá, định vị GPS, cổng thanh toán, thu phí, mã giảm giá & \textbf{Loại bỏ} & Loại có chủ đích từ Assignment 1, lý do ở Mục~\ref{sec:changes}.\\
+\end{longtable}
+\end{tabfont}
+
+\subsection{Thay đổi so với Assignment 1}\label{sec:changes}
+Nhóm giữ nguyên phạm vi cốt lõi, nhưng đổi lại một số quyết định khi có thêm thông tin từ khảo sát, thiết kế và kiểm thử (Bảng~\ref{tab:changes}).
+
+\begin{tabfont}
+\begin{longtable}{@{}L{3.0cm}L{3.4cm}L{3.9cm}L{5.3cm}@{}}
+\caption{Những thay đổi quan trọng so với Assignment 1}\label{tab:changes}\\
+\toprule \textbf{Nội dung} & \textbf{Assignment 1} & \textbf{Bản cuối} & \textbf{Lý do}\\ \midrule \endfirsthead
+\toprule \textbf{Nội dung} & \textbf{Assignment 1} & \textbf{Bản cuối} & \textbf{Lý do}\\ \midrule \endhead
+\bottomrule \endfoot
+Theo dõi đơn & Ba mốc đơn giản & Năm mốc và giờ dự kiến, không dùng GPS & 9/12 người không biết khi nào món đến; 7/12 chấp nhận không có GPS nếu có giờ dự kiến.\\
+Lúc hiện mã QR & Ngay khi vừa đặt & Chỉ sau khi quán nhận đơn & Nếu quán từ chối sau khi sinh viên đã chuyển tiền thì phải hoàn tiền bằng tay.\\
+Tìm quán & Hoãn lại & Đã làm & Chi phí thấp, và số quán tăng khi quán tự đăng ký được.\\
+Tài khoản quán & Nhóm cấp sẵn & Quán tự đăng ký, tự nhập thực đơn & Nếu nhóm phải nhập hộ thì không mở rộng được.\\
+Đặt lại nhanh & Có trong ý tưởng lịch sử đơn & Đã bổ sung ở \gh{94} & Ưu tiên độ tin cậy của lần đặt đầu trước, sau đó thêm nút Đặt lại ngay ở màn chi tiết đơn đã kết thúc.\\
+Phí nền tảng 1.000đ mỗi đơn & Giả thuyết cần kiểm chứng & Chỉ đếm số đơn hoàn tất, không thu & Chưa phỏng vấn được chủ quán nên chưa đủ cơ sở để thu.\\
+\end{longtable}
+\end{tabfont}
+
+Nhóm bỏ các chức năng F12--F16 vì chúng không giúp trả lời câu hỏi chính ``đơn của tôi tới đâu rồi''. Chỉ 1 trong 12 người chọn đánh giá quán là lý do để chuyển sang ứng dụng mới, còn GPS cần người giao mở ứng dụng liên tục, điều khó đòi hỏi ở một quán tự giao.

@@ -1,0 +1,41 @@
+\section{Quy trình phát triển và đóng góp}
+
+\subsection{Cách tổ chức công việc}
+Nhóm chia việc bằng issue trên GitHub, theo sáu cột mốc từ dựng nền tảng tới phát hành. Tính đến 25/12/2026 có khoảng 48 issue; mỗi issue ghi tiêu chí nghiệm thu, người phụ trách và điều kiện tiên quyết.
+
+\begin{figure}[!htbp]\centering
+\exc{13-quy-trinh}
+\caption{Đường đi của một thay đổi}\label{fig:flow}
+\end{figure}
+
+Nhóm rà soát mã nguồn qua bình luận trực tiếp trên PR và chỉ gộp vào nhánh chính khi các bước kiểm tra tự động (format, lint, kiểu dữ liệu, kiểm thử) đều đạt. Thông điệp commit tuân thủ quy ước Conventional Commits và được kiểm tra trước khi commit.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\textwidth]{project.jpg}
+\caption{Bảng GitHub Project ngày 25/12/2026}\label{fig:project}
+\end{figure}
+
+\subsection{Vai trò và đóng góp của từng thành viên}\label{sec:contrib}
+Bảng~\ref{tab:contrib} tổng hợp phần việc mỗi thành viên đã thực hiện cùng các PR tương ứng. Mức sử dụng AI của từng phần nằm ở Chương~\ref{sec:ai}.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{3.2cm}L{7.6cm}L{5.2cm}@{}}
+\caption{Đóng góp của từng thành viên}\label{tab:contrib}\\
+\toprule \textbf{Thành viên} & \textbf{Phần phụ trách} & \textbf{Bằng chứng (PR)}\\ \midrule \endfirsthead
+\toprule \textbf{Thành viên} & \textbf{Phần phụ trách} & \textbf{Bằng chứng (PR)}\\ \midrule \endhead
+\bottomrule \endfoot
+Nguyễn Hữu Thời {\scriptsize\ttfamily thoinguyenhuu} & Khung ứng dụng, đăng nhập, khám phá, giỏ hàng, tìm quán, đăng ký, thực đơn quán; hoàn thiện giao diện chuẩn di động (\gh{94}) và tích hợp bộ nhận diện thương hiệu; đặc tả OpenAPI; máy chủ VPS, triển khai tự động, phát hành APK; chạy thử PR của cả nhóm & \gh{38}, \gh{42}, \gh{44}, \gh{52}, \gh{57}, \gh{59}, \gh{60}, \gh{62}--\gh{64}, \gh{66}--\gh{71}, \gh{82}, \gh{83}, \gh{85}--\gh{89}, \gh{91}, \gh{94}\\
+Triệu Quốc Tính {\scriptsize\ttfamily t1nh233} & Thực đơn của quán, tiếp nhận đơn, thanh toán QR và đối chiếu ở cả hai phía, giao và hoàn tất đơn, nhắc thanh toán & \gh{48}, \gh{51}, \gh{54}, \gh{58}, \gh{61}, \gh{84}\\
+Nguyễn Thành Nam {\scriptsize\ttfamily NazunaAmemiya} & Cơ sở dữ liệu PostgreSQL, dữ liệu mẫu và tài liệu Swagger; đăng nhập, phiên và phân quyền ở máy chủ; tính tiền phía máy chủ và chống đặt trùng; năm mốc đơn, giờ dự kiến, từ chối và hủy; ảnh Docker, kiểm thử container trên CI & \gh{43}, \gh{49}, \gh{50}, \gh{53}; issue \gh{31}\\
+Trương Hoàng Minh {\scriptsize\ttfamily hminh1805} & Lịch sử và theo dõi đơn, thông báo ở máy chủ và Android, đo lường Firebase; màu trạng thái và số đơn chờ; trang giới thiệu và Poster A0 & \gh{39}, \gh{40}, \gh{41}, \gh{46}, \gh{47}, \gh{55}, \gh{56}, \gh{93}, \gh{97}\\
+\end{longtable}
+\end{tabfont}
+
+\subsection{Thách thức và cách giải quyết}\label{sec:challenge}
+\paragraph{Đơn QR không bao giờ hoàn tất được.} Ở \gh{43}, nhóm đặt quy tắc ``đơn QR phải thanh toán xong mới hoàn tất'' nhưng lại chưa làm thao tác nào để ghi nhận thanh toán. Nhìn từng phần thì đều đúng, ghép lại thì đơn bị kẹt. Nhóm chỉ phát hiện ra khi chạy thử cả luồng, rồi sửa bằng cách thêm bước báo chuyển và xác nhận. Lỗi này cho thấy phải thử trọn luồng chứ không chỉ từng chức năng.
+
+\paragraph{Lỗi chỉ xuất hiện trên Android.} Bàn phím che ô nhập, lần chạm đầu chỉ đóng bàn phím mà không bấm nút (\gh{69}), ảnh SVG không hiện, một hàm hủy yêu cầu có trên trình duyệt nhưng thiếu trong React Native. Bản web vẫn chạy bình thường nên nhóm không biết trước. Vì vậy một chức năng chỉ nên coi là xong khi đã chạy trên thiết bị Android thật hoặc máy ảo Android.
+
+\paragraph{Chạm hai lần tạo đơn ngoài ý muốn.} Ở thiết kế cũ, nút ``Tiếp tục'' ở giỏ hàng và nút ``Đặt đơn'' ở màn sau nằm cùng vị trí, nên hai lần chạm cách nhau 0,3 đến 0,5 giây tạo luôn một đơn (\gh{73}). Khóa chống trùng không giúp được vì với máy chủ đây là một đơn hợp lệ. Nhóm khắc phục bằng cách khóa nút trong khoảnh khắc màn mới vừa hiện, và tới \gh{94} đã gộp hẳn giỏ hàng với thanh toán thành một màn Xác nhận đơn để loại bỏ bước trung gian. Trường hợp này nhắc nhóm rằng hệ thống chạy đúng vẫn có thể làm sai ý người dùng.
+
+\paragraph{Giới hạn tần suất chặn nhầm tất cả.} Sau proxy, máy chủ thấy mọi người dùng chung một địa chỉ IP, nên 10 lần đăng nhập của cả hệ thống đã đủ để khóa. Nhóm sửa lại để máy chủ chỉ tin tiêu đề chuyển tiếp do proxy của mình gửi. Qua đó, nhóm rút ra là cấu hình bảo mật phải thử trong đúng mô hình mạng sẽ triển khai.

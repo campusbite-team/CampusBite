@@ -11,7 +11,7 @@ import {
   trackingInterval,
 } from '../src/features/orders/api';
 import { orderSchema, type Order } from '../src/features/orders/model';
-import { dialUrl, timeline } from '../src/features/orders/tracking';
+import { arrivalEstimate, dialUrl, timeline } from '../src/features/orders/tracking';
 import { api, configureAuth, queryClient } from '../src/shared/api/client';
 
 const { examples } = parse(readFileSync('../docs/api/openapi.yaml', 'utf8')).components;
@@ -67,6 +67,90 @@ test('five milestones use server history and ETA. Only ARRIVED can dial', () => 
       ['PENDING', status],
     );
     assert.equal(trackingInterval(order), false);
+  }
+});
+
+test('pending COD and QR show the same provisional gate ETA fixed to creation time', () => {
+  const now = Date.parse('2026-12-25T14:20:00.000Z');
+  for (const paymentMethod of ['COD', 'QR'] as const) {
+    const order = {
+      ...pending,
+      paymentMethod,
+      createdAt: '2026-12-25T21:08:00.000+07:00',
+    };
+    const expected = {
+      at: '2026-12-25T14:38:00.000Z',
+      provisional: true,
+      overdue: false,
+    };
+    assert.deepEqual(arrivalEstimate(order, now), expected);
+    assert.deepEqual(arrivalEstimate(order, now + 5 * 60 * 1000), expected);
+  }
+});
+
+test('pending ETA crosses local midnight without changing the 30-minute interval', () => {
+  assert.deepEqual(
+    arrivalEstimate(
+      { ...pending, createdAt: '2026-12-25T23:50:00.000+07:00' },
+      Date.parse('2026-12-25T23:55:00.000+07:00'),
+    ),
+    { at: '2026-12-25T17:20:00.000Z', provisional: true, overdue: false },
+  );
+});
+
+test('shop acceptance replaces the provisional ETA for COD and QR, including delivery', () => {
+  for (const paymentMethod of ['COD', 'QR'] as const) {
+    for (const status of ['PREPARING', 'DELIVERING'] as const) {
+      for (const at of [
+        '2026-12-25T14:35:00.000Z',
+        '2026-12-25T14:40:00.000Z',
+        '2026-12-25T14:50:00.000Z',
+      ]) {
+        assert.deepEqual(
+          arrivalEstimate(
+            {
+              ...fixture(status),
+              paymentMethod,
+              createdAt: '2026-12-25T14:08:00.000Z',
+              etaAt: at,
+            },
+            Date.parse('2026-12-25T14:20:00.000Z'),
+          ),
+          { at, provisional: false, overdue: false },
+        );
+      }
+    }
+  }
+});
+
+test('expired estimates are flagged at the deadline and never moved forward on refresh', () => {
+  const deadline = Date.parse('2026-12-25T14:38:00.000Z');
+  for (const status of ['PENDING', 'PREPARING', 'DELIVERING'] as const) {
+    const order = {
+      ...fixture(status),
+      createdAt: '2026-12-25T14:08:00.000Z',
+      etaAt: status === 'PENDING' ? undefined : '2026-12-25T14:38:00.000Z',
+    };
+    assert.equal(arrivalEstimate(order, deadline - 1)?.overdue, false);
+    for (const now of [deadline, deadline + 60 * 60 * 1000]) {
+      assert.deepEqual(arrivalEstimate(order, now), {
+        at: '2026-12-25T14:38:00.000Z',
+        provisional: status === 'PENDING',
+        overdue: true,
+      });
+    }
+  }
+});
+
+test('arrival and closed orders do not keep advertising a future gate ETA', () => {
+  for (const status of ['ARRIVED', 'COMPLETED', 'CANCELLED', 'REJECTED'] as const) {
+    assert.equal(
+      arrivalEstimate({
+        ...fixture(status),
+        etaAt: '2026-12-25T14:38:00.000Z',
+      }),
+      null,
+    );
   }
 });
 

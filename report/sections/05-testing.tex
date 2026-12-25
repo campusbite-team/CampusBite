@@ -1,0 +1,118 @@
+\section{Kiểm thử và triển khai}
+
+\subsection{Chiến lược}
+Nhóm kiểm thử theo bốn tầng (Bảng~\ref{tab:layers}). Quy tắc nghiệp vụ có nhiều tổ hợp và dễ hỏng khi sửa nên nhóm kiểm tra tự động. Những gì phụ thuộc thiết bị hoặc cảm giác sử dụng thì nhóm thử trên máy ảo và máy thật.
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Bốn tầng kiểm thử}\label{tab:layers}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}Y L{4.6cm}@{}}
+\toprule \textbf{Tầng} & \textbf{Kiểm tra gì} & \textbf{Kết quả gần nhất}\\ \midrule
+Đơn vị & Tính tiền, trạng thái đơn, giỏ hàng, phiên, phân loại lỗi, đo lường & 108/108 ca ứng dụng và 16/16 ca máy chủ đạt (25/12/2026)\\
+Tích hợp & API thật với PostgreSQL thật: quyền, chống trùng, thao tác đồng thời, thông báo & Đạt trên GitHub Actions (23/12/2026)\\
+Container & Khởi động, mất cơ sở dữ liệu, tự nối lại, không lộ mật khẩu trong nhật ký & Đạt trên GitHub Actions (23/12/2026)\\
+Trên thiết bị & Luồng trọn vẹn hai vai trò, mất mạng, quyền, thông báo & Máy ảo Android 13 và 15; máy thật Android 15\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kết quả trên điện thoại thật}\label{sec:realdevice}
+Trước ngày 25/12/2026, nhóm mới thử trên máy ảo. Trên máy thật Samsung Galaxy S24+ (Android 15) nối với máy chủ thật, nhóm kiểm tra ban đầu từ commit \code{103100f} (phát hiện hai lỗi hình thức R11--R12) rồi cài lại bản phát hành chính thức \code{v0.3.0} (commit \code{ea57cb0}) để xác minh toàn bộ 12 kịch bản chức năng theo đủ hai chiều. Đây là \textbf{kiểm thử chức năng, không phải thử nghiệm với người dùng}.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{0.9cm}L{4.9cm}L{4.4cm}L{4.1cm}L{1.0cm}@{}}
+\caption{Kịch bản trên điện thoại thật, 25/12/2026}\label{tab:real}\\
+\toprule \textbf{\#} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế} & \textbf{KQ}\\ \midrule \endfirsthead
+\toprule \textbf{\#} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế} & \textbf{KQ}\\ \midrule \endhead
+\bottomrule \endfoot
+R1 & Gửi form đăng ký quán khi để trống & Báo lỗi từng ô & Mỗi ô có câu nhắc riêng & Đạt\\
+R2 & Đăng ký quán, bật nhận đơn & Quán hiện với sinh viên sau khi có món & Đúng & Đạt\\
+R3 & Đơn tiền mặt qua đủ năm mốc & Hoàn tất, tiền tự ghi đã thanh toán & Đúng, bộ đếm trong ngày tăng lên 1 & Đạt\\
+R4 & Đơn QR: báo chuyển, quán xác nhận & Quán thấy yêu cầu kiểm tra mà không tải lại & Đúng & Đạt\\
+R5 & Bấm ``Đặt đơn'' ba lần liên tiếp & Một đơn & Số đơn tăng từ 3 lên 4 & Đạt\\
+R6 & Đặt đơn ở chế độ máy bay & Không tạo đơn, giữ giỏ & Đúng; có mạng lại thì đặt được một đơn & Đạt\\
+R7 & Buộc dừng ứng dụng khi giỏ có món & Giỏ và phiên còn nguyên & Đúng & Đạt\\
+R8 & Quán từ chối đơn & Sinh viên thấy lý do & ``Lý do: Quá tải'' & Đạt\\
+R9 & Sinh viên hủy khi quán chưa nhận & Hỏi lại rồi hủy & Đúng & Đạt\\
+R10 & Thông báo đẩy khi ở ngoài ứng dụng & Hiện trong vài giây & Năm lần đo: 2,86; 3,31; 2,53; 3,31; 2,44 giây & Đạt\\
+R11 & Biểu tượng ứng dụng & Biểu tượng CampusBite & Ban đầu bản \code{103100f} dùng icon mặc định; đã tích hợp bộ logo, adaptive/notification icon và splash mới (\gh{95}), xác minh trên \code{v0.3.0} & Đạt\\
+R12 & Nút sao chép ở màn QR & Gọn, không xuống dòng & Ban đầu bản \code{103100f} xuống dòng lệch trái; đã đổi sang nút icon kèm Toast ở \gh{94}, xác minh trên \code{v0.3.0} & Đạt\\
+\end{longtable}
+\end{tabfont}
+
+Thời gian thông báo trung bình 2,9 giây phù hợp với thiết kế, vì tiến trình gửi quét sự kiện mỗi 3 giây. Với món ăn cần 15 đến 30 phút, độ trễ này không ảnh hưởng tới người dùng. Hai lỗi hình thức R11 và R12 phát hiện trên bản \code{103100f} đã được xử lý ở \gh{94}, \gh{95} và kiểm tra lại đạt trên bản phát hành \code{v0.3.0} (\code{ea57cb0}).
+
+\subsection{Kết quả trên máy ảo}
+Những tình huống khó tạo trên máy thật thì nhóm dàn dựng trên máy ảo (Bảng~\ref{tab:emu}).
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Một số tình huống khó, thử trên máy ảo ngày 22--23/12/2026}\label{tab:emu}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}Y@{}}
+\toprule \textbf{Tình huống} & \textbf{Kết quả}\\ \midrule
+Cắt mạng ngay sau khi máy chủ ghi đơn, rồi gửi lại & Nhận đúng đơn đã có, không có đơn thứ hai\\
+Sinh viên hủy đúng lúc quán nhận & Một bên thành công; bên kia nhận mã 409 và thấy trạng thái thật\\
+Hai điện thoại của quán cùng bấm hoàn tất & Hoàn tất một lần, một bên nhận mã 409\\
+Mất mạng khi đang theo dõi đơn & Vẫn xem được dữ liệu cũ, tự cập nhật 4 giây sau khi có mạng\\
+Thông báo đẩy trên Android 13 và 15 & Bốn lần đo từ 1,4 đến 3,7 giây\\
+Cài bản mới đè lên bản cũ & Giữ nguyên phiên đăng nhập\\
+Từ chối quyền thông báo & Đặt món bình thường, xem cập nhật trong hộp thông báo\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tích hợp và triển khai tự động}
+Mỗi thay đổi đi qua một chuỗi tự động từ mã nguồn tới máy chủ và tệp cài đặt (Hình~\ref{fig:cicd}).
+
+\begin{figure}[!htbp]\centering
+\exc{14-ci-cd}
+\caption{Chuỗi tích hợp và triển khai}\label{fig:cicd}
+\end{figure}
+
+Trong 200 lần chạy gần nhất tính tới 25/12/2026, bước kiểm tra thành công 116 lần và bị hủy 10 lần do có commit mới hơn; triển khai API thành công 17, thất bại 1; đóng gói APK thành công 31, thất bại 1. Thời gian trung bình là 2 phút 27 giây cho kiểm tra, 1 phút 48 giây cho triển khai và gần 10 phút cho APK. Vì đóng gói chậm hơn hẳn nên nhóm không chạy bước này cho từng PR.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\textwidth]{actions.jpg}
+\caption{Các lần chạy gần nhất trên GitHub Actions}\label{fig:actions}
+\end{figure}
+
+\subsection{Máy chủ}
+API chạy tại \url{https://api.campusbite.thoint.site/api/v1}, tài liệu tương tác ở endpoint \code{/docs}. Máy chủ và cơ sở dữ liệu nằm trong hai container có giới hạn bộ nhớ; cơ sở dữ liệu không mở ra Internet (Hình~\ref{fig:vps}). Nhóm giới hạn khóa triển khai trên GitHub chỉ được chạy đúng một kịch bản, và kịch bản đó chỉ nhận commit thuộc nhánh chính. Mỗi phản hồi kèm mã commit đang chạy, nhờ vậy ngày 25/12/2026 nhóm xác nhận được máy chủ đang chạy đúng commit mới nhất \code{103100f}.
+
+\begin{figure}[!htbp]\centering
+\exc{15-trien-khai}
+\caption{Mô hình triển khai trên máy chủ}\label{fig:vps}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.86\textwidth]{swagger.jpg}
+\caption{Tài liệu API trên máy chủ đang chạy}\label{fig:swagger}
+\end{figure}
+
+\subsection{Phát hành}
+Nhóm đã phát hành ba bản chính thức và luôn có một bản thử build từ nhánh chính (Bảng~\ref{tab:release}). Mỗi bản chính thức gắn với một thẻ phiên bản trên Git, nên từ tệp APK luôn tìm lại được đúng mã nguồn đã tạo ra nó.
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Các bản đã phát hành}\label{tab:release}
+\begin{tabularx}{\textwidth}{@{}L{1.9cm}L{2.6cm}L{1.9cm}L{1.9cm}Y@{}}
+\toprule \textbf{Bản} & \textbf{Ngày} & \textbf{Commit} & \textbf{Kích thước} & \textbf{Nội dung chính}\\ \midrule
+v0.1.0 & 22/12/2026 & \texttt{e6258c2} & 78,3 MB & MVP trọn luồng hai vai trò\\
+v0.2.0 & 24/12/2026 & \texttt{a626662} & 78,4 MB & Mã đơn ngắn, chống chạm đúp, nhắc thanh toán, công tắc nhận đơn, đăng ký sinh viên\\
+v0.3.0 & 25/12/2026 & \texttt{ea57cb0} & 79,5 MB & Đăng ký quán và thực đơn (\gh{91}), giao diện chuẩn di động (\gh{94}), bộ logo/icon mới (\gh{95}), sửa màu nút Android (\gh{96}), huy hiệu và màu trạng thái đơn quán (\gh{93})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+APK hỗ trợ Android 7.0 (API 24) trở lên, bao gồm Android 13 (API 33) theo yêu cầu, và nhắm tới API 36. Mã kiểm tra SHA-256 của bản phát hành \code{v0.3.0} (trùng với tệp \code{campusbite.apk.sha256} trên GitHub Releases) là \texttt{e3b468520a6d5381303c780d259d283f934e33af145e6afc4a2f8b19c55c3f9d}.
+
+\textbf{Cài đặt.} Tải APK từ liên kết ở Chương~\ref{sec:links}, cho phép trình duyệt cài ứng dụng không rõ nguồn gốc khi Android hỏi, rồi mở CampusBite.
+
+\textbf{Tài khoản thử.} Thầy/Cô có thể tự đăng ký tài khoản sinh viên ngay ở màn đăng nhập hoặc tài khoản quán qua luồng 2 bước. Tài khoản quán mẫu \texttt{shop1@example.invalid} có sẵn dữ liệu; nhóm gửi mật khẩu riêng cho Thầy/Cô chứ không ghi trong báo cáo.
+
+\subsection{Hạn chế đã biết}
+\begin{itemize}
+  \item Thanh toán QR chưa chuyển tiền thật.
+  \item Đơn không tự hủy khi quán không trả lời.
+  \item Nhóm mới thử trên một mẫu điện thoại thật chạy Android 15; Android 13 mới thử trên máy ảo.
+  \item Chưa thử tải, nên nhóm chưa biết máy chủ chịu được bao nhiêu đơn cùng lúc.
+  \item Bản sao lưu nằm cùng ổ đĩa với máy chủ, nên mất ổ đĩa là mất cả hai. Khi quay về bản cũ, cấu trúc cơ sở dữ liệu không được quay lại theo.
+  \item Chưa thử với trình đọc màn hình.
+\end{itemize}

@@ -1,0 +1,151 @@
+\section{Bảng kiểm thử đầy đủ}\label{app:tests}
+Nhóm lưu ảnh và ghi chép của từng lần thử trong thư mục \code{docs/testing} của kho mã nguồn; bảng dưới đây tóm tắt lại. Máy ảo chạy Android 15 nếu không ghi khác. Các kịch bản trên điện thoại thật nằm ở Bảng~\ref{tab:real}.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{2.2cm}L{5.0cm}L{4.5cm}L{4.1cm}@{}}
+\caption{Kịch bản kiểm thử trên máy ảo}\label{tab:alltests}\\
+\toprule \textbf{Hồ sơ} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế}\\ \midrule \endfirsthead
+\toprule \textbf{Hồ sơ} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế}\\ \midrule \endhead
+\bottomrule \endfoot
+\gh{19} & Xem quán đóng, món hết, món ẩn & Không thêm được; món ẩn không hiện & Đúng\\
+\gh{20} & Thêm món của quán khác & Hỏi trước khi thay giỏ & Đúng\\
+\gh{20} & Đóng hẳn ứng dụng rồi mở lại & Giỏ còn nguyên & Đúng\\
+\gh{23} & Đăng nhập sai; phiên bị thu hồi & Báo lỗi rõ; về màn đăng nhập & Đúng\\
+\gh{23} & Mở đường dẫn của vai khác & Bị đưa về khu của mình & Đúng\\
+\gh{26} & Tổng tiền thay đổi trước khi đặt & Không tạo đơn, hiện tổng mới & Đúng\\
+\gh{26} & Món vừa hết & Nêu tên món, cho sửa giỏ & Đúng\\
+\gh{26} & Mất câu trả lời rồi gửi lại & Một đơn & Đúng\\
+\gh{27} & Hai phiên của quán xử lý cùng đơn & Một bên thành công & Bên kia nhận 409, thấy trạng thái mới\\
+\gh{32} & Ba lượt đặt có kết quả biết trước (Android 13) & Số đo khớp & 1/0, 1/1, 1/1\\
+\gh{33} & Chạm đúp khi chuyển bước giao & Không nhảy hai bước & Hỏi xác nhận trước mốc kế\\
+\gh{34} & Đơn QR đủ vòng: báo chuyển, từ chối, báo lại, xác nhận & Hai phía khớp & Đúng\\
+\gh{35} & Thông báo đẩy (Android 13 và 15) & Hiện trong vài giây & 1,4; 1,7; 3,7; 1,6 giây\\
+\gh{35} & Từ chối quyền thông báo & Vẫn đặt được, còn hộp thông báo & Đúng\\
+\gh{36} & Cài v0.1.0 đè bản cũ & Giữ phiên đăng nhập & Đúng\\
+\gh{36} & Đơn tiền mặt năm bước trên hai máy & Khớp ở mỗi bước & Đúng; thông báo sau 2,7 giây\\
+\gh{36} & Số đo so với nhật ký máy & Khớp & 92 sự kiện khớp\\
+Nghiệm thu & Quán từ chối đơn & Sinh viên thấy lý do & Thấy sau 11 giây khi đang mở màn hình\\
+Nghiệm thu & Hủy và nhận cùng lúc & Một kết quả duy nhất & Đúng ở cả hai thứ tự\\
+Nghiệm thu & Hẹn 20 phút & Hai phía cùng giờ & Cùng hiện 20:13\\
+Nghiệm thu & Chạm ba lần liên tiếp & Một thao tác & Đúng\\
+Nghiệm thu & Mất mạng rồi có lại & Tự cập nhật & Sau 4 giây\\
+\gh{45} & Tìm ``dam da'' & Ra ``Trà sữa Đậm Đà'' & Đúng\\
+\gh{45} & Tìm từ không có & Màn trống có gợi ý & Đúng\\
+\gh{72} & Mã đơn mới ở mọi màn (Android 13) & Một dòng, 8 ký tự & Đúng\\
+\gh{73} & Chạm hai lần cách 0,2--0,8 giây & Không tạo đơn & 0 đơn ở cả bốn mốc\\
+\gh{73} & Cỡ chữ hệ thống lớn & Không mất nút, không cắt tiền & Đúng\\
+\gh{74} & Nhắc thanh toán, lưu và chia sẻ ảnh QR & Ảnh đủ thông tin & Đúng\\
+\gh{78} & Quán đóng, mở, mất mạng khi bật & Chỉ đổi khi máy chủ xác nhận & Đúng\\
+\gh{81} & Đăng ký thiếu trường, trùng email & Báo lỗi đúng ô & Đúng\\
+\end{longtable}
+\end{tabfont}
+
+\section{Phiếu thử nghiệm người dùng}\label{app:survey}
+\subsection*{Mẫu lời giới thiệu và đồng ý}
+\begin{quote}
+Nhóm mình đang đánh giá ứng dụng CampusBite, không đánh giá bạn. Bạn sẽ dùng ứng dụng khoảng 15 phút với dữ liệu thử, không trả tiền thật. Nhóm mình ghi thời gian, thao tác và ý kiến, không ghi tên hay số điện thoại. Bạn có thể dừng bất cứ lúc nào. Bạn đồng ý tham gia chứ?
+\end{quote}
+
+\subsection*{Câu hỏi sau khi làm xong nhiệm vụ}
+Các câu 1--6 chọn từ 1 (rất không đồng ý) đến 5 (rất đồng ý).
+\begin{enumerate}
+  \item Tôi đặt được món mà không cần ai giúp.
+  \item Tôi luôn biết đơn của mình đang ở bước nào.
+  \item Tôi biết mấy giờ nên xuống cổng nhận món.
+  \item Khi có vấn đề, ứng dụng cho tôi biết nên làm gì.
+  \item Nhìn chung, tôi hài lòng với ứng dụng.
+  \item Nếu quán tôi hay ăn có trên CampusBite, tôi sẽ dùng thay cho nhắn tin.
+  \item Chỗ nào làm bạn khựng lại hoặc khó chịu nhất?
+  \item Nếu chỉ được sửa một điều, bạn muốn sửa gì?
+\end{enumerate}
+
+\subsection*{Phiếu ghi cho từng người}
+Dữ liệu dưới đây do người tham gia tự báo cáo sau khi dùng v0.2.0 ngày 25/12/2026. Khác với mẫu giới thiệu ở trên, đợt này không ghi thời gian thao tác; không có số giây để điền. Ký hiệu: \textbf{Đ} = tự làm được; \textbf{MP} = một phần, mở được theo dõi nhưng thiếu giờ dự kiến để canh xuống cổng; \textbf{KT} = không thử. Không có người hướng dẫn thao tác.
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Kết quả từng người tham gia (đã ẩn danh)}\label{tab:participants}
+\begin{tabularx}{\textwidth}{@{}L{0.7cm}L{4.1cm}*{5}{L{0.65cm}}Y@{}}
+\toprule \textbf{Mã} & \textbf{Đặc điểm và thiết bị} & \textbf{T1} & \textbf{T2} & \textbf{T3} & \textbf{T4} & \textbf{T5} & \textbf{Khó khăn chính}\\ \midrule
+P1 & SV năm 1; Galaxy A06, 4/128 GB, Android 14 & Đ & Đ & MP & Đ & KT & Chữ xám nhỏ; chi tiết món bị cắt; quán trùng\\
+P2 & SV năm 4; Redmi Note 14 5G, 6/128 GB, Android 14 & Đ & Đ & MP & Đ & KT & Chọn lại điểm nhận; thiếu thông tin tới cổng; quán trùng\\
+P3 & SV năm 3 CNTT; Galaxy A55 5G, 8/256 GB, Android 15 & Đ & Đ & MP & Đ & KT & Điểm nhận chưa chọn; tổng tiền lặp; cắt chữ và mất dấu\\
+P4 & SV năm 2; Redmi Note 14 Pro+ 5G, 8/256 GB, Android 15 & Đ & Đ & MP & Đ & KT & Quán trùng, ảnh mặc định; mất dấu; bố cục đăng nhập\\
+P5 & SV năm 2; Galaxy A56 5G, 8/256 GB, Android 15 & Đ & Đ & MP & Đ & Đ & Thiếu giờ lúc chờ nhận; chữ trạng thái mờ\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Điểm gốc của 6 câu cảm quan, theo đúng thứ tự phiếu}\label{tab:surveyscores}
+\begin{tabularx}{\textwidth}{@{}L{1.4cm}YYYYYY@{}}
+\toprule \textbf{Mã} & \textbf{Câu 1} & \textbf{Câu 2} & \textbf{Câu 3} & \textbf{Câu 4} & \textbf{Câu 5} & \textbf{Câu 6}\\ \midrule
+P1 & 4 & 4 & 3 & 2 & 3 & 3\\
+P2 & 4 & 4 & 3 & 2 & 3 & 4\\
+P3 & 4 & 4 & 2 & 2 & 3 & 4\\
+P4 & 4 & 4 & 3 & 2 & 3 & 4\\
+P5 & 3 & 4 & 2 & 2 & 3 & 3\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Ghi chép nhiệm vụ}
+\begin{itemize}
+  \item \textbf{T1:} cả 5 tự cài và đăng ký, không ghi nhận lỗi. P1 thử thiếu email và mật khẩu; ứng dụng lần lượt báo ``Email chưa đúng định dạng.'' và ``Nhập mật khẩu.''
+  \item \textbf{T2:} cả 5 đặt được 2 món tiền mặt tại Cổng B2. Đơn P1 \code{CB3297ND}, ghi lúc 21:08, gồm Bún bò đặc biệt 55.000đ và Bún bò 49.000đ, phí giao 5.000đ, tổng 109.000đ; điểm nhận Cổng B2, KTX khu B. P2, P3 khựng vì phải chọn lại điểm nhận.
+  \item \textbf{T3:} P1, P3, P4 không thấy giờ dự kiến cho đơn tiền mặt. P2, P5 chỉ thấy ``Dự kiến đến lúc 21:46'' khi đơn đã ``Đang giao'', không thấy ở ``Chờ quán nhận''.
+  \item \textbf{T4:} cả 5 đặt được đơn QR và báo đã chuyển. P1 ghi đơn \code{CB4WHWHK}, 60.000đ, hiện ``Mã QR sẽ mở sau khi quán nhận đơn.''; với quán thử, đơn \code{CBDHZDF5}, 70.000đ, sau khi quán nhận thì có giờ dự kiến 21:46 và nút ``Xem mã QR''. Bấm ``Tôi đã chuyển khoản'' chuyển sang ``Đang kiểm tra thanh toán''. Không dùng kết quả này làm bằng chứng đã chuyển tiền thật.
+  \item \textbf{T5:} chỉ P5 thử. Quán nhận đơn với lựa chọn 15/20/30 phút, thấy ``Đang chuẩn bị'' và ``Giao dự kiến 21:46'', rồi bấm bắt đầu giao. Ở bước kiểm tra tiền, P5 đối chiếu mã \code{CBDHZDF5} và 70.000đ, xác nhận đã nhận tiền, báo đã tới điểm nhận và hoàn tất. Màn cuối hiện ``Đã giao thành công'', ``Hoàn tất lúc 21:35'', ``Đã thanh toán''. P1--P4 chỉ thử vai sinh viên.
+\end{itemize}
+
+Năm người thử độc lập trong cùng buổi tối, không bắt đầu và kết thúc đồng thời. Các mốc giờ tạo đơn, giờ dự kiến và giờ hoàn tất ở trên thuộc từng đơn cụ thể, không phải số đo thời gian làm nhiệm vụ.
+
+\subsection*{Kiểm tra cải tiến giờ dự kiến sau phản hồi}
+Sau đợt thử v0.2.0, nhóm sửa mã nguồn để danh sách và màn theo dõi đều hiện giờ ước tính tới cổng từ trạng thái chờ quán nhận. Giờ ban đầu là 30 phút từ lúc đặt và có nhãn chưa được quán xác nhận, không phải cam kết thời gian giao. Khi quán nhận đơn, giờ quán hẹn thay thế mốc ban đầu. Nếu đã qua mốc dự kiến, phần hiển thị báo chờ quán cập nhật thay vì tự đẩy giờ về sau; khi đơn đã tới điểm nhận hoặc đã đóng thì không hiển thị ETA nữa.
+
+Nhóm chạy 26 kiểm thử liên quan đến theo dõi, danh sách, màn đơn và đặt món: cả 26 đều đạt. Các trường hợp gồm tiền mặt và QR đang chờ nhận, giữ nguyên mốc khi tải lại, thay bằng giờ quán hẹn khi chuẩn bị/giao, qua nửa đêm, đúng mốc quá giờ, và đơn đã tới/hoàn tất/hủy/từ chối. Kiểm tra kiểu dữ liệu, quy tắc mã và định dạng cũng đạt. Nhóm kiểm tra thêm nội dung kết xuất từ thành phần giao diện thật qua React Native Web với dữ liệu kiểm soát; đây không phải kiểm tra APK hoặc bằng chứng thử lại với người dùng. Kết quả cảm quan P1--P5 phía trên vẫn giữ theo bản v0.2.0 đã thử.
+
+\subsection*{Phản hồi nguyên văn đã ẩn danh}
+\textbf{P1 -- chỗ khựng:}
+\begin{quote}
+Lúc mình xem lại đơn, giờ với mã đơn với phí giao là chữ xám nhỏ nằm rải rác, mình phải nhìn kỹ mới thấy, lại thêm mục 'Chi tiết món' bị cắt ở cuối màn. Ở trang Khám phá có 'Bếp KTX Khu B' lặp 2 lần với 2 trạng thái khác nhau, nhìn không rõ là quán nào nên mình khựng lại.
+\end{quote}
+\textbf{P1 -- muốn sửa một điều:}
+\begin{quote}
+Làm chữ trạng thái đơn, giờ nhận và tổng tiền to, đậm rõ hơn và giảm bớt chữ phụ ở màn Theo dõi đơn để nhìn một cái là hiểu ngay.
+\end{quote}
+
+\textbf{P2 -- chỗ khựng:}
+\begin{quote}
+Mình mở trang chủ đã bắt chọn điểm nhận nhưng vào quán vẫn thấy 'Điểm nhận: chưa chọn', xuống giỏ phải bấm 'Chọn điểm nhận' thêm lần nữa; bảng chọn chỉ có Cổng A/Cổng B2 mà không có khoảng cách hay thời gian tới cổng. Danh sách quán còn lặp 'Bếp KTX Khu B' 3 lần (2 lần tạm đóng), nhìn như dữ liệu lỗi và chiếm chỗ quán đang mở.
+\end{quote}
+\textbf{P2 -- muốn sửa một điều:}
+\begin{quote}
+Hiện giờ dự kiến tới cổng ngay sau khi đặt, kể cả lúc 'Chờ quán nhận', thay vì chỉ hiện 'Dự kiến đến lúc 21:46' khi đơn đã 'Đang giao'.
+\end{quote}
+
+\textbf{P3 -- chỗ khựng:}
+\begin{quote}
+Màn Xác nhận đơn vẫn ghi 'Điểm nhận: chưa chọn', tổng tiền bị lặp 3 lần ('Tổng thanh toán 109.000đ' trong body và 'Tổng cộng 109.000đ' ở footer) mà nút chính lại là 'Chọn điểm nhận', đúng kiểu thiếu bước bắt buộc; thêm nữa trang chủ lặp 'Bếp KTX Khu B' và tab 'Đang giao' ở shop\_orders bị cắt chữ, tên món mất dấu ('Com tam sui nuong') nên nhìn là thấy thiếu polish.
+\end{quote}
+\textbf{P3 -- muốn sửa một điều:}
+\begin{quote}
+Bắt buộc chọn điểm nhận ngay từ trang chủ/quán trước khi vào giỏ, rồi chốt 1 nhãn tổng tiền duy nhất và đồng bộ ETA lên cả tracking\_full.
+\end{quote}
+
+\textbf{P4 -- chỗ khựng:}
+\begin{quote}
+Trang chủ làm mình khựng nhất vì 'Bếp KTX Khu B' lặp tới 3 card giống hệt nhau, trong khi chỉ card Bún bò O Xuân có ảnh thật còn lại là icon bát mì placeholder; thêm vào đó lúc xem đơn ở shop\_orders và completed\_final, tên món/tên khách bị mất dấu ('Com tam sui nuong', 'Hoang Van Em') giữa phần UI có dấu đầy đủ, nhìn thiếu chỉn chu. Màn đăng nhập cũng để khoảng trắng quá lớn giữa nút Đăng nhập và link Đăng ký nên tổng thể bị lệch trên.
+\end{quote}
+\textbf{P4 -- muốn sửa một điều:}
+\begin{quote}
+Dọn lại phần hình ảnh ở trang chủ: bỏ card trùng và thay toàn bộ placeholder bằng ảnh món thật cùng tỉ lệ để app hết cảm giác demo.
+\end{quote}
+
+\textbf{P5 -- chỗ khựng:}
+\begin{quote}
+Lúc đơn mới ở 'Chờ quán nhận' mình không thấy giờ dự kiến xuống cổng, chỉ khi sang 'Đang giao' mới hiện 'Dự kiến đến lúc 21:46', nên không biết canh giờ ra cổng; chữ xám ở bước chưa tới và nhãn 'Chờ quán nhận' khá mờ, nhìn trên máy hơi khó.
+\end{quote}
+\textbf{P5 -- muốn sửa một điều:}
+\begin{quote}
+Hiện ngay giờ dự kiến tới cổng ở cả trạng thái 'Chờ quán nhận' và phóng to chữ trạng thái để liếc là thấy.
+\end{quote}

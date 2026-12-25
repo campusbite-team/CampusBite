@@ -1,0 +1,16 @@
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+
+CampusBite là ứng dụng Android giúp sinh viên ở ký túc xá và khu trọ quanh Làng Đại học đặt món từ các quán gần trường, theo dõi đơn qua năm mốc trạng thái và nhận món tại một điểm hẹn cố định. Chủ quán dùng chung ứng dụng đó để nhận đơn, báo thời gian, giao hàng và kiểm tra tiền chuyển khoản. Vấn đề rõ nhất mà nhóm ghi nhận qua khảo sát là 9 trên 12 sinh viên trả lời hợp lệ không biết khi nào món đến.
+
+Tính đến ngày 25/12/2026, luồng chính đã chạy trọn vẹn giữa hai vai trò trên máy chủ thật, từ lúc đặt món tới lúc hoàn tất, với cả tiền mặt và chuyển khoản QR thử nghiệm. Nhóm đã phát hành hai phiên bản (v0.1.0 và v0.2.0) dưới dạng một tệp APK, tiếp tục hoàn thiện giao diện chuẩn di động (\gh{94}) cùng bộ nhận diện thương hiệu mới trên nhánh chính, kèm quy trình tự động kiểm tra, đóng gói và triển khai. Trong báo cáo này, nhóm trình bày sản phẩm, cách xây dựng, quy trình làm việc, kết quả kiểm thử và những điểm còn thiếu.
+
+Ba kết quả chính nhóm đạt được:
+\begin{itemize}
+  \item \textbf{Không tạo đơn trùng.} Mất mạng giữa lúc gửi, bấm nút ba lần liên tiếp hay mở lại ứng dụng đều chỉ tạo một đơn. Nhóm đã kiểm tra lại trên điện thoại thật ngày 25/12/2026.
+  \item \textbf{Thông báo đến nhanh.} Trên điện thoại Samsung chạy Android 15, năm lần đo cho thời gian từ khi đơn đổi trạng thái tới khi thông báo hiện là 2,4 đến 3,3 giây.
+  \item \textbf{Phát hành lặp lại được.} Mỗi thay đổi trên nhánh chính tự động qua kiểm tra, tự động triển khai lên máy chủ và tự động hoàn tác (rollback) nếu máy chủ không vượt qua kiểm tra sức khỏe (health check).
+\end{itemize}
+
+Ba điểm nhóm chưa hoàn thiện: mã QR mới là dữ liệu thử nghiệm nên chưa chuyển được tiền thật; một số chức năng như báo cáo doanh thu chi tiết, quên mật khẩu và tải ảnh món trực tiếp từ thư viện điện thoại chưa có; và giờ dự kiến nhận món chưa rõ ở giai đoạn chờ quán nhận. Trong đợt thử v0.2.0 ngày 25/12/2026, cả 5 sinh viên tự đăng ký và đặt được đơn tiền mặt, đơn QR, nhưng cả 5 đều thiếu thông tin để canh giờ xuống cổng ngay sau khi đặt. Đợt thử không ghi thời gian thao tác, nên chưa xác minh được mục tiêu đặt món trong 2 phút; kết quả chi tiết ở Mục~\ref{sec:usertest}.
+\clearpage

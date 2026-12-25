@@ -1,0 +1,32 @@
+\section{Khai báo sử dụng AI và đóng góp}\label{sec:ai}
+
+\subsection{Mức độ sử dụng AI}
+Nhóm khai báo minh bạch mức độ sử dụng công cụ AI cho từng hạng mục phát triển phần mềm, kiểm thử và tài liệu kỹ thuật theo bốn mức quy định của môn học (L0--L3). Phần công việc do sinh viên chủ trì gồm xác định bài toán, khảo sát, thiết kế giao diện, quyết định phạm vi và công nghệ, đặt tiêu chí nghiệm thu, vận hành máy chủ, kiểm tra và chạy thử nghiệm thu từng phần. Chi tiết theo từng issue được lưu tại tệp \code{AI_ASSISTANCE.md} trong kho mã nguồn.
+
+\subsection{Bảng khai báo}
+Bảng~\ref{tab:ai} trình bày chi tiết công cụ, mức độ đóng góp của AI, phần sinh viên thực hiện và phương thức kiểm chứng cho từng hạng mục.
+
+\begin{tabfont}
+\begin{longtable}{@{}L{3.1cm}L{2.7cm}L{4.3cm}L{5.6cm}@{}}
+\caption{Khai báo sử dụng AI và đóng góp (AI Usage and Contribution Statement)}\label{tab:ai}\\
+\toprule \textbf{Hạng mục (người phụ trách)} & \textbf{Công cụ, mức} & \textbf{Phần AI làm} & \textbf{Phần sinh viên làm và cách kiểm chứng}\\ \midrule \endfirsthead
+\toprule \textbf{Hạng mục (người phụ trách)} & \textbf{Công cụ, mức} & \textbf{Phần AI làm} & \textbf{Phần sinh viên làm và cách kiểm chứng}\\ \midrule \endhead
+\bottomrule \endfoot
+Ý tưởng, khảo sát, phạm vi MVP (cả nhóm) & Không dùng AI, L0 & Không & Nhóm tự thiết kế và chạy khảo sát (14 phản hồi, 12 hợp lệ), phân tích nhu cầu, chọn năm mốc trạng thái, quyết định loại GPS và đánh giá.\\
+Thiết kế Figma và bộ nhận diện (cả nhóm) & AI hỗ trợ rà soát, L1 & Gợi ý rà soát tính nhất quán màu sắc, khoảng cách và kích thước vùng chạm & Cả nhóm tự xây dựng wireframe, design system, prototype Figma từ Assignment 2 và cung cấp bộ nhận diện thương hiệu; tự đối chiếu giữa bản thiết kế và ứng dụng.\\
+Đặc tả OpenAPI, khung dự án, CI (Thời) & Codex, L3 & Soạn đặc tả, cấu hình, kiểm thử đầu tiên & Chọn công nghệ, cách cấp tài khoản, quy trình thử QR, phí giao theo quán; kiểm tra qua CI.\\
+Ứng dụng: đăng nhập, khám phá, giỏ, đặt đơn, tìm quán, đăng ký, thực đơn (Thời) & Claude Code, L3 & Viết phần lớn mã nguồn, kiểm thử đơn vị và kịch bản chạy trên máy ảo & Đặt yêu cầu bám Figma, chọn hướng xử lý, duyệt PR và kiểm tra luồng trên Android.\\
+Cơ sở dữ liệu (Nam) & Codex, L3 & Lược đồ, dữ liệu mẫu, API ban đầu & Tự dựng môi trường, chạy migration, kiểm thử API bằng Swagger và PowerShell, xác minh dữ liệu sau khi khởi động lại.\\
+Phân quyền, đặt đơn, vòng đời đơn (Nam) & Codex, L3 & Phần lớn mã nguồn và kiểm thử tích hợp & Quyết định thứ tự làm và phạm vi, chỉnh sửa theo góp ý PR, kiểm thử tích hợp cùng ứng dụng.\\
+Lịch sử, theo dõi, thông báo, đo lường (Minh) & Codex, L3 & Phần lớn mã nguồn, kiểm thử, hướng dẫn cấu hình đo & Chọn issue, bổ sung ca thử còn thiếu, rà soát cùng nhóm trên Android.\\
+Màu trạng thái và số đơn chờ của quán (Minh) & Codex, L1 & Chỉ vị trí tệp/API, góp ý khi đọc mã và chẩn đoán lỗi hiển thị & Trực tiếp thử vai quán với người dùng, thiết kế và tự viết mã phân nhóm màu, badge số chờ và sửa lỗi giữ tab khi tải tài khoản thất bại.\\
+Trang giới thiệu sản phẩm và Poster A0 (Minh) & Không dùng AI, L0 & Không & Thiết kế và cập nhật trang giới thiệu cùng tệp PDF Poster A0 từ ảnh chụp thật và bộ nhận diện của nhóm.\\
+Thực đơn, tiếp nhận đơn, QR, giao đơn (Tính) & Codex, Antigravity, L3 & Phần lớn mã nguồn ban đầu & Tự kiểm thử màn bật/tắt món, sửa theo góp ý ở các PR, kiểm thử luồng trên Android.\\
+Máy chủ, triển khai, phát hành, đăng ký quán (Thời) & Claude Code, L3 & Kịch bản triển khai, quy trình phát hành APK và luồng đăng ký quán & Chọn VPS và CI trên GitHub, cấp máy chủ, tên miền, khóa ký, cấu hình Firebase và Expo; xác minh bản chạy thực tế.\\
+Cải tiến giao diện chuẩn di động và bộ nhận diện thương hiệu (Thời) & Antigravity (Gemini), L2 & Rà soát anti-pattern giao diện, tái cấu trúc điều hướng, gộp màn Xác nhận đơn và cấu hình prebuild icon/splash & Trực tiếp kiểm tra từng màn hình trên Android, chỉ ra lỗi hiển thị thực tế (tab bar, câu chữ QR, 5 màn còn tồn đọng), cung cấp bộ brand assets và duyệt hợp nhất.\\
+Kiểm thử trên điện thoại thật (Thời, cả nhóm) & Claude Code, Antigravity, L1 & Gợi ý danh sách kịch bản kiểm thử biên (mất mạng, chạm đúp, buộc dừng) và hỗ trợ tổng hợp bảng kết quả & Nhóm cài APK trực tiếp lên Samsung Galaxy S24+, thực hiện 12 kịch bản R1--R12 trên máy chủ thật, ghi nhận lỗi R11--R12 và xác minh lại sau khi sửa.\\
+Thử nghiệm với người dùng ngoài nhóm (cả nhóm) & Không dùng AI, L0 & Không & Nhóm tự mời tối thiểu 5 sinh viên ngoài nhóm, trực tiếp quan sát thao tác, đo thời gian thực hiện T1--T5 và ghi chép phản hồi.\\
+Đánh giá sản phẩm, kết luận và hướng phát triển — Mục 6.5--6.7 (cả nhóm) & Claude Code, Antigravity, L1 & Hỗ trợ soát lỗi diễn đạt và bố cục trình bày & Nhóm tự tổng hợp nhận định, đối chiếu tiêu chí thành công và viết lại kết luận, hạn chế theo kết quả thực tế.\\
+Soạn thảo các chương báo cáo còn lại (cả nhóm) & Claude Code, Antigravity, L2 & Hỗ trợ dựng khung nháp, vẽ sơ đồ minh họa và rà soát tính nhất quán & Mỗi thành viên rà soát, chỉnh sửa đáng kể phần nội dung kỹ thuật mình phụ trách và đối chiếu với mã nguồn, số liệu thực tế.\\
+\end{longtable}
+\end{tabfont}

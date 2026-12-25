@@ -1,0 +1,101 @@
+\usepackage[utf8]{vietnam}
+% Font, lề, đầu trang và bìa theo template báo cáo HCMUT của nhóm
+\usepackage[left=2cm,right=2cm,bottom=2cm,top=3.5cm,headsep=0.9cm,headheight=32pt]{geometry}
+\usepackage{setspace}
+% Cỡ chữ 14pt như \changefontsizes{14pt} trong template
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{14}{17}}
+\renewcommand\small{\@setfontsize\small{12.6}{15.2}}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{11.2}{13.5}}
+\renewcommand\scriptsize{\@setfontsize\scriptsize{9.8}{11.8}}
+\renewcommand\tiny{\@setfontsize\tiny{7}{8.5}}
+\renewcommand\large{\@setfontsize\large{16}{20}}
+\renewcommand\Large{\@setfontsize\Large{19}{23}}
+\renewcommand\LARGE{\@setfontsize\LARGE{23}{28}}
+\makeatother
+\AtBeginDocument{\normalsize}
+\usepackage{lastpage}
+\usepackage{graphicx,xcolor,array,booktabs,tabularx,longtable,multirow,float}
+\usepackage{colortbl}
+\usepackage{enumitem,caption,titlesec,fancyhdr,listings,amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{url}
+\usepackage[unicode,colorlinks=true,linkcolor=black,urlcolor=brand,citecolor=brand]{hyperref}
+
+% ===== Thông tin nhóm, sửa ở đây =====
+\newcommand{\GroupName}{L01\_Bo4SiuuuDang}
+\newcommand{\CourseName}{PHÁT TRIỂN ỨNG DỤNG DI ĐỘNG}
+\newcommand{\Lecturer}{Hoàng Lê Hải Thanh}
+
+\graphicspath{{img/}{./}}
+\definecolor{brand}{HTML}{425B9A}
+\definecolor{sky}{HTML}{76C0EC}
+\definecolor{cream}{HTML}{FFF6DC}
+\definecolor{ink}{HTML}{223052}
+\definecolor{ok}{HTML}{007A53}
+\definecolor{warn}{HTML}{8A4B08}
+\definecolor{bad}{HTML}{B42318}
+
+% Chỗ chưa có dữ liệu. Tìm "\todo" để thấy hết.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[CẦN BỔ SUNG\if\relax\detokenize{#1}\relax\else: #1\fi]}}}
+
+% Mã nguồn trong dòng, tự ngắt được ở nhiều ký tự.
+\DeclareUrlCommand\code{\urlstyle{tt}\def\UrlFont{\ttfamily\small}}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\-\do\_\do\.\do\/\do\a\do\e\do\i\do\o\do\u\do\n\do\r\do\s\do\t}
+\makeatother
+\newcommand{\gh}[1]{\href{https://github.com/campusbite-team/CampusBite/issues/#1}{\##1}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{8pt}\setlength{\LTpost}{8pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt}
+\onehalfspacing
+\setlist{itemsep=2pt,topsep=2pt,parsep=2pt}
+\emergencystretch=3em
+\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{ink}}{\thesubsubsection}{0.6em}{}
+\captionsetup{font={small,stretch=1.1},labelfont=bf}
+\setcounter{tocdepth}{2}
+\newcommand{\sectionbreak}{\clearpage}
+% Cho hình và bảng trôi nhẹ để trang không bị trống
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.08}\renewcommand{\floatpagefraction}{.75}
+\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{5}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\raisebox{-3mm}{\includegraphics[height=10mm]{logobk.png}}\hspace{2mm}%
+  \begin{tabular}{@{}l@{}}\footnotesize\ttfamily\bfseries TRƯỜNG ĐẠI HỌC BÁCH KHOA - ĐHQG-HCM\\[-2pt]
+  \footnotesize\ttfamily\bfseries KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\end{tabular}}
+\fancyfoot[L]{\scriptsize\ttfamily Assignment 3 - Phát triển ứng dụng di động\\ Niên khóa 2026-2027}
+\fancyfoot[R]{\scriptsize\ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,rulecolor=\color{brand!40},
+  backgroundcolor=\color{black!2},breaklines=true,columns=fullflexible,keepspaces=true,
+  aboveskip=8pt,belowskip=8pt,xleftmargin=4pt,xrightmargin=4pt}
+
+% Ảnh màn hình: \shot[bề rộng]{tệp}{chú thích}
+\newcommand{\shot}[3][0.225]{\begin{minipage}[t]{#1\textwidth}\centering
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{black!25}{white}{\includegraphics[width=0.97\linewidth]{#2}}}\\[3pt]
+  {\footnotesize\setstretch{1}#3\par}\end{minipage}}
+
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+\newcommand{\Done}{\textcolor{ok}{\textbf{Hoàn thành}}}
+\newcommand{\Part}{\textcolor{warn}{\textbf{Một phần}}}
+\newcommand{\Plan}{\textcolor{bad}{\textbf{Chưa làm}}}
+
+% Bảng: chữ nhỏ, giãn dòng đơn
+\newenvironment{tabfont}{\begingroup\footnotesize\setstretch{1.05}}{\par\endgroup}
+\newcommand{\tabset}{\footnotesize\setstretch{1.05}}
+% Sơ đồ Excalidraw, tệp nguồn nằm trong diagrams/
+\newcommand{\exc}[2][\textwidth]{\includegraphics[width=#1]{diagrams/#2.png}}

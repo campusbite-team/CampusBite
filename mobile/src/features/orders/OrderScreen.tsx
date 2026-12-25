@@ -19,6 +19,7 @@ import { confirmAction } from '../../shared/ui/dialog';
 import { MAX_LINES, useCart } from '../../stores/cart';
 import { PushPrompt } from '../notifications/PushPrompt';
 import { menu, restaurant } from '../restaurants/model';
+import { OrderEta } from './OrderEta';
 import { OrderPayment } from './OrderPayment';
 import OrderTracking from './OrderTracking';
 import { cancelOrder, isMissingOrder, isTransitionConflict, orderDetail } from './api';
@@ -269,18 +270,15 @@ export default function OrderScreen({ id, userId }: { id: string; userId: string
 
 /** Trạng thái, giờ dự kiến và lý do từ chối (nếu có). */
 function OrderHeading({ order }: { order: Order }) {
-  const { status, etaAt } = order;
+  const { status } = order;
   const reason = order.history[order.history.length - 1].reason;
-  const arriving = status === 'PREPARING' || status === 'DELIVERING';
   return (
     <View style={{ gap: space.sm }}>
       <View accessibilityLiveRegion="polite">
         <AppText accessibilityRole="header" style={s.title}>
           {statusLabels[status]}
         </AppText>
-        {arriving && etaAt && (
-          <AppText variant="section">Dự kiến đến lúc {formatTime(etaAt)}</AppText>
-        )}
+        <OrderEta order={order} />
         <AppText style={s.caption} selectable>
           Đơn #{order.code}
         </AppText>

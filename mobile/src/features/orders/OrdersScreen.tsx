@@ -12,6 +12,7 @@ import { ScreenHeader } from '../../shared/ui/ScreenHeader';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { StateView } from '../../shared/ui/StateView';
 import { useCurrentUser } from '../auth/session';
+import { OrderEta } from './OrderEta';
 import { orderList } from './api';
 import { detailLabels, groups, newestOrders, type Group, type Order } from './model';
 import { Feedback, Status, s } from './ui';
@@ -111,6 +112,7 @@ function OrderCard({ order }: { order: Order }) {
       <AppText numberOfLines={2} style={s.body}>
         {order.items.map((i) => i.quantity + ' × ' + i.name).join(', ')}
       </AppText>
+      <OrderEta order={order} />
       <View style={[s.line, s.row]}>
         <AppText variant="section" color={colors.brand}>
           {formatVnd(order.total)}

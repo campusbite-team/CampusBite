@@ -1,0 +1,120 @@
+\section{Trải nghiệm người dùng}
+
+Ảnh ứng dụng trong Mục~\ref{sec:student} và~\ref{sec:shop} là ảnh chụp ngày 25/12/2026 trên điện thoại Samsung Galaxy S24+ (SM-S926U, Android 15), bản phát hành chính thức \code{v0.3.0} (commit \code{ea57cb0}), kết nối máy chủ thật. Tên, số điện thoại và đơn hàng là dữ liệu thử.
+
+\subsection{Luồng của sinh viên}\label{sec:student}
+Sinh viên đi từ mở ứng dụng tới đặt xong qua các bước: khám phá quán, xem thực đơn quán, xác nhận đơn và theo dõi đơn (Hình~\ref{fig:stu1}). Ở đợt hoàn thiện giao diện di động (\gh{94}), nhóm đã gộp màn giỏ hàng và màn thanh toán thành một màn ``Xác nhận đơn'' thống nhất, ghim cố định thanh vị trí, tìm kiếm và bộ lọc (``Đang mở'', ``Miễn phí giao'') trên đầu màn Khám phá, hỗ trợ vuốt để đóng các bảng chọn từ đáy (bottom sheet) và dùng nút sao chép gọn kèm thông báo nổi (Toast) ở màn QR. Hình~\ref{fig:flowstu} mô tả luồng màn hình đầy đủ, gồm cả các nhánh khi có sự cố.
+
+\begin{figure}[!htbp]\centering
+\exc{11-luong-sinh-vien}
+\caption{Luồng màn hình của sinh viên}\label{fig:flowstu}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\shot{p30-discover}{(a) Khám phá}\hfill\shot{p32-shop-bunbo}{(b) Chi tiết quán}\hfill\shot{p37-cart}{(c) Chọn điểm nhận}\hfill\shot{p38-checkout}{(d) Xác nhận đơn}
+\caption{Từ chọn quán tới đặt đơn}\label{fig:stu1}
+\end{figure}
+
+Có ba chi tiết nhóm chú ý khi làm luồng này:
+\begin{itemize}
+  \item \textbf{Điểm hẹn luôn hiện} ở đầu mỗi màn chọn món, vì chọn nhầm cổng là lỗi tốn công nhất với cả hai bên.
+  \item \textbf{Số tiền nằm ngay trên nút bấm} (``Đặt đơn · 57.000đ''), nên người dùng thấy tổng tiền ở đúng lúc quyết định.
+  \item \textbf{Tìm quán không cần gõ dấu}, vì gõ dấu bằng một tay trên điện thoại rất chậm.
+\end{itemize}
+
+Sau khi đặt, màn theo dõi trả lời ba câu hỏi theo thứ tự quan trọng: đơn ở bước nào, mấy giờ đến, và tôi cần làm gì tiếp (Hình~\ref{fig:stu2}). Khi quán chưa nhận, việc duy nhất làm được là hủy. Khi quán đã nhận đơn chuyển khoản, khối ``Chưa thanh toán'' nằm trên cùng. Khi món đã tới, nút ``Gọi quán'' trở thành nút chính.
+
+\begin{figure}[!htbp]\centering
+\shot{p39-order-pending}{(a) Chờ quán nhận}\hfill\shot{p41-order-unpaid}{(b) Có giờ dự kiến, nhắc thanh toán}\hfill\shot{p42-qr}{(c) Thanh toán QR}\hfill\shot{p47-arrived}{(d) Món đã tới}
+\caption{Theo dõi đơn và thanh toán}\label{fig:stu2}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\shot{p46-push-arrived-3}{(a) Thông báo nổi khi đang ở ngoài ứng dụng}\hfill\shot{p59-notifications}{(b) Hộp thông báo}\hfill\shot{p55-history}{(c) Lịch sử}\hfill\shot{p56-receipt}{(d) Biên lai}
+\caption{Thông báo, lịch sử và biên lai}\label{fig:stu3}
+\end{figure}
+
+\subsection{Luồng của quán}\label{sec:shop}
+Công việc của quán chia làm hai phần: chuẩn bị một lần, rồi lặp lại cùng một chuỗi bước cho mỗi đơn (Hình~\ref{fig:flowshop}).
+
+\begin{figure}[!htbp]\centering
+\exc{12-luong-quan}
+\caption{Luồng công việc của quán}\label{fig:flowshop}
+\end{figure}
+
+Quán mới tự đăng ký rồi được dẫn qua đúng ba việc cần làm trước khi bán: thêm món, bật thông báo, bật nhận đơn (Hình~\ref{fig:shop1}). Quán bắt đầu ở trạng thái tạm đóng và chỉ hiện với sinh viên khi đã có món, để không ai đặt vào một quán trống.
+
+\begin{figure}[!htbp]\centering
+\shot{p02-role}{(a) Chọn vai trò}\hfill\shot{p05-shop-new}{(b) Quán vừa tạo}\hfill\shot{p08-menu}{(c) Thực đơn}\hfill\shot{p10-permission}{(d) Xin quyền thông báo}
+\caption{Quán mở tài khoản và chuẩn bị bán}\label{fig:shop1}
+\end{figure}
+
+Với mỗi đơn, màn hình chỉ hiện \textbf{một hành động chính} đúng với bước hiện tại, để người đang nấu không phải chọn (Hình~\ref{fig:shop2}). Ghi chú như ``Ít mỡ hành'' có nền màu riêng vì đây là thông tin dễ sót nhất. Nhận một đơn cần ba lần chạm: mở đơn, chọn số phút, bấm nhận.
+
+\begin{figure}[!htbp]\centering
+\shot{p14-shop-orders}{(a) Đơn chờ nhận}\hfill\shot{p16-shop-eta}{(b) Chọn thời gian rồi nhận}\hfill\shot{p17-shop-preparing}{(c) Một nút cho bước kế}\hfill\shot{p26-shop-reject}{(d) Từ chối phải có lý do}
+\caption{Tiếp nhận đơn}\label{fig:shop2}
+\end{figure}
+
+Những bước không quay lại được đều hỏi xác nhận: đã tới điểm hẹn, đã bàn giao và thu tiền, đã nhận tiền chuyển khoản (Hình~\ref{fig:shop3}). Hộp xác nhận hỏi bằng câu cụ thể (``Bạn đã tới Cổng B2 · KTX khu B?'') thay cho ``Bạn có chắc không?''.
+
+\begin{figure}[!htbp]\centering
+\shot{p18-shop-arrive-confirm}{(a) Xác nhận đã tới}\hfill\shot{p24-shop-check-money}{(b) Kiểm tra tiền; đơn mới hiện ở đầu màn}\hfill\shot{p20-shop-complete-confirm}{(c) Xác nhận bàn giao}\hfill\shot{p21-shop-completed}{(d) Hoàn tất}
+\caption{Giao hàng, kiểm tra tiền và hoàn tất}\label{fig:shop3}
+\end{figure}
+
+\subsection{Khi mọi thứ không suôn sẻ}
+Khi có lỗi, nhóm muốn màn hình luôn cho người dùng biết hai thông tin: \textbf{chuyện gì đã xảy ra với đơn hoặc giỏ của bạn}, và \textbf{bạn làm gì tiếp được}. Hình~\ref{fig:edge} và Bảng~\ref{tab:edge} cho thấy các tình huống chính.
+
+\begin{figure}[!htbp]\centering
+\shot{p51-offline-order}{(a) Mất mạng trước khi đặt}\hfill\shot{lost}{(b) Mất câu trả lời khi đang đặt*}\hfill\shot{soldout}{(c) Món vừa hết*}\hfill\shot{p58-rejected}{(d) Quán từ chối}
+\caption{Bốn tình huống lỗi. Ảnh có dấu * chụp trên máy ảo Android 15 ngày 22/12/2026.}\label{fig:edge}
+\end{figure}
+
+\begin{table}[!htbp]\centering\tabset
+\caption{Cách ứng dụng phản hồi khi gặp sự cố}\label{tab:edge}
+\begin{tabularx}{\textwidth}{@{}L{4cm}Y L{4cm}@{}}
+\toprule \textbf{Tình huống} & \textbf{Người dùng thấy} & \textbf{Lối đi tiếp}\\ \midrule
+Mất mạng khi xem đơn & Dữ liệu lần tải trước, kèm ghi chú chưa cập nhật được & Tự tải lại khi có mạng, hoặc Thử lại\\
+Mất mạng trước khi đặt & ``Đơn chưa được gửi, giỏ vẫn được giữ'' & Chạm để thử lại\\
+Không rõ đơn đã tạo chưa & Giải thích vì sao gửi lại không tạo đơn thứ hai & Gửi lại\\
+Giá đổi, món hết, quán đóng & Nêu đúng món hoặc đúng số tiền thay đổi & Sửa giỏ hoặc xác nhận giá mới\\
+Quán từ chối & Lý do cụ thể ở đầu màn & Chọn quán khác\\
+Hai người thao tác cùng lúc & Trạng thái thật của đơn & Làm tiếp theo trạng thái mới\\
+Hết phiên đăng nhập & Thông báo hết phiên, giỏ còn nguyên & Đăng nhập lại\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc điểm của thiết bị di động}
+\begin{itemize}
+  \item \textbf{Vòng đời.} Hệ điều hành có thể đóng ứng dụng bất cứ lúc nào. Nhóm thử buộc dừng ứng dụng trên máy thật khi giỏ có một món; mở lại vẫn thấy thanh ``Xem giỏ hàng'' (1 món, 42.000đ).
+  \item \textbf{Quyền.} Ứng dụng chỉ xin quyền thông báo khi người dùng bấm ``Bật thông báo'', sau khi đã giải thích lợi ích. Lưu ảnh QR trên Android 13 trở lên không cần quyền đọc thư viện.
+  \item \textbf{Vùng chạm và cỡ chữ.} Vùng chạm tối thiểu 48~dp. Nhóm đã thử màn thanh toán với cỡ chữ hệ thống lớn (\gh{73}).
+  \item \textbf{Bàn phím.} Ô nhập đang gõ được cuộn lên trên bàn phím; nhóm chỉ phát hiện lỗi bàn phím che ô nhập khi chạy trên Android, vì bản web không bị.
+\end{itemize}
+
+\subsection{Khác biệt so với thiết kế Figma}
+Nhóm giữ cấu trúc màn hình, màu và các thành phần giao diện đã thiết kế ở Assignment 2. Một số chỗ nhóm chủ động điều chỉnh cho phù hợp với ứng dụng di động thực tế (Hình~\ref{fig:figma}, Bảng~\ref{tab:figma}).
+
+\begin{figure}[!htbp]\centering
+\shot{fg-S01}{(a) Figma: Khám phá}\hfill\shot{p50-reopen}{(b) Ứng dụng}\hfill\shot{fg-S11}{(c) Figma: Món đã tới}\hfill\shot{p47-arrived}{(d) Ứng dụng}\\[10pt]
+\shot{fg-H03}{(e) Figma: Quán xác nhận đơn}\hfill\shot{p16-shop-eta}{(f) Ứng dụng}\hfill\shot{fg-H10}{(g) Figma: Báo cáo}\hfill\shot{p27-shop-report}{(h) Ứng dụng (Tài khoản)}
+\caption{Đối chiếu thiết kế và bản hiện thực}\label{fig:figma}
+\end{figure}
+
+\begin{tabfont}
+\begin{longtable}{@{}L{4.4cm}L{4.4cm}L{7.1cm}@{}}
+\caption{Khác biệt đáng kể giữa Figma và ứng dụng}\label{tab:figma}\\
+\toprule \textbf{Figma} & \textbf{Ứng dụng} & \textbf{Lý do}\\ \midrule \endfirsthead
+\toprule \textbf{Figma} & \textbf{Ứng dụng} & \textbf{Lý do}\\ \midrule \endhead
+\bottomrule \endfoot
+Bản đồ và thẻ người giao khi đang giao & Bản đồ tĩnh điểm hẹn cố định, dòng thời gian, giờ dự kiến, nút gọi quán & Chỉ hiển thị bản đồ tĩnh vị trí điểm hẹn cố định chứ không định vị GPS người giao, tránh gây hiểu nhầm có theo dõi vị trí thời gian thực.\\
+Sinh viên bấm ``Tôi đã nhận đủ món'' & Quán bấm hoàn tất sau khi bàn giao & Sinh viên dễ quên bấm khiến đơn treo mãi; quán là bên có động lực đóng đơn. Đổi lại, sinh viên chưa có cách báo thiếu món trong ứng dụng.\\
+Đếm ngược 5 phút rồi tự hủy đơn & Không tự hủy & \textbf{Thiếu sót.} Đơn mà quán không trả lời sẽ chờ mãi đến khi sinh viên tự hủy.\\
+Báo cáo doanh thu và món bán chạy & Tab Tài khoản quản lý quán và bộ đếm đơn hoàn tất ở màn Tổng quan & Thay màn giữ chỗ trống bằng màn Tài khoản hữu ích hơn; báo cáo doanh thu chi tiết để giai đoạn sau.\\
+Điểm đánh giá, khoảng cách, bộ lọc nhóm món & Không có & Không có nguồn dữ liệu thật; đánh giá đã bị loại khỏi phạm vi.\\
+Nút chuyển giữa giao diện khách và quán & Mỗi tài khoản một vai & Nút này chỉ phục vụ trình diễn prototype. Trong sản phẩm, vai trò gắn với quyền.\\
+Mã đơn \#8842 & Mã 8 ký tự như CBPENTMY & Mã phải duy nhất toàn hệ thống và khó đoán, nhưng vẫn đủ ngắn để gõ vào nội dung chuyển khoản.\\
+\end{longtable}
+\end{tabfont}
