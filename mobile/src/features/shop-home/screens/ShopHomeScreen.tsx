@@ -28,7 +28,6 @@ export default function ShopHomeScreen() {
     setRefreshing(true);
     try {
       if (await recheckNetwork()) {
-        await client.invalidateQueries({ queryKey: ['shop-overview'] });
         await client.invalidateQueries({ queryKey: ['shop-orders'] });
       }
     } finally {

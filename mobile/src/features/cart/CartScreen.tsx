@@ -36,15 +36,13 @@ import {
   MAX_QUANTITY,
   cartBlocker,
   orderTotals,
-  toOrderLines,
   useCart,
   type CartLine,
   type CartShop,
 } from '../../stores/cart';
-import { usePickupSelection } from '../../stores/pickup';
 import type { User } from '../auth/model';
 import { useCurrentUser } from '../auth/session';
-import { rejectionMessage, sameIntent } from '../checkout/placement';
+import { rejectionMessage } from '../checkout/placement';
 import { useCheckout } from '../checkout/useCheckout';
 import type { Order } from '../orders/model';
 import { usePickup, usePickupPoints } from '../pickup/usePickupPoints';
@@ -122,7 +120,6 @@ function ConfirmOrderContent({
   const remove = useCart((state) => state.remove);
   const add = useCart((state) => state.add);
   const attempt = useOrderAttempt((state) => state.attempt);
-  const selectedId = usePickupSelection((state) => state.selectedId);
 
   const shopQuery = useRestaurant(shop.id);
   const menuQuery = useMenu(shop.id);
@@ -142,14 +139,6 @@ function ConfirmOrderContent({
     onPlaced,
   });
   const { quote, sending, rejection, soldOut, paymentMethod } = checkout;
-
-  const resendable =
-    !!attempt &&
-    sameIntent(attempt.body, {
-      ...attempt.body,
-      pickupPointId: selectedId ?? '',
-      items: toOrderLines({ shop, lines }),
-    });
 
   const { refetch: refetchShop } = shopQuery;
   const { refetch: refetchMenu } = menuQuery;
@@ -314,7 +303,7 @@ function ConfirmOrderContent({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          {attempt?.body.restaurantId === shop.id && resendable && (
+          {attempt && (
             <NoticeCard
               icon="offline"
               title="Lần đặt trước chưa rõ kết quả"
