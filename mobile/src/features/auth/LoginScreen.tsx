@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type TextInput } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type TextInput } from 'react-native';
 import { classifyError } from '../../shared/api/errors';
-import { colors, radius, space, touchTarget } from '../../shared/theme';
+import { colors, space, touchTarget } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
-import { Icon } from '../../shared/ui/Icon';
 import { NoticeCard } from '../../shared/ui/NoticeCard';
 import { Screen } from '../../shared/ui/Screen';
 import { FormError, FormScroll } from '../../shared/ui/form';
@@ -14,6 +13,8 @@ import { TextField } from '../../shared/ui/TextField';
 import { checkCredentials, loginFailureMessage, EMAIL_MAX, type CredentialErrors } from './model';
 import { PasswordField } from './form';
 import { auth, useSession } from './session';
+
+const brandLogo = require('../../../assets/brand/logo-horizontal.png');
 
 /**
  * Đăng nhập chung cho sinh viên và quán. Không có nút chọn vai: server trả vai trò của tài khoản và
@@ -44,12 +45,14 @@ export default function LoginScreen({ registered }: { registered?: string }) {
     <Screen edges={['top', 'bottom']}>
       <FormScroll>
         <View style={s.brand}>
-          <View style={s.mark}>
-            <Icon name="menu" size={26} color={colors.onBrand} />
-          </View>
-          <AppText variant="heading" color={colors.brand}>
-            CampusBite
-          </AppText>
+          <Image
+            source={brandLogo}
+            resizeMode="contain"
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="CampusBite"
+            style={s.logo}
+          />
           <AppText color={colors.muted}>Đặt món Làng Đại học, nhận tại điểm hẹn.</AppText>
         </View>
 
@@ -127,14 +130,10 @@ export default function LoginScreen({ registered }: { registered?: string }) {
 
 const s = StyleSheet.create({
   brand: { gap: space.xs, paddingTop: space.xl },
-  mark: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.card,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.sm,
+  logo: {
+    width: 228,
+    height: 64,
+    marginBottom: space.xs,
   },
   form: { gap: space.lg },
   spacer: { flexGrow: 1 },

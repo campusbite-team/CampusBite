@@ -5,15 +5,25 @@ import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, AppState, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { auth, useSession } from '../src/features/auth/session';
 import { NotificationBridge } from '../src/features/notifications/NotificationBridge';
 import { ShopOrderScope } from '../src/features/shop-orders/components/ShopOrderAccess';
 import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
-import { colors } from '../src/shared/theme';
+import { colors, space } from '../src/shared/theme';
 import { DialogHost } from '../src/shared/ui/DialogHost';
 import { ToastHost } from '../src/shared/ui/Toast';
+
+const brandLogo = require('../assets/brand/splash-logo.png');
 
 startNetworkSync();
 void auth.restore();
@@ -39,11 +49,17 @@ export default function Layout() {
     state.status === 'signedIn' ? state.session.user.role : null,
   );
   // Lỗi nạp font thì vẫn mở app bằng font hệ thống, không kẹt ở màn trống.
-  if (!fontsLoaded && !fontError) return <View style={s.splash} />;
+  if (!fontsLoaded && !fontError)
+    return (
+      <View style={s.splash}>
+        <Image source={brandLogo} resizeMode="contain" style={s.splashLogo} accessible={false} />
+      </View>
+    );
   // Chưa đọc xong phiên đã lưu thì chưa dựng điều hướng, tránh hiện màn đăng nhập một thoáng.
   if (status === 'restoring')
     return (
       <View style={s.splash}>
+        <Image source={brandLogo} resizeMode="contain" style={s.splashLogo} accessible={false} />
         <ActivityIndicator color={colors.brand} accessibilityLabel="Đang mở phiên đăng nhập" />
       </View>
     );
@@ -104,8 +120,13 @@ export default function Layout() {
 const s = StyleSheet.create({
   splash: {
     flex: 1,
-    backgroundColor: colors.canvas,
+    backgroundColor: colors.cream,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: space.lg,
+  },
+  splashLogo: {
+    width: 200,
+    height: 200,
   },
 });
