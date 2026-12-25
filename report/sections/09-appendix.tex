@@ -2,7 +2,7 @@
 Nhóm lưu ảnh và ghi chép của từng lần thử trong thư mục \code{docs/testing} của kho mã nguồn; bảng dưới đây tóm tắt lại. Máy ảo chạy Android 15 nếu không ghi khác. Các kịch bản trên điện thoại thật nằm ở Bảng~\ref{tab:real}.
 
 \begin{tabfont}
-\begin{longtable}{@{}L{2.2cm}L{5.0cm}L{4.5cm}L{4.1cm}@{}}
+\begin{longtable}{@{}L{2.1cm}L{4.9cm}L{4.5cm}L{4.0cm}@{}}
 \caption{Kịch bản kiểm thử trên máy ảo}\label{tab:alltests}\\
 \toprule \textbf{Hồ sơ} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế}\\ \midrule \endfirsthead
 \toprule \textbf{Hồ sơ} & \textbf{Kịch bản} & \textbf{Mong đợi} & \textbf{Thực tế}\\ \midrule \endhead
@@ -97,17 +97,19 @@ P5 & 3 & 4 & 2 & 2 & 3 & 3\\
   \item \textbf{T5:} chỉ P5 thử. Quán nhận đơn với lựa chọn 15/20/30 phút, thấy ``Đang chuẩn bị'' và ``Giao dự kiến 21:46'', rồi bấm bắt đầu giao. Ở bước kiểm tra tiền, P5 đối chiếu mã \code{CBDHZDF5} và 70.000đ, xác nhận đã nhận tiền, báo đã tới điểm nhận và hoàn tất. Màn cuối hiện ``Đã giao thành công'', ``Hoàn tất lúc 21:35'', ``Đã thanh toán''. P1--P4 chỉ thử vai sinh viên.
 \end{itemize}
 
-Năm người thử độc lập trong cùng buổi tối, không bắt đầu và kết thúc đồng thời. Các mốc giờ tạo đơn, giờ dự kiến và giờ hoàn tất ở trên thuộc từng đơn cụ thể, không phải số đo thời gian làm nhiệm vụ.
+Năm người thử độc lập trong cùng buổi tối, không bắt đầu và kết thúc đồng thời. P3 và P4 không thực hiện chuỗi thao tác T5 mà chỉ quan sát thêm màn hình đơn của quán khi rà soát ứng dụng, nên bảng tổng hợp vẫn giữ trạng thái KT ở T5. Các mốc giờ tạo đơn, giờ dự kiến và giờ hoàn tất ở trên thuộc từng đơn cụ thể, không phải số đo thời gian làm nhiệm vụ.
 
 \subsection*{Kiểm tra cải tiến giờ dự kiến sau phản hồi}
 Sau đợt thử v0.2.0, nhóm sửa mã nguồn để danh sách và màn theo dõi đều hiện giờ ước tính tới cổng từ trạng thái chờ quán nhận. Giờ ban đầu là 30 phút từ lúc đặt và có nhãn chưa được quán xác nhận, không phải cam kết thời gian giao. Khi quán nhận đơn, giờ quán hẹn thay thế mốc ban đầu. Nếu đã qua mốc dự kiến, phần hiển thị báo chờ quán cập nhật thay vì tự đẩy giờ về sau; khi đơn đã tới điểm nhận hoặc đã đóng thì không hiển thị ETA nữa.
 
 Nhóm chạy 26 kiểm thử liên quan đến theo dõi, danh sách, màn đơn và đặt món: cả 26 đều đạt. Các trường hợp gồm tiền mặt và QR đang chờ nhận, giữ nguyên mốc khi tải lại, thay bằng giờ quán hẹn khi chuẩn bị/giao, qua nửa đêm, đúng mốc quá giờ, và đơn đã tới/hoàn tất/hủy/từ chối. Kiểm tra kiểu dữ liệu, quy tắc mã và định dạng cũng đạt. Nhóm kiểm tra thêm nội dung kết xuất từ thành phần giao diện thật qua React Native Web với dữ liệu kiểm soát; đây không phải kiểm tra APK hoặc bằng chứng thử lại với người dùng. Kết quả cảm quan P1--P5 phía trên vẫn giữ theo bản v0.2.0 đã thử.
 
-\subsection*{Phản hồi nguyên văn đã ẩn danh}
+\subsection*{Phản hồi đã ẩn danh}
+Nhóm giữ nguyên ý phản hồi của từng người tham gia; chỉ ẩn tên cá nhân xuất hiện trong đơn và đổi tên mã màn hình/ảnh chụp sang tên tiếng Việt tương ứng để bảo đảm quyền riêng tư và dễ theo dõi.
+
 \textbf{P1 -- chỗ khựng:}
 \begin{quote}
-Lúc mình xem lại đơn, giờ với mã đơn với phí giao là chữ xám nhỏ nằm rải rác, mình phải nhìn kỹ mới thấy, lại thêm mục 'Chi tiết món' bị cắt ở cuối màn. Ở trang Khám phá có 'Bếp KTX Khu B' lặp 2 lần với 2 trạng thái khác nhau, nhìn không rõ là quán nào nên mình khựng lại.
+Lúc mình xem lại đơn, giờ với mã đơn với phí giao là chữ xám nhỏ nằm rải rác, mình phải nhìn kỹ mới thấy, lại thêm mục ``Chi tiết món'' bị cắt ở cuối màn. Ở trang Khám phá có ``Bếp KTX Khu B'' lặp 2 lần với 2 trạng thái khác nhau, nhìn không rõ là quán nào nên mình khựng lại.
 \end{quote}
 \textbf{P1 -- muốn sửa một điều:}
 \begin{quote}
@@ -116,25 +118,25 @@ Làm chữ trạng thái đơn, giờ nhận và tổng tiền to, đậm rõ h�
 
 \textbf{P2 -- chỗ khựng:}
 \begin{quote}
-Mình mở trang chủ đã bắt chọn điểm nhận nhưng vào quán vẫn thấy 'Điểm nhận: chưa chọn', xuống giỏ phải bấm 'Chọn điểm nhận' thêm lần nữa; bảng chọn chỉ có Cổng A/Cổng B2 mà không có khoảng cách hay thời gian tới cổng. Danh sách quán còn lặp 'Bếp KTX Khu B' 3 lần (2 lần tạm đóng), nhìn như dữ liệu lỗi và chiếm chỗ quán đang mở.
+Mình mở trang chủ đã bắt chọn điểm nhận nhưng vào quán vẫn thấy ``Điểm nhận: chưa chọn'', xuống giỏ phải bấm ``Chọn điểm nhận'' thêm lần nữa; bảng chọn chỉ có Cổng A/Cổng B2 mà không có khoảng cách hay thời gian tới cổng. Danh sách quán còn lặp ``Bếp KTX Khu B'' 3 lần (2 lần tạm đóng), nhìn như dữ liệu lỗi và chiếm chỗ quán đang mở.
 \end{quote}
 \textbf{P2 -- muốn sửa một điều:}
 \begin{quote}
-Hiện giờ dự kiến tới cổng ngay sau khi đặt, kể cả lúc 'Chờ quán nhận', thay vì chỉ hiện 'Dự kiến đến lúc 21:46' khi đơn đã 'Đang giao'.
+Hiện giờ dự kiến tới cổng ngay sau khi đặt, kể cả lúc ``Chờ quán nhận'', thay vì chỉ hiện ``Dự kiến đến lúc 21:46'' khi đơn đã ``Đang giao''.
 \end{quote}
 
 \textbf{P3 -- chỗ khựng:}
 \begin{quote}
-Màn Xác nhận đơn vẫn ghi 'Điểm nhận: chưa chọn', tổng tiền bị lặp 3 lần ('Tổng thanh toán 109.000đ' trong body và 'Tổng cộng 109.000đ' ở footer) mà nút chính lại là 'Chọn điểm nhận', đúng kiểu thiếu bước bắt buộc; thêm nữa trang chủ lặp 'Bếp KTX Khu B' và tab 'Đang giao' ở shop\_orders bị cắt chữ, tên món mất dấu ('Com tam sui nuong') nên nhìn là thấy thiếu polish.
+Màn Xác nhận đơn vẫn ghi ``Điểm nhận: chưa chọn'', tổng tiền bị lặp 3 lần (``Tổng thanh toán 109.000đ'' trong body và ``Tổng cộng 109.000đ'' ở footer) mà nút chính lại là ``Chọn điểm nhận'', đúng kiểu thiếu bước bắt buộc; thêm nữa trang chủ lặp ``Bếp KTX Khu B'' và tab ``Đang giao'' ở màn danh sách đơn bị cắt chữ, tên món mất dấu (``Com tam sui nuong'') nên nhìn là thấy thiếu polish.
 \end{quote}
 \textbf{P3 -- muốn sửa một điều:}
 \begin{quote}
-Bắt buộc chọn điểm nhận ngay từ trang chủ/quán trước khi vào giỏ, rồi chốt 1 nhãn tổng tiền duy nhất và đồng bộ ETA lên cả tracking\_full.
+Bắt buộc chọn điểm nhận ngay từ trang chủ/quán trước khi vào giỏ, rồi chốt 1 nhãn tổng tiền duy nhất và đồng bộ ETA lên cả màn theo dõi đơn.
 \end{quote}
 
 \textbf{P4 -- chỗ khựng:}
 \begin{quote}
-Trang chủ làm mình khựng nhất vì 'Bếp KTX Khu B' lặp tới 3 card giống hệt nhau, trong khi chỉ card Bún bò O Xuân có ảnh thật còn lại là icon bát mì placeholder; thêm vào đó lúc xem đơn ở shop\_orders và completed\_final, tên món/tên khách bị mất dấu ('Com tam sui nuong', 'Hoang Van Em') giữa phần UI có dấu đầy đủ, nhìn thiếu chỉn chu. Màn đăng nhập cũng để khoảng trắng quá lớn giữa nút Đăng nhập và link Đăng ký nên tổng thể bị lệch trên.
+Trang chủ làm mình khựng nhất vì ``Bếp KTX Khu B'' lặp tới 3 card giống hệt nhau, trong khi chỉ card Bún bò O Xuân có ảnh thật còn lại là icon bát mì placeholder; thêm vào đó lúc xem đơn ở màn danh sách đơn và màn đơn hoàn tất, tên món và tên khách bị mất dấu (như ``Com tam sui nuong'' và [đã ẩn tên khách]) giữa phần UI có dấu đầy đủ, nhìn thiếu chỉn chu. Màn đăng nhập cũng để khoảng trắng quá lớn giữa nút Đăng nhập và link Đăng ký nên tổng thể bị lệch trên.
 \end{quote}
 \textbf{P4 -- muốn sửa một điều:}
 \begin{quote}
@@ -143,9 +145,9 @@ Dọn lại phần hình ảnh ở trang chủ: bỏ card trùng và thay toàn 
 
 \textbf{P5 -- chỗ khựng:}
 \begin{quote}
-Lúc đơn mới ở 'Chờ quán nhận' mình không thấy giờ dự kiến xuống cổng, chỉ khi sang 'Đang giao' mới hiện 'Dự kiến đến lúc 21:46', nên không biết canh giờ ra cổng; chữ xám ở bước chưa tới và nhãn 'Chờ quán nhận' khá mờ, nhìn trên máy hơi khó.
+Lúc đơn mới ở ``Chờ quán nhận'' mình không thấy giờ dự kiến xuống cổng, chỉ khi sang ``Đang giao'' mới hiện ``Dự kiến đến lúc 21:46'', nên không biết canh giờ ra cổng; chữ xám ở bước chưa tới và nhãn ``Chờ quán nhận'' khá mờ, nhìn trên máy hơi khó.
 \end{quote}
 \textbf{P5 -- muốn sửa một điều:}
 \begin{quote}
-Hiện ngay giờ dự kiến tới cổng ở cả trạng thái 'Chờ quán nhận' và phóng to chữ trạng thái để liếc là thấy.
+Hiện ngay giờ dự kiến tới cổng ở cả trạng thái ``Chờ quán nhận'' và phóng to chữ trạng thái để liếc là thấy.
 \end{quote}

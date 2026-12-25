@@ -21,7 +21,7 @@ Trong bốn tiêu chí, tiêu chí cuối là chỗ nhóm còn thiếu nhiều n
 \subsubsection{Cách thực hiện}
 Đợt thử diễn ra trong tối 25/12/2026 với 5 sinh viên từ năm 1 đến năm 4. Mỗi người thực hiện độc lập theo thời gian riêng, tự cài ứng dụng trên điện thoại Android của mình, không dùng chung máy và không có người hướng dẫn thao tác. Thiết bị gồm 3 máy Samsung và 2 máy Xiaomi, chạy Android 14 hoặc 15; cấu hình từng máy nằm ở Bảng~\ref{tab:participants}.
 
-Bản được thử là \code{v0.2.0}, \code{versionCode 43}, gói \code{vn.campusbite.app}, tệp \code{campusbite.apk} dung lượng 76 MB, yêu cầu Android API 24 trở lên và nhắm API 36. Đây không phải đợt kiểm tra bản \code{v0.3.0} trên Galaxy S24+ ở chương kiểm thử, nên không dùng kết quả này để khẳng định các vấn đề đã được sửa ở bản mới.
+Bản được thử là \code{v0.2.0}, \texttt{versionCode 43}, gói \code{vn.campusbite.app}, tệp \code{campusbite.apk} dung lượng 78,4 MB, yêu cầu Android API 24 trở lên và nhắm API 36. Đây không phải đợt kiểm tra bản \code{v0.3.0} trên Galaxy S24+ ở chương kiểm thử, nên không dùng kết quả này để khẳng định các vấn đề đã được sửa ở bản mới.
 
 Cả 5 người thực hiện T1--T4; chỉ P5 thực hiện T5 bằng tài khoản quán thử ``Bun bo O Xuan''. Bốn người còn lại không thử vai quán, không tính là thất bại T5. Sau thao tác, mỗi người trả lời ngay 6 câu thang điểm 1--5 và 2 câu hỏi mở ở Phụ lục~\ref{app:survey}. Đợt thử không ghi thời gian hoàn thành nhiệm vụ, nên không tính trung vị và không suy ra tốc độ từ giờ tạo đơn. Dữ liệu chỉ dùng mã P1--P5, không công bố tên, số điện thoại hay mật khẩu tài khoản thử.
 
@@ -67,7 +67,7 @@ Các khó khăn được tổng hợp theo người phản ánh, không phải s
 
 P5 hoàn thành chuỗi thao tác vai quán: nhận đơn và chọn thời gian chuẩn bị, bắt đầu giao, đối chiếu mã đơn và số tiền, xác nhận nhận tiền, báo tới điểm nhận rồi hoàn tất. Đây là kết quả một sinh viên đóng vai quán, không thay thế thử nghiệm với chủ quán thật.
 
-Phiếu từng người, điểm gốc và trích dẫn nguyên văn nằm ở Phụ lục~\ref{app:survey}, Bảng~\ref{tab:participants} và Bảng~\ref{tab:surveyscores}. Các mốc giờ trên đơn được giữ theo ghi chép của từng người, không dùng để suy ra thời gian hoàn thành nhiệm vụ.
+Phiếu từng người, điểm gốc và phản hồi đã ẩn danh nằm ở Phụ lục~\ref{app:survey}, Bảng~\ref{tab:participants} và Bảng~\ref{tab:surveyscores}. Các mốc giờ trên đơn được giữ theo ghi chép của từng người, không dùng để suy ra thời gian hoàn thành nhiệm vụ.
 
 Ở Assignment 2, nhóm đã thử prototype Figma với một người ngoài nhóm. Lần thử đó giúp nhóm chỉnh lại prototype, nhưng nhóm không tính vào đây vì người đó chưa dùng ứng dụng thật.
 
@@ -107,27 +107,27 @@ Mất mạng khi đang gửi, có mạng rồi bấm Gửi lại & 1 & 1\\
 \end{figure}
 
 \subsubsection{Số liệu ghi nhận được}
-Tới ngày 25/12/2026, tệp APK v0.1.0 được tải 11 lần và v0.2.0 được tải 20 lần. Trên Firebase, từ khi bắt đầu đo tới hết ngày 24/12/2026, có 25 lượt cài với 1.261 sự kiện. Con số này gồm cả các lần nhóm tự thử, nên nhóm tách theo kiểu máy trước khi đọc (Bảng~\ref{tab:gadata}, Hình~\ref{fig:gaevents}).
+Tới ngày 25/12/2026, tệp APK v0.1.0 được tải 11 lần và v0.2.0 được tải 20 lần. Trên Firebase Analytics (dữ liệu từ 20/12 tới 25/12/2026), hệ thống ghi nhận 29 lượt cài với 1.761 sự kiện. Con số này gồm cả các lần nhóm tự thử, nên nhóm tách theo kiểu máy trước khi đọc (Bảng~\ref{tab:gadata}, Hình~\ref{fig:gaevents}).
 
 \begin{table}[!htbp]\centering\tabset
-\caption{Số liệu Firebase Analytics tới hết ngày 24/12/2026}\label{tab:gadata}
-\begin{tabularx}{\textwidth}{@{}Y L{3.6cm}L{3.6cm}L{2.2cm}@{}}
-\toprule \textbf{Chỉ số} & \textbf{Điện thoại thật (SM-A376B)} & \textbf{Không rõ kiểu máy} & \textbf{Tổng}\\ \midrule
-Lượt cài & 2 & 23 & 25\\
-Lượt vào thanh toán & 11 & 13 & 24\\
-Đơn tạo được & 11 & 9 & 20\\
-Tỷ lệ đặt thành công & 11/11 & 9/13 & 20/24 (83\%)\\
-Số lần gọi API & 461 & 616 & 1.077\\
+\caption{Số liệu Firebase Analytics tới ngày 25/12/2026}\label{tab:gadata}
+\begin{tabularx}{\textwidth}{@{}Y L{4.0cm}L{3.2cm}L{2.2cm}@{}}
+\toprule \textbf{Chỉ số} & \textbf{Điện thoại thật (3 mẫu)} & \textbf{Không rõ kiểu máy} & \textbf{Tổng}\\ \midrule
+Lượt cài & 6 & 23 & 29\\
+Lượt vào thanh toán & 18 & 13 & 31\\
+Đơn tạo được & 17 & 9 & 26\\
+Tỷ lệ đặt thành công & 17/18 (94\%) & 9/13 & 26/31 (84\%)\\
+Số lần gọi API & 879 & 616 & 1.495\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=0.86\textwidth]{ga-events.png}
-\caption{Báo cáo sự kiện trên Firebase Analytics, chia theo kiểu máy}\label{fig:gaevents}
+\caption{Báo cáo sự kiện trên Firebase Analytics (20--25/12/2026), chia theo kiểu máy}\label{fig:gaevents}
 \end{figure}
 
-Nhóm máy không rõ kiểu nhiều khả năng là máy ảo nhóm dùng để thử, trong đó có cả những lượt cố ý thoát giữa chừng, nên tỷ lệ 9/13 không nói lên hành vi người dùng. Trên điện thoại thật, cả 11 lượt vào thanh toán đều tạo đơn thành công, nhưng tất cả đến từ một lượt cài trong cùng một ngày. Vì vậy nhóm chỉ kết luận được rằng luồng đặt món chạy ổn trên máy đó, chưa kết luận được về tỷ lệ đặt thành công của sinh viên nói chung.
+Nhóm máy không rõ kiểu nhiều khả năng là máy ảo nhóm dùng để thử, trong đó có cả những lượt cố ý thoát giữa chừng, nên tỷ lệ 9/13 không nói lên hành vi người dùng. Trên ba mẫu điện thoại thật đã ghi nhận trong báo cáo (\code{SM-A376B}, \code{SM-S926U} và \code{SM-A047F}), có 17/18 lượt vào thanh toán tạo đơn thành công (94\%) với 879 lần gọi API. Tuy vậy số máy và số lượt vẫn còn nhỏ, chủ yếu đến từ các phiên kiểm thử của nhóm, nên chưa đủ để kết luận về tỷ lệ đặt thành công của sinh viên nói chung.
 
 Về độ ổn định, Crashlytics đã nhận diện đúng ứng dụng \code{vn.campusbite.app} và chưa ghi nhận lần nào ứng dụng dừng đột ngột (Hình~\ref{fig:crashlytics}), đồng thời Analytics báo 100\% người dùng không gặp sự cố.
 
@@ -137,18 +137,18 @@ Về độ ổn định, Crashlytics đã nhận diện đúng ứng dụng \cod
 \end{figure}
 
 \subsubsection{Giới hạn của số liệu}
-Ứng dụng có gửi kèm nhãn phân biệt bản phát hành với bản thử và loại lỗi của mỗi lần gọi API, nhưng nhóm chưa khai báo các nhãn này trên Google Analytics nên báo cáo chưa lọc theo chúng được. Do đó nhóm chưa có tỷ lệ lỗi API từ dữ liệu thật; đây là việc cần hoàn thiện trước đợt thử tiếp theo. Ngoài ra, sự kiện gửi khi mất mạng có thể đến muộn hoặc mất. Số lượt nhỏ khiến tỷ lệ phần trăm dao động mạnh, nên nhóm luôn ghi kèm số lượt. Số đo cho biết người dùng bỏ ở đâu nhưng không cho biết vì sao; câu trả lời đó cần đối chiếu với phản hồi sau thao tác ở Mục~\ref{sec:usertest}.
+Ứng dụng có gửi kèm nhãn phân biệt bản phát hành với bản thử và loại lỗi của mỗi lần gọi API, nhưng nhóm chưa khai báo các nhãn này trên Google Analytics nên báo cáo chưa lọc theo chúng được. Do đó nhóm chưa có tỷ lệ lỗi API từ dữ liệu thật; đây là việc cần hoàn thiện trước đợt thử tiếp theo. Ngoài ra, sự kiện gửi khi mất mạng có thể đến muộn hoặc mất, và báo cáo chuẩn của Google Analytics có độ trễ tổng hợp đối với các phiên mới phát sinh trong tối 25/12/2026 nên chưa hiển thị đầy đủ cả năm thiết bị thử nghiệm. Số lượt nhỏ khiến tỷ lệ phần trăm dao động mạnh, nên nhóm luôn ghi kèm số lượt. Số đo cho biết người dùng bỏ ở đâu nhưng không cho biết vì sao; câu trả lời đó cần đối chiếu với phản hồi sau thao tác ở Mục~\ref{sec:usertest}.
 
 \subsection{Cải tiến đã thực hiện}
 Sau bản v0.1.0, nhóm rà lại toàn bộ ứng dụng trên máy ảo Pixel 6 (Android 13) để tìm chỗ khó dùng (công cụ sử dụng ghi ở Chương~\ref{sec:ai}), rồi chọn ra những vấn đề cần sửa và ghi thành issue từ \gh{72} đến \gh{80}. Sau khi có phản hồi hình thức trên máy thật (\code{103100f}), nhóm tiếp tục tối ưu giao diện theo thói quen ứng dụng di động ở \gh{94} và tích hợp bộ nhận diện thương hiệu mới. Các cải tiến trên xuất phát từ kiểm thử nội bộ. Sau phản hồi của 5 người thử v0.2.0, nhóm bổ sung giờ ước tính tới cổng ngay khi đơn còn chờ nhận, áp dụng cho cả tiền mặt và QR trên danh sách lẫn màn theo dõi. Mốc ban đầu tạm tính 30 phút từ lúc đặt, ghi rõ chưa được quán xác nhận; khi quán nhận đơn, ứng dụng thay bằng giờ quán hẹn. Kiểm tra lại bằng 26 kiểm thử tự động liên quan đều đạt; kiểm tra phần hiển thị cũng xác nhận đúng giờ và nhãn cho hai phương thức thanh toán. Đây là kết quả trên mã nguồn sau cải tiến, chưa phải kiểm tra APK mới hay thử lại với 5 người tham gia. Bảng~\ref{tab:improve} tổng hợp các cải tiến đã thực hiện.
 
 \begin{tabfont}
-\begin{longtable}{@{}L{1.1cm}L{4.4cm}L{4.6cm}L{5.7cm}@{}}
+\begin{longtable}{@{}L{1.1cm}L{4.3cm}L{4.5cm}L{5.6cm}@{}}
 \caption{Vấn đề, cách sửa và kết quả kiểm tra lại}\label{tab:improve}\\
 \toprule \textbf{Issue} & \textbf{Vấn đề} & \textbf{Cách sửa} & \textbf{Kiểm tra lại}\\ \midrule \endfirsthead
 \toprule \textbf{Issue} & \textbf{Vấn đề} & \textbf{Cách sửa} & \textbf{Kiểm tra lại}\\ \midrule \endhead
 \bottomrule \endfoot
-P1--P5 & Chờ quán nhận chưa có giờ dự kiến tới cổng & Hiện ước tính ban đầu 30 phút cho tiền mặt và QR; ghi rõ chưa xác nhận, thay bằng giờ quán hẹn sau khi nhận & 26/26 kiểm thử liên quan đạt; phần hiển thị đúng giờ và nhãn. Đã kiểm tra quá giờ, qua nửa đêm và trạng thái đã tới/đã đóng; chưa thử APK mới với người dùng\\
+P1--P5 & Chờ quán nhận chưa có giờ dự kiến tới cổng & Hiện ước tính ban đầu 30 phút cho tiền mặt và QR; ghi rõ chưa xác nhận, thay bằng giờ quán hẹn sau khi nhận & 26/26 kiểm thử liên quan đạt (commit \code{459594e} trên nhánh chính); phần hiển thị đúng giờ và nhãn. Đã kiểm tra quá giờ, qua nửa đêm và trạng thái đã tới/đã đóng; chưa đóng gói APK mới để thử lại với người dùng\\
 \gh{73} & Chạm hai lần ở giỏ hàng tạo luôn một đơn & Khóa nút khi màn mới vừa hiện & Trước: chạm cách 0,3 và 0,5 giây đều tạo đơn. Sau: 0,2; 0,3; 0,5; 0,8 giây đều không tạo đơn\\
 \gh{72} & Mã đơn 34 ký tự, không đọc hay gõ được & Mã 8 ký tự, bỏ chữ dễ nhầm như O và 0 & Từ 34 xuống 8 ký tự; vừa một dòng trên mọi màn\\
 \gh{74} & Nhận đơn QR xong, nút thanh toán nằm khuất cuối màn & Khối ``Chưa thanh toán'' lên đầu, thêm lưu và chia sẻ ảnh QR & Thấy ngay, không cần cuộn (Hình~\ref{fig:ba2})\\
@@ -158,7 +158,7 @@ P1--P5 & Chờ quán nhận chưa có giờ dự kiến tới cổng & Hiện ư
 \gh{79} & Cùng một trạng thái gọi bằng nhiều tên & Một bảng thuật ngữ dùng cho cả hai vai trò & Mọi màn dùng chung một nguồn chữ\\
 \gh{94} & Bố cục còn mang thói quen web; nút sao chép QR xuống dòng (R12) & Gộp Giỏ hàng--Thanh toán thành Xác nhận đơn; ghim tìm kiếm và bộ lọc ``Đang mở''; nút sao chép icon kèm Toast; thêm nút Đặt lại; tách đăng ký quán 2 bước & 108/108 kiểm thử đơn vị đạt; xác minh trực tiếp trên Galaxy S24+ (\code{v0.3.0})\\
 \gh{95} & Biểu tượng ứng dụng dùng icon mặc định (R11) & Tích hợp bộ icon, adaptive/notification icon, splash screen và logo đăng nhập CampusBite & Kiểm tra tài nguyên sinh bởi Expo prebuild và xác minh thực tế trên Galaxy S24+ (\code{v0.3.0})\\
-\gh{96} & Nút bấm bật lại từ trạng thái vô hiệu hóa bị kẹt nền xám trên Android Fabric & Tách lớp nền nút khỏi \code{Pressable} dùng hiệu ứng gợn sóng Android & Kiểm tra lại các nút \code{Nhận đơn} và \code{Xác nhận từ chối} trên Galaxy S24+ (\code{v0.3.0})\\
+\gh{96} & Nút bấm bật lại từ trạng thái vô hiệu hóa bị kẹt nền xám trên Android Fabric & Tách lớp nền nút khỏi \code{Pressable} dùng hiệu ứng gợn sóng Android & Kiểm tra lại các nút ``Nhận đơn'' và ``Xác nhận từ chối'' trên Galaxy S24+ (\code{v0.3.0})\\
 \gh{92} & Quán khó nhận biết số đơn chờ và phân biệt màu trạng thái (\gh{93}) & Thêm huy hiệu đếm đơn chờ trên thanh tab và tách 4 nhóm màu trạng thái phía quán & 108/108 kiểm thử đơn vị đạt; xác minh trực tiếp trên Galaxy S24+ (\code{v0.3.0})\\
 \end{longtable}
 \end{tabfont}
@@ -192,16 +192,16 @@ Tin cậy & Tốt trong phạm vi đã thử & Không trùng đơn, không lệc
 \subsection{Việc còn lại và thứ tự ưu tiên}
 Nếu làm tiếp, nhóm sẽ ưu tiên việc ảnh hưởng nhiều tới người dùng mà tốn ít công trước.
 
-\begin{tabfont}
+\begin{tabfont}\renewcommand{\arraystretch}{1.12}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
 \begin{longtable}{@{}L{1.7cm}L{5.8cm}L{8.3cm}@{}}
 \caption{Hướng phát triển}\label{tab:future}\\
 \toprule \textbf{Ưu tiên} & \textbf{Việc} & \textbf{Lý do}\\ \midrule \endfirsthead
 \toprule \textbf{Ưu tiên} & \textbf{Việc} & \textbf{Lý do}\\ \midrule \endhead
 \bottomrule \endfoot
-Ngay & Kiểm tra cải tiến giờ dự kiến trên APK mới và mời người dùng thử lại & Mã nguồn đã có giờ ước tính ban đầu và giờ quán xác nhận; cần xác minh trên thiết bị và đánh giá khả năng canh giờ nhận món.\\
-Ngay & Giữ điểm nhận xuyên suốt trang chủ, quán và xác nhận đơn; thống nhất nhãn tổng tiền & P2, P3 phải chọn lại điểm nhận; P3 phản ánh tổng tiền lặp.\\
-Ngay & Dọn dữ liệu quán trùng, dùng ảnh món nhất quán và tăng độ rõ trạng thái, giờ nhận, tổng tiền & 4/5 phản ánh quán trùng; P1, P5 khó đọc chữ xám nhỏ; P3, P4 ghi nhận chữ cắt hoặc mất dấu.\\
-Ngay & Thử lại sau cải tiến, ghi thời gian và mời chủ quán thật tham gia & Đợt này không đo thời gian, chỉ 1 sinh viên thử vai quán; chưa xác minh mốc 2 phút và 10 giây.\\
+Ngay & Kiểm tra cải tiến giờ dự kiến trên APK mới và mời người dùng thử lại (\gh{106}) & Mã nguồn đã có giờ ước tính ban đầu và giờ quán xác nhận; cần xác minh trên thiết bị và đánh giá khả năng canh giờ nhận món.\\
+Ngay & Giữ điểm nhận xuyên suốt trang chủ, quán và xác nhận đơn; thống nhất nhãn tổng tiền (\gh{107}) & P2, P3 phải chọn lại điểm nhận; P3 phản ánh tổng tiền lặp.\\
+Ngay & Dọn dữ liệu quán trùng, dùng ảnh món nhất quán và tăng độ rõ trạng thái, giờ nhận, tổng tiền (\gh{108}) & 4/5 phản ánh quán trùng; P1, P5 khó đọc chữ xám nhỏ; P3, P4 ghi nhận chữ cắt hoặc mất dấu.\\
+Ngay & Thử lại sau cải tiến, ghi thời gian và mời chủ quán thật tham gia (\gh{109}) & Đợt này không đo thời gian, chỉ 1 sinh viên thử vai quán; chưa xác minh mốc 2 phút và 10 giây.\\
 Ngay & Tự hủy hoặc nhắc khi quán không trả lời (\gh{98}) & Đơn đang có thể chờ mãi.\\
 Ngay & Phỏng vấn 3--5 chủ quán & Quyết định những việc bên dưới có đáng làm không.\\
 Kế tiếp & Mã VietQR thật theo tài khoản từng quán (\gh{99}) & Bỏ rào cản lớn nhất để dùng thật; vẫn giữ bước quán tự kiểm tra.\\

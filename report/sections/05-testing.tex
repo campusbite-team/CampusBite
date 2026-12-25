@@ -7,9 +7,9 @@ Nhóm kiểm thử theo bốn tầng (Bảng~\ref{tab:layers}). Quy tắc nghi�
 \caption{Bốn tầng kiểm thử}\label{tab:layers}
 \begin{tabularx}{\textwidth}{@{}L{3.1cm}Y L{4.6cm}@{}}
 \toprule \textbf{Tầng} & \textbf{Kiểm tra gì} & \textbf{Kết quả gần nhất}\\ \midrule
-Đơn vị & Tính tiền, trạng thái đơn, giỏ hàng, phiên, phân loại lỗi, đo lường & 108/108 ca ứng dụng và 16/16 ca máy chủ đạt (25/12/2026)\\
-Tích hợp & API thật với PostgreSQL thật: quyền, chống trùng, thao tác đồng thời, thông báo & Đạt trên GitHub Actions (23/12/2026)\\
-Container & Khởi động, mất cơ sở dữ liệu, tự nối lại, không lộ mật khẩu trong nhật ký & Đạt trên GitHub Actions (23/12/2026)\\
+Đơn vị & Tính tiền, trạng thái đơn, giỏ hàng, phiên, phân loại lỗi, đo lường & 113/113 ca ứng dụng (108 ca ở \code{v0.3.0}, thêm 5 ca ETA ở \code{459594e}) và 16/16 ca máy chủ đạt (25/12/2026)\\
+Tích hợp & API thật với PostgreSQL thật: quyền, chống trùng, thao tác đồng thời, thông báo & 49 kịch bản tích hợp đạt trên GitHub Actions (25/12/2026)\\
+Container & Khởi động, mất cơ sở dữ liệu, tự nối lại, không lộ mật khẩu trong nhật ký & 5 kịch bản container đạt trên GitHub Actions (25/12/2026)\\
 Trên thiết bị & Luồng trọn vẹn hai vai trò, mất mạng, quyền, thông báo & Máy ảo Android 13 và 15; máy thật Android 15\\
 \bottomrule
 \end{tabularx}
@@ -75,7 +75,7 @@ Trong 200 lần chạy gần nhất tính tới 25/12/2026, bước kiểm tra t
 \end{figure}
 
 \subsection{Máy chủ}
-API chạy tại \url{https://api.campusbite.thoint.site/api/v1}, tài liệu tương tác ở endpoint \code{/docs}. Máy chủ và cơ sở dữ liệu nằm trong hai container có giới hạn bộ nhớ; cơ sở dữ liệu không mở ra Internet (Hình~\ref{fig:vps}). Nhóm giới hạn khóa triển khai trên GitHub chỉ được chạy đúng một kịch bản, và kịch bản đó chỉ nhận commit thuộc nhánh chính. Mỗi phản hồi kèm mã commit đang chạy, nhờ vậy ngày 25/12/2026 nhóm xác nhận được máy chủ đang chạy đúng commit mới nhất \code{103100f}.
+API chạy tại \url{https://api.campusbite.thoint.site/api/v1}, tài liệu tương tác ở endpoint \code{/docs}. Máy chủ và cơ sở dữ liệu nằm trong hai container có giới hạn bộ nhớ; cơ sở dữ liệu không mở ra Internet (Hình~\ref{fig:vps}). Nhóm giới hạn khóa triển khai trên GitHub chỉ được chạy đúng một kịch bản, và kịch bản đó chỉ nhận commit thuộc nhánh chính. Mỗi phản hồi kèm mã commit đang chạy, nhờ vậy ngày 25/12/2026 nhóm xác nhận được máy chủ đang chạy đúng commit backend mới nhất \code{103100f}.
 
 \begin{figure}[!htbp]\centering
 \exc{15-trien-khai}

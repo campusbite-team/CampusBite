@@ -6,14 +6,16 @@
 \pagenumbering{roman}
 \input{sections/00-members}
 {\setstretch{1.08}\input{sections/00-summary}}
-{\singlespacing\setlength{\parskip}{1pt}
+{\singlespacing\setstretch{0.94}\setlength{\parskip}{0pt}
 \tableofcontents
 \clearpage
 \listoffigures
+\vspace{-4pt}
 \listoftables
 }
 \clearpage
 \pagenumbering{arabic}
+\fancyfoot[R]{\scriptsize\ttfamily Trang {\thepage}/\pageref{LastPage}}
 \input{sections/01-product}
 \input{sections/02-architecture}
 \input{sections/03-ux}
