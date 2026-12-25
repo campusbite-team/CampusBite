@@ -52,40 +52,14 @@ export const pageSchema = z.object({
 export type Order = z.infer<typeof orderSchema>;
 export type Group = 'active' | 'closed';
 export const groups = { active: 'Đang xử lý', closed: 'Lịch sử' };
-export const statuses = {
-  PENDING: 'Chờ quán nhận',
-  PREPARING: 'Đang chuẩn bị',
-  DELIVERING: 'Đang giao',
-  ARRIVED: 'Đã tới điểm nhận',
-  COMPLETED: 'Hoàn tất',
-  CANCELLED: 'Đã hủy',
-  REJECTED: 'Quán từ chối',
-};
-export const payments = {
-  PAID: 'Đã thanh toán',
-  REPORTED: 'Chờ quán xác nhận',
-  UNPAID: 'Chưa thanh toán',
-};
 export function groupOf(state: Order['status']): Group {
   return ['COMPLETED', 'REJECTED', 'CANCELLED'].includes(state) ? 'closed' : 'active';
 }
-export function vnd(value: number) {
-  return value.toLocaleString('vi-VN') + ' ₫';
-}
-export function localTime(iso: string) {
-  const d = new Date(iso);
-  const pad = (v: number) => String(v).padStart(2, '0');
-  return (
-    pad(d.getHours()) +
-    ':' +
-    pad(d.getMinutes()) +
-    '  ' +
-    pad(d.getDate()) +
-    '/' +
-    pad(d.getMonth() + 1) +
-    '/' +
-    d.getFullYear()
-  );
+/** Tên màn chi tiết và chữ dẫn vào màn đó. Chỉ đơn hoàn tất mới có biên lai. */
+export function detailLabels(status: Order['status']) {
+  if (groupOf(status) === 'active') return { title: 'Theo dõi đơn', link: 'Theo dõi đơn' };
+  if (status === 'COMPLETED') return { title: 'Biên lai', link: 'Xem biên lai' };
+  return { title: 'Chi tiết đơn', link: 'Xem chi tiết' };
 }
 
 export function newestOrders(orders: Order[], group: Group) {

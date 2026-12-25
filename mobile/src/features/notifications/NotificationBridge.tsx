@@ -8,7 +8,8 @@ import { colors, space, touchTarget } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Card } from '../../shared/ui/Card';
 import { auth, sessionStore, useCurrentUser } from '../auth/session';
-import { localTime, statuses } from '../orders/model';
+import { formatTime } from '../../shared/format';
+import { statusLabels } from '../../shared/orderTerms';
 import type { Actor, Notice } from './api';
 import { delivery, type Alert } from './delivery';
 import { deviceSync, type DeviceState } from './device';
@@ -21,12 +22,17 @@ function active(): Actor | null {
   return { id, role, epoch: auth.epoch() };
 }
 
-export const usePushState = create<{ status: DeviceState }>(() => ({
+/** `settled` là kết quả gần nhất đã kiểm tra xong, để thẻ nhắc không nhấp nháy khi đang kiểm tra lại. */
+export const usePushState = create<{ status: DeviceState; settled?: DeviceState }>(() => ({
   status: device ? 'ask' : 'unsupported',
 }));
 const sync = device ? deviceSync(device) : null;
 export function refreshDevice(ask = false) {
-  return sync?.(active(), (status) => usePushState.setState({ status }), ask);
+  return sync?.(
+    active(),
+    (status) => usePushState.setState(status === 'busy' ? { status } : { status, settled: status }),
+    ask,
+  );
 }
 
 const useAlert = create<{ alert: Alert | null }>(() => ({ alert: null }));
@@ -35,7 +41,7 @@ const actions = delivery(
   (alert) => useAlert.setState({ alert }),
   (actor, id) => {
     if (actor.role === 'SHOP') {
-      router.navigate({ pathname: '/shop/orders/[id]', params: { id } }, { withAnchor: true });
+      router.navigate({ pathname: '/shop-order/[id]', params: { id } });
     } else {
       router.navigate({ pathname: '/orders/[id]', params: { id } });
     }
@@ -99,12 +105,14 @@ export function NotificationBridge() {
           onPress={() => void actions.handle(push, 'manual')}
         >
           <AppText variant="bodyStrong">
-            {order ? 'Đơn ' + order.code + ' · ' + statuses[order.status] : 'Chưa mở được đơn hàng'}
+            {order
+              ? 'Đơn #' + order.code + ' · ' + statusLabels[order.status]
+              : 'Chưa mở được đơn hàng'}
           </AppText>
           <AppText color={colors.brand}>
             {order
               ? (order.status === 'PREPARING' && order.etaAt
-                  ? 'Dự kiến ' + localTime(order.etaAt) + ' · '
+                  ? 'Dự kiến ' + formatTime(order.etaAt) + ' · '
                   : '') + 'Xem đơn'
               : 'Kiểm tra mạng và tài khoản · Thử lại'}
           </AppText>

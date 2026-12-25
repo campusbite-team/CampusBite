@@ -147,6 +147,9 @@ importers:
       expo-linking:
         specifier: ~55.0.17
         version: 55.0.17(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      expo-media-library:
+        specifier: ~55.0.21
+        version: 55.0.21(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))
       expo-notifications:
         specifier: ~55.0.27
         version: 55.0.27(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
@@ -156,6 +159,9 @@ importers:
       expo-secure-store:
         specifier: ~55.0.18
         version: 55.0.18(expo@55.0.32)
+      expo-sharing:
+        specifier: ~55.0.25
+        version: 55.0.25(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
       react:
         specifier: 19.2.0
         version: 19.2.0
@@ -3575,6 +3581,12 @@ packages:
     peerDependencies:
       expo: '*'
 
+  expo-media-library@55.0.21:
+    resolution: {integrity: sha512-3bUYbF/YQibRWUsCVY7HavzqUtmrPTFDZoaa8x6t7oXkZFMmj1MQPmkrIQD1nV04rxNh1iN3iGBdRf8+epiJTw==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
   expo-modules-autolinking@55.0.28:
     resolution: {integrity: sha512-kPdjouLw5QHofEIlpCxAyAcXTDXAL5xiz9QRVF8VUJhBqlekQ/9BSA9/0FafeJVt86gT0TkX45zG88AHp+gi0Q==}
     hasBin: true
@@ -3639,6 +3651,13 @@ packages:
   expo-server@55.0.12:
     resolution: {integrity: sha512-yuNHbxobUKCXWn9Z/H+lgYk6heXEFub6q1h8Yo9kCLxgL2afluWZ/YylbtxgHgmFwDVUmi6milQYfL+wwQMlzw==}
     engines: {node: '>=20.16.0'}
+
+  expo-sharing@55.0.25:
+    resolution: {integrity: sha512-DCbHXLbLChwwEc6vAyZkGVlzfJohXtcSR+Tf2qsczBtby0GS3cVqeBcH3UmJSG2ogJS18qLj2AYpn+iN/rpfNQ==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   expo-symbols@55.0.9:
     resolution: {integrity: sha512-F85C/8ExQjd2gYjasLVKMT8wPj+1+19TVTqg4jAeVjVZklqiQtLO72io9Ji1xAjYNgmDeUI0diVHlFMMTC4Ekg==}
@@ -10291,6 +10310,11 @@ snapshots:
       expo: 55.0.32(@babel/core@7.29.19)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.12)(expo-router@55.0.18)(react-dom@19.2.0(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       expo-json-utils: 55.0.2
 
+  expo-media-library@55.0.21(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0)):
+    dependencies:
+      expo: 55.0.32(@babel/core@7.29.19)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.12)(expo-router@55.0.18)(react-dom@19.2.0(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+      react-native: 0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0)
+
   expo-modules-autolinking@55.0.28(typescript@5.9.3):
     dependencies:
       '@expo/require-utils': 55.0.8(typescript@5.9.3)
@@ -10372,6 +10396,17 @@ snapshots:
       expo: 55.0.32(@babel/core@7.29.19)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.12)(expo-router@55.0.18)(react-dom@19.2.0(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
 
   expo-server@55.0.12: {}
+
+  expo-sharing@55.0.25(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0):
+    dependencies:
+      '@expo/config-plugins': 55.0.12
+      '@expo/config-types': 55.0.6
+      '@expo/plist': 0.5.4
+      expo: 55.0.32(@babel/core@7.29.19)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.12)(expo-router@55.0.18)(react-dom@19.2.0(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+      react: 19.2.0
+      react-native: 0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0)
+    transitivePeerDependencies:
+      - supports-color
 
   expo-symbols@55.0.9(expo-font@55.0.8)(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.19)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0):
     dependencies:

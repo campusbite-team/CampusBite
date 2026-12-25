@@ -23,6 +23,20 @@ test('payment actions follow accepted QR orders and the server payment state', (
   assert.equal(canReportPayment({ ...unpaidQr, paymentMethod: 'COD' }), false);
 });
 
+test('the payment reminder returns after reconciliation rejects a transfer', () => {
+  const preparing = { ...unpaidQr, status: 'PREPARING' } as const;
+  const reported = { ...preparing, paymentStatus: 'REPORTED' } as const;
+  const rejected = { ...reported, status: 'ARRIVED', paymentStatus: 'UNPAID' } as const;
+  const paid = { ...rejected, paymentStatus: 'PAID' } as const;
+
+  assert.deepEqual([preparing, reported, rejected, paid].map(canReportPayment), [
+    true,
+    false,
+    true,
+    false,
+  ]);
+});
+
 test('QR reads validate the test payload and the current order; writes keep role and version', async (t) => {
   const previous = { adapter: api.defaults.adapter, baseURL: api.defaults.baseURL };
   t.after(() => Object.assign(api.defaults, previous));

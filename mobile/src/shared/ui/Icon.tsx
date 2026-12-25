@@ -24,6 +24,17 @@ const feather = {
   eye: 'eye',
   eyeOff: 'eye-off',
   logout: 'log-out',
+  bell: 'bell',
+  x: 'x',
+  trash: 'trash-2',
+  copy: 'copy',
+  share: 'share-2',
+  download: 'download',
+  check: 'check',
+  phone: 'phone',
+  edit: 'edit-2',
+  clock: 'clock',
+  settings: 'settings',
 } as const;
 const community = { store: 'storefront-outline', menu: 'silverware-fork-knife' } as const;
 

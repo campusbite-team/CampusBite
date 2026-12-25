@@ -242,3 +242,47 @@ Pull Request liên kết với Issue #16.
 - Sau sửa, `pnpm check` đạt 93 test mobile và 13 test backend. Build NestJS, `pnpm test:integration` với PostgreSQL 16 riêng và xuất bundle Expo Web, Android đều đạt. Trên Chromium, ô lý do giữ focus khi tải ngầm, hộp QR giữ nội dung khi đơn chuyển sang `DELIVERING`, lệnh báo chuyển dùng `If-Match` mới và phiên quán thứ hai chỉ mở được thao tác hoàn tất sau khi nhận `PAID`.
 - Codex chuẩn bị kiểm thử Android 15 trên nhánh QA riêng theo yêu cầu của Tính. Bản cài dùng mã `d43a166`, API NestJS với PostgreSQL 16 cô lập và hai tài khoản thử. Các ca gồm giữ hộp QR khi quán bắt đầu giao, Clipboard, giữ focus và bàn phím khi tải ngầm, đối soát và hoàn tất sau `PAID`. Kết quả từng ca và lần chạy được ghi trong [PR #61](https://github.com/campusbite-team/CampusBite/pull/61).
 - Claude Code (L3), theo yêu cầu của Nguyễn Hữu Thời, chạy lại hai ca Android của #34 trên máy ảo Android 13 và 15, rồi sửa `mobile/src/features/payments/PaymentDialog.tsx` vì bàn phím che ô lý do từ chối. Chưa thử trên điện thoại thật.
+
+## Thông báo kết quả thanh toán QR (#65)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `backend/src/modules/notifications/`, `changePayment` trong `backend/src/store.ts`, migration `202612220005_payment_notifications`.
+- Kiểm chứng: `test:integration` với PostgreSQL gồm từ chối, báo lại, xác nhận, xung đột version, rollback và push đã lỗi thời.
+
+## Đăng ký tài khoản sinh viên trên app (#81)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `mobile/src/features/auth/`, `mobile/app/register.tsx`, `mobile/app/login.tsx`. API đăng ký có sẵn từ #18.
+- Kiểm chứng: `mobile/test/auth.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/81/README.md`.
+
+## Nhắc thanh toán và xuất ảnh QR cho sinh viên (#74)
+
+- Người phụ trách theo issue là Triệu Quốc Tính (`t1nh233`). OpenAI Codex, mức L3. Người yêu cầu duyệt kế hoạch bám #34 và yêu cầu triển khai, nghiệm thu. Chưa ghi nhận review hay kiểm thử độc lập của thành viên.
+- Codex sửa `OrderScreen.tsx` và `OrderPayment.tsx`, bổ sung xuất PNG trong `mobile/src/features/orders/qr-image.ts`, cấu hình Expo SDK 55, lockfile và ca hồi quy thanh toán. Dùng dữ liệu QR thử và các thao tác đối soát hiện hành.
+- Đã chạy `pnpm check`, xuất bundle Web và Android, thử hai tài khoản trên Chrome với NestJS và PostgreSQL 16 riêng, kiểm tra fallback xuất ảnh với module thiết bị giả lập. Xem [ca thử và ảnh](docs/testing/74/README.md). Kiểm tra lưu và chia sẻ trên APK Android cần thiết bị hoặc máy ảo chạy bản native mới.
+
+## Công tắc nhận đơn của quán (#78)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Thành viên quyết định: làm công tắc thật thay vì ẩn đi.
+- Phạm vi: `mobile/src/features/shop-home/`, phần đọc `/shops/me` trong `mobile/src/features/shop-orders/`, tải lại danh sách trong `DiscoverScreen.tsx`, `mobile/app/shop/report.tsx`. API có sẵn.
+- Kiểm chứng: `mobile/test/shop-availability.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/78/README.md`.
+
+## Chống chạm đúp đặt đơn và cỡ chữ lớn (#73, #80)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `CartScreen.tsx`, `CheckoutScreen.tsx`, `PickupSelector.tsx`.
+- Kiểm chứng: chạy trên máy ảo Android 15, kết quả ở `docs/testing/73/README.md`.
+
+## Thống nhất câu chữ, định dạng và hộp thoại (#79)
+
+- Người phụ trách: Nguyễn Hữu Thời. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `mobile/src/shared/` (`format.ts`, `orderTerms.ts`, `ui/dialog.ts`, `ui/DialogSheet.tsx`, `ui/DialogHost.tsx`), nhãn ở các màn của hai vai trò, bảng thuật ngữ trong `design/design-system.md`, một tiêu đề push ở backend.
+- Kiểm chứng: `mobile/test/dialog-format.test.ts` và chạy trên máy ảo Android 15, kết quả ở `docs/testing/79/README.md`.
+
+## Mã đơn ngắn, ảnh món, nhắc bật thông báo và đơn không thành (#72, #75, #76, #77)
+
+- Issue giao cho Nguyễn Thành Nam (#72, #77) và Trương Hoàng Minh (#75, #76). Nguyễn Hữu Thời nhận làm thay. Công cụ: Claude Code. Mức: **L3 — phần lớn do AI tạo**.
+- Phạm vi: `backend/src/order-code.ts`, `createOrder` trong `backend/src/store.ts`, `orderCode` trong API thông báo, `backend/prisma/seed.mjs`, `site/food/`, `mobile/src/features/orders/`, `mobile/src/features/notifications/`.
+- Ảnh món từ Wikimedia Commons, nguồn và giấy phép ở `site/food/CREDITS.md`. Hai ảnh quán do AI tạo từ Assignment 2.
+- Kiểm chứng: `pnpm check`, `pnpm test:integration` và chạy trên máy ảo Android 13, kết quả ở `docs/testing/72/README.md`.

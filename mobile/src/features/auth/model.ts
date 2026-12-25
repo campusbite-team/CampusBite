@@ -54,9 +54,66 @@ export function checkCredentials(email: string, password: string): CredentialErr
   return errors;
 }
 
+export const NAME_MAX = 200;
+
+/** Schema Register trong docs/api/openapi.yaml. Có `shop` thì server tạo tài khoản quán. */
+export type Registration = {
+  name: string;
+  phone: string;
+  email: string;
+  password: string;
+  shop?: { name: string; address: string };
+};
+export type RegistrationField = Exclude<keyof Registration, 'shop'> | 'shopName' | 'shopAddress';
+export type RegistrationErrors = Partial<Record<RegistrationField, string>>;
+
+/** Bỏ khoảng trắng thừa; số điện thoại chấp nhận cách viết 090 123 4567 và +84 901 234 567. */
+export function normalizeRegistration(input: Registration): Registration {
+  return {
+    name: input.name.trim(),
+    phone: input.phone.replace(/[\s.-]/g, '').replace(/^\+84/, '0'),
+    email: input.email.trim(),
+    password: input.password,
+    ...(input.shop && {
+      shop: { name: input.shop.name.trim(), address: input.shop.address.trim() },
+    }),
+  };
+}
+
+export function checkRegistration(input: Registration): RegistrationErrors {
+  const { name, phone, email, password, shop } = normalizeRegistration(input);
+  const errors: RegistrationErrors = {};
+  if (shop && !shop.name) errors.shopName = 'Nhập tên quán.';
+  if (shop && !shop.address) errors.shopAddress = 'Nhập địa chỉ quán.';
+  if (!name) errors.name = 'Nhập họ tên.';
+  else if (name.length > NAME_MAX) errors.name = `Họ tên có tối đa ${NAME_MAX} ký tự.`;
+  if (!phone) errors.phone = 'Nhập số điện thoại.';
+  else if (!/^0[0-9]{9}$/.test(phone))
+    errors.phone = 'Số điện thoại có 10 chữ số và bắt đầu bằng 0.';
+  return { ...errors, ...checkCredentials(email, password) };
+}
+
+/** Tài khoản đã được tạo nhưng bước đăng nhập ngay sau đó lỗi: không được đăng ký lại. */
+export class SignInAfterRegisterError extends Error {
+  constructor(readonly email: string) {
+    super('Registered but not signed in');
+  }
+}
+
 /** Vai trò trên tài khoản quyết định khu vực được vào; app không tự đổi vai. */
 export function homeOf(user: Pick<User, 'role'>) {
   return user.role === 'SHOP' ? '/shop' : '/student';
+}
+
+export function registerFailureMessage(failure: ApiFailure): string {
+  if (failure.code === 'EMAIL_IN_USE' || failure.status === 409)
+    return 'Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.';
+  if (failure.status === 429 || failure.code === 'RATE_LIMITED')
+    return loginFailureMessage(failure);
+  if (failure.kind === 'request') return 'Thông tin chưa đúng định dạng. Kiểm tra lại các ô trên.';
+  if (failure.kind === 'unknown' || failure.kind === 'auth')
+    return 'Chưa tạo được tài khoản. Vui lòng thử lại.';
+  return loginFailureMessage(failure);
 }
 
 /** Câu báo lỗi đăng nhập theo `code`/loại lỗi, không dựa vào message của server. */

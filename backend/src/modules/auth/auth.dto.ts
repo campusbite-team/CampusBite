@@ -1,6 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { IsEmail, IsString, Length, Matches, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEmail,
+  IsObject,
+  IsString,
+  Length,
+  Matches,
+  MinLength,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 
 export class Credentials {
   @ApiProperty({ format: 'email' })
@@ -13,6 +23,20 @@ export class Credentials {
   password: string;
 }
 
+export class NewShop {
+  @ApiProperty({ minLength: 1, maxLength: 200 })
+  @IsString()
+  @Matches(/\S/)
+  @Length(1, 200)
+  name: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 200 })
+  @IsString()
+  @Matches(/\S/)
+  @Length(1, 200)
+  address: string;
+}
+
 export class Register extends Credentials {
   @ApiProperty({ minLength: 1, maxLength: 200 })
   @IsString()
@@ -23,6 +47,13 @@ export class Register extends Credentials {
   @ApiProperty({ pattern: '^0[0-9]{9}$' })
   @Matches(/^0[0-9]{9}$/)
   phone: string;
+
+  @ApiPropertyOptional({ type: NewShop, description: 'Có thì tạo tài khoản quán cùng quán mới' })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NewShop)
+  shop?: NewShop;
 }
 
 export class Refresh {

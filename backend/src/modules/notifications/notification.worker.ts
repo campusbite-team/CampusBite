@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { NotificationType, OrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
 import { ExpoService, message } from './expo.service';
+import { addNotifications } from './queue';
 
 const events: Partial<Record<OrderStatus, NotificationType>> = {
   PENDING: 'NEW_ORDER',
@@ -67,8 +68,9 @@ export class NotificationWorker implements OnModuleDestroy {
         take: 100,
       });
       if (!rows.length) return;
-      const notifications = await tx.notification.createManyAndReturn({
-        data: rows.map(({ orderId, version, at, status, order }) => ({
+      await addNotifications(
+        tx,
+        rows.map(({ orderId, version, at, status, order }) => ({
           orderId,
           version,
           createdAt: at,
@@ -76,24 +78,7 @@ export class NotificationWorker implements OnModuleDestroy {
           recipient:
             status === 'PENDING' ? 'shop:' + order.restaurantId : 'student:' + order.studentId,
         })),
-        skipDuplicates: true,
-      });
-      if (!this.expo.enabled || !notifications.length) return;
-      const devices = await tx.pushDevice.findMany({
-        where: {
-          recipient: { in: notifications.map((n) => n.recipient) },
-          session: { expiresAt: { gt: new Date() } },
-        },
-        select: { recipient: true, id: true, registeredAt: true },
-      });
-      // Use the polling clock for new work as well as retries.
-      const nextAttempt = new Date();
-      const deliveries = notifications.flatMap((n) =>
-        devices
-          .filter((d) => d.recipient === n.recipient && d.registeredAt <= n.createdAt)
-          .map((d) => ({ bindingId: d.id, eventId: n.id, nextAttempt })),
       );
-      if (deliveries.length) await tx.pushDelivery.createMany({ data: deliveries });
     });
   }
 
@@ -111,16 +96,21 @@ export class NotificationWorker implements OnModuleDestroy {
         device: { select: { token: true } },
         notification: {
           include: {
-            source: { select: { order: { select: { etaAt: true, status: true } }, status: true } },
+            order: { select: { etaAt: true, status: true, paymentStatus: true } },
+            source: { select: { status: true } },
           },
         },
       },
     });
     if (!job) return; // Unregistered or moved to a new account.
     const { notification, device, ticketId, attempts } = job;
-    const { order, status } = notification.source;
+    const { order, source, type } = notification;
+    // Skip a push that no longer describes the order, e.g. the student already reported again.
+    const stale = source
+      ? order.status !== source.status
+      : order.paymentStatus !== (type === 'PAYMENT_CONFIRMED' ? 'PAID' : 'UNPAID');
     const where = { id, nextAttempt: lease };
-    if (!ticketId && order.status !== status) {
+    if (!ticketId && stale) {
       await this.db.pushDelivery.updateMany({
         where,
         data: { nextAttempt: null, outcome: 'SUPERSEDED' },

@@ -2,19 +2,16 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
-import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Icon } from '../../../shared/ui/Icon';
-import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SettingRow } from '../../../shared/ui/SettingRow';
-import { useSelectedPickupName } from '../../pickup/usePickupPoints';
 import { confirmSignOut } from '../../auth/confirmSignOut';
 import { useCurrentUser } from '../../auth/session';
-import { InboxLink } from '../../notifications/InboxLink';
+import { useSelectedPickupName } from '../../pickup/usePickupPoints';
 
-/** S15 · Cá nhân. Thông tin lấy từ phiên đăng nhập (User trong phản hồi /auth/login, /auth/refresh). */
+/** S15 · Cá nhân: danh sách nhóm chuẩn mobile, bỏ thẻ giới thiệu thừa. */
 export default function ProfileScreen() {
   const router = useRouter();
   const user = useCurrentUser();
@@ -25,58 +22,77 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={s.content}>
         <Card style={s.profile}>
           <View style={s.avatar}>
-            <Icon name="user" size={28} />
+            <Icon name="user" size={26} color={colors.brand} />
           </View>
           <View style={s.flex}>
             <AppText variant="section">{user?.name}</AppText>
             <AppText variant="caption" color={colors.muted}>
               {user?.email}
             </AppText>
+            {!!user?.phone && (
+              <AppText variant="caption" color={colors.muted}>
+                {user.phone}
+              </AppText>
+            )}
           </View>
         </Card>
-        <View style={s.group}>
+
+        <Card style={s.group}>
           <SettingRow
+            grouped
             icon="pin"
             label="Điểm nhận mặc định"
             value={pickupName ?? 'Chưa chọn'}
             onPress={() => router.push('/pickup')}
           />
+          <View style={s.hairline} />
           <SettingRow
+            grouped
             icon="orders"
             label="Đơn hàng của tôi"
             onPress={() => router.navigate('/student/orders')}
           />
-          <InboxLink />
-        </View>
-        <NoticeCard
-          title="Dành cho sinh viên Làng Đại học"
-          detail="Nhận món tại điểm hẹn cố định để quán dễ giao và bạn dễ theo dõi."
-        />
-        <View style={s.spacer} />
-        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
+          <View style={s.hairline} />
+          <SettingRow
+            grouped
+            icon="bell"
+            label="Thông báo đơn hàng"
+            value="Xem cập nhật và cài đặt thông báo"
+            onPress={() => router.navigate('/notifications')}
+          />
+        </Card>
+
+        <Card style={s.group}>
+          <SettingRow
+            grouped
+            tone="danger"
+            icon="logout"
+            label="Đăng xuất"
+            onPress={() => void confirmSignOut()}
+          />
+        </Card>
       </ScrollView>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  content: { flexGrow: 1, padding: space.screen, paddingTop: space.md, gap: space.xl },
+  content: { flexGrow: 1, padding: space.screen, paddingTop: space.xs, gap: space.lg },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.lg,
-    padding: 15,
-    minHeight: 112,
+    gap: space.md,
+    padding: space.lg,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.cream,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flex: { flex: 1, gap: space.xs },
-  group: { gap: space.lg },
-  spacer: { flexGrow: 1 },
+  flex: { flex: 1, gap: 2 },
+  group: { overflow: 'hidden' },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline, marginLeft: 64 },
 });

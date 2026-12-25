@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:integration": "node test/integration.mjs",
+    "test:registration": "node test/registration.integration.mjs",
     "test:container": "node test/container.mjs",
     "test:https": "node --env-file-if-exists=.env.release.local test/https.mjs"
   },

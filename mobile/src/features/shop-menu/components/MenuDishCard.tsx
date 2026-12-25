@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, StyleSheet, Switch, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { formatVnd } from '../../../shared/format';
 import { colors, radius, space, touchTarget } from '../../../shared/theme';
@@ -12,6 +13,7 @@ import { dishAvailabilityMutation, type ShopMenuKey } from '../api/shopMenu';
 import type { MenuDish } from '../model';
 
 export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: ShopMenuKey }) {
+  const router = useRouter();
   const client = useQueryClient();
   const mutation = useMutation(dishAvailabilityMutation(client, queryKey));
   const saving = useRef(false);
@@ -36,29 +38,41 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
   return (
     <Card style={s.card}>
       <View style={s.row}>
-        <View style={s.thumbnail}>
-          {failedImage === dish.imageUrl ? (
-            <Icon name="menu" size={22} />
-          ) : (
-            <Image
-              style={s.image}
-              source={{ uri: dish.imageUrl }}
-              onError={() => setFailedImage(dish.imageUrl)}
-              accessibilityIgnoresInvertColors
-            />
-          )}
-        </View>
-        <View style={s.details}>
-          <AppText variant="section">{dish.name}</AppText>
-          <AppText variant="caption" color={colors.muted}>
-            {formatVnd(dish.price)}
-          </AppText>
-          {dish.isHidden && (
-            <AppText variant="caption" color={colors.muted}>
-              Đang ẩn với sinh viên
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Sửa món ${dish.name}`}
+          android_ripple={{ color: 'rgba(66,91,154,0.08)' }}
+          onPress={() => router.navigate({ pathname: '/shop-dish', params: { id: dish.id } })}
+          style={({ pressed }) => [s.edit, pressed && s.pressed]}
+        >
+          <View style={s.thumbnail}>
+            {failedImage === dish.imageUrl ? (
+              <Icon name="menu" size={22} />
+            ) : (
+              <Image
+                style={s.image}
+                source={{ uri: dish.imageUrl }}
+                onError={() => setFailedImage(dish.imageUrl)}
+                accessibilityIgnoresInvertColors
+              />
+            )}
+          </View>
+          <View style={s.details}>
+            <AppText variant="section" numberOfLines={2}>
+              {dish.name}
             </AppText>
-          )}
-        </View>
+            <AppText variant="bodyStrong" color={colors.brand}>
+              {formatVnd(dish.price)}
+            </AppText>
+            {dish.isHidden && (
+              <View style={s.hiddenPill}>
+                <AppText variant="captionStrong" color={colors.muted}>
+                  Đang ẩn
+                </AppText>
+              </View>
+            )}
+          </View>
+        </Pressable>
         <View style={s.control}>
           <View style={s.toggle}>
             <Switch
@@ -94,6 +108,7 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
             <Button
               label="Thử lại"
               variant="secondary"
+              size="sm"
               style={s.retry}
               onPress={() => save(attemptedAvailability)}
             />
@@ -107,9 +122,11 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
 const s = StyleSheet.create({
   card: { padding: space.md, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  edit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  pressed: { opacity: 0.7 },
   thumbnail: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     overflow: 'hidden',
     borderRadius: radius.chip,
     backgroundColor: colors.cream,
@@ -117,7 +134,15 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   image: { width: '100%', height: '100%' },
-  details: { flex: 1, gap: space.xs },
+  details: { flex: 1, gap: 2 },
+  hiddenPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.subtle,
+    marginTop: 2,
+  },
   control: { alignItems: 'center', minWidth: 64 },
   toggle: { minWidth: touchTarget, minHeight: touchTarget, justifyContent: 'center' },
   error: { gap: space.sm },

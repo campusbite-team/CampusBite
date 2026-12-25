@@ -1,34 +1,18 @@
-import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { formatTime } from '../../shared/format';
+import { statusLabels } from '../../shared/orderTerms';
 import { colors } from '../../shared/theme';
-import { cancelOrder, isTransitionConflict } from './api';
-import { localTime, statuses, type Order } from './model';
-import { dialUrl, timeline } from './tracking';
 import { AppText } from '../../shared/ui/AppText';
-import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import type { Order } from './model';
+import { timeline } from './tracking';
 import { s } from './ui';
 
-type Props = { order: Order; userId: string; stale: boolean };
+type Props = { order: Order };
 
-export default function OrderTracking({ order, userId, stale }: Props) {
-  const [confirming, setConfirming] = useState(false);
-  const [dialFailed, setDialFailed] = useState(false);
-  const submitting = useRef(false);
-  const cancel = useMutation({
-    mutationFn: () => cancelOrder(userId, order.id),
-    networkMode: 'always',
-    retry: false,
-    gcTime: 0,
-    onSettled: () => {
-      submitting.current = false;
-    },
-  });
-  const pending = order.status === 'PENDING';
-  const url = dialUrl(order);
+/** Thẻ 5 mốc tiến trình đơn hàng (nút thao tác đã tách xuống thanh đáy màn hình). */
+export default function OrderTracking({ order }: Props) {
   const steps = timeline(order);
-  const conflict = isTransitionConflict(cancel.error);
 
   return (
     <Card style={s.card}>
@@ -42,9 +26,9 @@ export default function OrderTracking({ order, userId, stale }: Props) {
             style={styles.step}
             accessible
             accessibilityLabel={[
-              statuses[status],
+              statusLabels[status],
               current ? 'Hiện tại' : '',
-              at ? localTime(at) : 'Chưa đến',
+              at ? formatTime(at) : 'Chưa đến',
             ]
               .filter(Boolean)
               .join(', ')}
@@ -61,86 +45,13 @@ export default function OrderTracking({ order, userId, stale }: Props) {
             </View>
             <View style={[s.flex, styles.label, index < steps.length - 1 && styles.spacing]}>
               <AppText style={[s.body, !at && styles.future, current && s.link]}>
-                {statuses[status]}
+                {statusLabels[status]}
               </AppText>
-              {at && <AppText style={s.caption}>{localTime(at)}</AppText>}
+              {at && <AppText style={s.caption}>{formatTime(at)}</AppText>}
             </View>
           </View>
         ))}
       </View>
-      {url && (
-        <Button
-          label="Gọi quán"
-          onPress={() => {
-            setDialFailed(false);
-            void Linking.openURL(url).catch(() => setDialFailed(true));
-          }}
-        />
-      )}
-      {url && dialFailed && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          Không mở được trình gọi điện. Số quán là {order.shopPhone}.
-        </AppText>
-      )}
-      {cancel.isError && order.status !== 'CANCELLED' && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          {conflict
-            ? 'Không thể hủy vì đơn đã chuyển trạng thái.'
-            : 'Chưa xác nhận được kết quả hủy. Kiểm tra lại trạng thái đơn trước khi thử lại.'}
-        </AppText>
-      )}
-      {confirming && !pending && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          Đơn đã chuyển trạng thái nên không thể hủy.
-        </AppText>
-      )}
-      {pending &&
-        (cancel.isPending ? (
-          <AppText style={s.body}>Đang gửi yêu cầu hủy…</AppText>
-        ) : (
-          <Button
-            variant="danger"
-            disabled={stale}
-            label={stale ? 'Cập nhật đơn trước khi hủy' : 'Hủy đơn'}
-            onPress={() => {
-              cancel.reset();
-              setConfirming(true);
-            }}
-          />
-        ))}
-      <Modal
-        transparent
-        visible={pending && confirming}
-        animationType="fade"
-        onRequestClose={() => setConfirming(false)}
-      >
-        <View style={styles.overlay}>
-          <Card style={[s.card, styles.dialog]} accessibilityViewIsModal>
-            <AppText style={s.title} accessibilityRole="header">
-              Hủy đơn {order.code}?
-            </AppText>
-            <AppText style={s.body}>
-              Bạn chỉ có thể hủy khi quán chưa nhận đơn. Sau khi hủy, bạn sẽ cần đặt lại nếu muốn
-              mua các món này.
-            </AppText>
-            <Button label="Giữ đơn" onPress={() => setConfirming(false)} />
-            {stale ? (
-              <AppText style={s.body}>Cần cập nhật lại đơn trước khi hủy.</AppText>
-            ) : (
-              <Button
-                variant="danger"
-                label="Xác nhận hủy"
-                onPress={() => {
-                  if (submitting.current) return;
-                  submitting.current = true;
-                  setConfirming(false);
-                  cancel.mutate();
-                }}
-              />
-            )}
-          </Card>
-        </View>
-      </Modal>
     </Card>
   );
 }
@@ -162,12 +73,4 @@ const styles = StyleSheet.create({
   future: { color: colors.muted },
   label: { paddingTop: 4 },
   spacing: { paddingBottom: 12 },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(34,48,82,0.52)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  dialog: { width: '100%', maxWidth: 400 },
 });

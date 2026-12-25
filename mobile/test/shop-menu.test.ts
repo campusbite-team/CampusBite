@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { isCancelledError, MutationObserver } from '@tanstack/react-query';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { dishAvailabilityMutation, getShopMenu } from '../src/features/shop-menu/api/shopMenu';
-import type { MenuDish } from '../src/features/shop-menu/model';
+import {
+  dishAvailabilityMutation,
+  dishFormMutation,
+  getShopMenu,
+} from '../src/features/shop-menu/api/shopMenu';
+import { checkDish, parsePrice, type MenuDish } from '../src/features/shop-menu/model';
 import { api, createQueryClient } from '../src/shared/api/client';
 
 const queryKey = ['shop-menu', 'shop-fixture', 1] as const;
@@ -114,4 +118,31 @@ test('a menu read started during a save cannot overwrite the confirmed PATCH res
   assert.equal(signal.aborted, true);
   oldRead.resolve([dish]);
   assert.deepEqual(client.getQueryData(queryKey), [saved]);
+});
+
+test('dish form accepts common price formats and rejects missing or unlikely values', () => {
+  for (const text of ['35000', '35.000', '35.000đ', ' 35,000 '])
+    assert.equal(parsePrice(text), 35000);
+  assert.deepEqual(checkDish({ name: ' Cơm gà ', price: '35.000', description: ' ' }), {
+    errors: {},
+    input: { name: 'Cơm gà', price: 35000, description: '' },
+  });
+  for (const price of ['', '35', 'abc', '-35000', '10000001'])
+    assert.ok(checkDish({ name: 'Cơm gà', price, description: '' }).errors.price, price);
+  assert.ok(checkDish({ name: ' ', price: '35000', description: '' }).errors.name);
+});
+
+test('adding posts a new dish, editing patches it, both update the open menu', async (t) => {
+  const sent: string[] = [];
+  const added = { ...otherDish, id: '00000000-0000-4000-8000-000000000005', name: 'Mì xào' };
+  const client = mockMenuApi(t, (request) => {
+    sent.push(`${request.method} ${request.url}`);
+    return request.method === 'post' ? added : { ...dish, price: 57000 };
+  });
+  client.setQueryData(queryKey, [dish]);
+  const save = new MutationObserver(client, dishFormMutation(client, queryKey));
+  await save.mutate({ input: { name: 'Mì xào', price: 30000, description: '' } });
+  await save.mutate({ dishId: dish.id, input: { price: 57000 } });
+  assert.deepEqual(sent, ['post /shops/me/dishes', `patch /shops/me/dishes/${dish.id}`]);
+  assert.deepEqual(client.getQueryData(queryKey), [{ ...dish, price: 57000 }, added]);
 });

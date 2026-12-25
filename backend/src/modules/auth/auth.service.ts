@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { unauthenticated } from '../../common/access.errors';
 import { PrismaService } from '../../prisma.service';
 import type { Credentials, Register, User } from './auth.dto';
+import { DEFAULT_IMAGE } from '../../common/images';
 import { hashPassword, verifyPassword } from './password';
 import { refreshDigest, sessionLifetime, Tokens } from './tokens';
 
@@ -37,17 +38,31 @@ export class AuthService {
     private readonly tokens: Tokens,
   ) {}
 
+  /** Vai trò do server quyết định: có thông tin quán thì là chủ quán, không thì là sinh viên. */
   async register(input: Register) {
+    const { shop } = input;
     const passwordHash = await hashPassword(input.password);
     try {
       return toUser(
         await this.db.user.create({
           data: {
             email: input.email.toLowerCase(),
-            role: 'STUDENT',
+            role: shop ? 'SHOP' : 'STUDENT',
             passwordHash,
             name: input.name.trim(),
             phone: input.phone,
+            // Ghi cùng một giao dịch: trùng email thì không để lại quán thừa.
+            shop: shop && {
+              create: {
+                name: shop.name.trim(),
+                address: shop.address.trim(),
+                area: shop.address.trim(),
+                imageUrl: DEFAULT_IMAGE,
+                isOpen: false,
+                deliveryFeeEnabled: false,
+                deliveryFee: 5000,
+              },
+            },
           },
           select: profile,
         }),

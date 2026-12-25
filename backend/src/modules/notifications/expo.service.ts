@@ -7,6 +7,8 @@ const titles: Record<NotificationType, string> = {
   DELIVERING: 'Đơn hàng đang được giao',
   ARRIVED: 'Đơn hàng đã tới điểm nhận',
   REJECTED: 'Quán đã từ chối đơn hàng',
+  PAYMENT_CONFIRMED: 'Quán đã xác nhận thanh toán',
+  PAYMENT_REJECTED: 'Quán chưa nhận được tiền',
 };
 const clock = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -30,13 +32,15 @@ export function message(
   };
 }
 
+export const pushEnabled = () => process.env.EXPO_PUSH_ENABLED === 'true';
+
 type Result = { ticketId: string } | 'ACCEPTED' | 'UNREGISTERED' | 'RETRY' | 'FAILED';
 type ResponseItem = { status?: string; id?: string; details?: { error?: string } };
 
 @Injectable()
 export class ExpoService {
   get enabled() {
-    return process.env.EXPO_PUSH_ENABLED === 'true';
+    return pushEnabled();
   }
 
   async send(payload: ReturnType<typeof message>) {

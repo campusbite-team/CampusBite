@@ -1,18 +1,25 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { formatTime, formatVnd } from '../../shared/format';
+import { colors, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
-import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import { Icon } from '../../shared/ui/Icon';
 import { Screen } from '../../shared/ui/Screen';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { StateView } from '../../shared/ui/StateView';
-import { colors } from '../../shared/theme';
 import { useCurrentUser } from '../auth/session';
 import { orderList } from './api';
-import { groups, localTime, newestOrders, vnd, type Group, type Order } from './model';
+import { detailLabels, groups, newestOrders, type Group, type Order } from './model';
 import { Feedback, Status, s } from './ui';
+
+const groupOptions: { key: Group; label: string }[] = [
+  { key: 'active', label: groups.active },
+  { key: 'closed', label: groups.closed },
+];
 
 export default function OrdersScreen() {
   const user = useCurrentUser();
@@ -28,21 +35,16 @@ function OrderList({ userId }: { userId: string }) {
   const [group, setGroup] = useState<Group>('active');
   const query = useInfiniteQuery(orderList(userId, group));
   const orders = newestOrders(query.data?.pages.flatMap((page) => page.items) ?? [], group);
-  const more = () => void query.fetchNextPage();
+  const more = () => {
+    if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
+      void query.fetchNextPage();
+    }
+  };
+
   return (
     <>
-      <View style={[s.content, s.row, { paddingVertical: 0 }]} accessibilityRole="tablist">
-        {(['active', 'closed'] as const).map((key) => (
-          <Pressable
-            key={key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: key === group }}
-            style={[s.button, s.flex, key !== group && { backgroundColor: colors.card }]}
-            onPress={() => setGroup(key)}
-          >
-            <AppText style={key === group ? s.buttonText : s.link}>{groups[key]}</AppText>
-          </Pressable>
-        ))}
+      <View style={local.segmentWrap}>
+        <SegmentedControl options={groupOptions} value={group} onChange={setGroup} />
       </View>
       <FlatList
         key={group}
@@ -51,6 +53,8 @@ function OrderList({ userId }: { userId: string }) {
         keyExtractor={(item) => item.id}
         onRefresh={() => void query.refetch()}
         refreshing={query.isRefetching}
+        onEndReached={more}
+        onEndReachedThreshold={0.4}
         ListHeaderComponent={
           !query.isFetchNextPageError && (query.isPending || query.isError || query.isPaused) ? (
             <Feedback query={query} retry={() => void query.refetch()} />
@@ -71,15 +75,15 @@ function OrderList({ userId }: { userId: string }) {
             />
           ) : null
         }
-        renderItem={({ item }) => <OrderCard order={item} group={group} />}
+        renderItem={({ item }) => <OrderCard order={item} />}
         ListFooterComponent={
-          query.isFetchingNextPage || query.isFetchNextPageError ? (
+          query.isFetchingNextPage ? (
+            <ActivityIndicator color={colors.brand} style={local.spinner} />
+          ) : query.isFetchNextPageError ? (
             <Feedback
               query={{ data: undefined, error: query.error, fetchStatus: query.fetchStatus }}
-              retry={more}
+              retry={() => void query.fetchNextPage()}
             />
-          ) : query.hasNextPage && !query.isFetching ? (
-            <Button label="Xem thêm" onPress={more} />
           ) : null
         }
       />
@@ -87,27 +91,37 @@ function OrderList({ userId }: { userId: string }) {
   );
 }
 
-function OrderCard({ order, group }: { order: Order; group: Group }) {
+function OrderCard({ order }: { order: Order }) {
   return (
     <Card
       style={s.card}
+      accessibilityLabel={`${order.restaurantName}, đơn ${order.code}, ${detailLabels(order.status).link}`}
       onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
     >
       <View style={s.row}>
-        <AppText style={s.link}>{order.code}</AppText>
+        <AppText variant="captionStrong" color={colors.brand} style={s.flex} numberOfLines={1}>
+          #{order.code}
+        </AppText>
         <Status status={order.status} />
       </View>
       <View>
         <AppText style={s.name}>{order.restaurantName}</AppText>
-        <AppText style={s.caption}>{localTime(order.createdAt)}</AppText>
+        <AppText style={s.caption}>{formatTime(order.createdAt)}</AppText>
       </View>
       <AppText numberOfLines={2} style={s.body}>
         {order.items.map((i) => i.quantity + ' × ' + i.name).join(', ')}
       </AppText>
       <View style={[s.line, s.row]}>
-        <AppText style={s.name}>{vnd(order.total)}</AppText>
-        <AppText style={s.link}>{group === 'active' ? 'Theo dõi đơn' : 'Xem biên lai'} ›</AppText>
+        <AppText variant="section" color={colors.brand}>
+          {formatVnd(order.total)}
+        </AppText>
+        <Icon name="chevronRight" size={18} color={colors.muted} />
       </View>
     </Card>
   );
 }
+
+const local = StyleSheet.create({
+  segmentWrap: { paddingHorizontal: space.screen, paddingBottom: space.xs },
+  spinner: { paddingVertical: space.md },
+});

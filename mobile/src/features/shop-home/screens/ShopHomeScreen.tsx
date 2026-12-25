@@ -1,47 +1,60 @@
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { classifyError } from '../../../shared/api/errors';
 import { recheckNetwork, useIsOnline } from '../../../shared/api/network';
 import { colors, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
-import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { NoticeCard } from '../../../shared/ui/NoticeCard';
 import { Screen } from '../../../shared/ui/Screen';
 import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
-import { InboxLink } from '../../notifications/InboxLink';
-import { confirmSignOut } from '../../auth/confirmSignOut';
+import { BellButton } from '../../notifications/BellButton';
+import { PushPrompt } from '../../notifications/PushPrompt';
+import { FirstDishCard } from '../../shop-menu/components/FirstDishCard';
 import type { ShopOrderAccount } from '../../shop-orders/api/orders';
 import { PendingShopOrder } from '../../shop-orders/components/PendingShopOrder';
 import { ShopOrderAccess } from '../../shop-orders/components/ShopOrderAccess';
-import { useShopCompletedToday } from '../../shop-orders/orderQueries';
+import { useShopOverview } from '../../shop-orders/orderQueries';
+import { AvailabilityCard } from '../components/AvailabilityCard';
 
-/** H01 · Tổng quan quán với đơn chờ mới nhất. */
+/** H01 · Tổng quan quán: 2 ô trạng thái gọn ở trên để đơn cần xử lý hiện ngay màn đầu tiên. */
 export default function ShopHomeScreen() {
+  const client = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function pull() {
+    setRefreshing(true);
+    try {
+      if (await recheckNetwork()) {
+        await client.invalidateQueries({ queryKey: ['shop-orders'] });
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   return (
     <Screen>
-      <ScreenHeader title="Quán của bạn" />
-      <ScrollView contentContainerStyle={s.content}>
-        <InboxLink />
-        <Card style={s.availability}>
-          <View style={s.flex}>
-            <AppText variant="section">Nhận đơn</AppText>
-            <AppText variant="caption" color={colors.muted}>
-              Cài đặt nhận đơn chưa khả dụng
-            </AppText>
-          </View>
-          <Switch
-            value={false}
-            disabled
-            accessibilityLabel="Nhận đơn"
-            trackColor={{ false: colors.border, true: colors.success }}
-            thumbColor={colors.card}
+      <ScreenHeader title="Quán của bạn" right={<BellButton />} />
+      <ScrollView
+        contentContainerStyle={s.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void pull()}
+            tintColor={colors.brand}
+            colors={[colors.brand]}
           />
-        </Card>
+        }
+      >
         <ShopOrderAccess>
           {(account) => (
             <>
-              <TodayStats account={account} />
+              <FirstDishCard />
+              <PushPrompt userId={account.userId} benefit="Báo bạn ngay khi có đơn mới." />
+              <Overview account={account} />
               <View style={s.group}>
                 <SectionHeader title="Đơn cần xử lý" />
                 <PendingShopOrder account={account} />
@@ -49,83 +62,76 @@ export default function ShopHomeScreen() {
             </>
           )}
         </ShopOrderAccess>
-        <Button variant="secondary" label="Đổi tài khoản" onPress={() => void confirmSignOut()} />
       </ScrollView>
     </Screen>
   );
 }
 
-function TodayStats({ account }: { account: ShopOrderAccount }) {
-  const query = useShopCompletedToday(account);
+function Overview({ account }: { account: ShopOrderAccount }) {
+  const query = useShopOverview(account);
   const online = useIsOnline();
   const failure = query.error ? classifyError(query.error) : undefined;
-  const completed = failure?.kind === 'auth' ? undefined : query.data;
+  const overview = failure?.kind === 'auth' ? undefined : query.data;
 
   async function refresh() {
     if (await recheckNetwork()) await query.refetch();
   }
 
   return (
-    <Card style={s.stats}>
-      <AppText variant="caption" color={colors.muted}>
-        Hôm nay
-      </AppText>
-      <View style={s.statRow}>
-        <View style={s.stat} accessibilityLiveRegion="polite">
-          <AppText
-            variant="heading"
-            accessibilityLabel={completed === undefined ? undefined : `${completed} đơn hoàn tất`}
-          >
-            {completed ?? '—'}
-          </AppText>
+    <View style={s.overviewWrap}>
+      <View style={s.strip}>
+        <AvailabilityCard account={account} isOpen={overview?.restaurant.isOpen} compact />
+        <Card style={s.stats}>
           <AppText variant="caption" color={colors.muted}>
-            Đơn hoàn tất
+            Hôm nay
           </AppText>
-        </View>
-        <View style={s.statWide}>
-          <AppText variant="heading" color={colors.brand}>
-            —
-          </AppText>
-          <AppText variant="caption" color={colors.muted}>
-            Doanh thu
-          </AppText>
-        </View>
+          <View accessibilityLiveRegion="polite" style={s.statLine}>
+            <AppText
+              variant="title"
+              color={colors.brand}
+              accessibilityLabel={overview ? `${overview.completedToday} đơn hoàn tất` : undefined}
+            >
+              {overview?.completedToday ?? '—'}
+            </AppText>
+            <AppText variant="caption" color={colors.muted}>
+              hoàn tất
+            </AppText>
+          </View>
+        </Card>
       </View>
       {failure?.kind === 'auth' ? (
         <AppText variant="caption" color={colors.muted}>
-          Cần đăng nhập lại để xem số đơn hoàn tất.
+          Cần đăng nhập lại để xem trạng thái quán.
         </AppText>
       ) : (
         (!online || failure) && (
           <NoticeCard
-            title="Chưa cập nhật được số đơn hoàn tất"
+            title="Chưa cập nhật được trạng thái quán"
             detail={
-              completed === undefined
-                ? 'Chạm để thử lại.'
-                : 'Đang hiển thị số lần tải trước. Chạm để thử lại.'
+              overview
+                ? 'Đang hiển thị dữ liệu lần tải trước. Chạm để thử lại.'
+                : 'Chạm để thử lại.'
             }
             onPress={() => void refresh()}
           />
         )
       )}
-    </Card>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  content: { padding: space.screen, paddingTop: space.md, gap: space.lg },
-  flex: { flex: 1, gap: space.xs },
-  availability: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    minHeight: 76,
+  content: { padding: space.screen, paddingTop: space.xs, gap: space.lg },
+  overviewWrap: { gap: space.sm },
+  strip: { flexDirection: 'row', gap: space.sm },
+  stats: {
+    flex: 0.9,
+    minHeight: 84,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    justifyContent: 'center',
+    gap: 2,
   },
-  stats: { padding: 15, gap: space.md, minHeight: 128 },
-  statRow: { flexDirection: 'row', gap: space.md },
-  stat: { width: 110 },
-  statWide: { flex: 1 },
-  group: { gap: space.xs },
+  statLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
+  group: { gap: space.sm },
 });

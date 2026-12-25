@@ -2,9 +2,11 @@ import { PrismaClient } from '@prisma/client';
 
 const db = new PrismaClient();
 const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
-const imageUrl = 'https://placehold.co/600x400?text=CampusBite';
+// Nguồn và giấy phép ảnh: site/food/CREDITS.md
+const photo = (name) => `https://campusbite-team.github.io/CampusBite/food/${name}.jpg`;
 
 // Stable keys and insert-only seeds preserve edits and existing receipts.
+// Only the old placeholder pictures are replaced on databases seeded before #77.
 try {
   await db.$transaction(async (tx) => {
     const points = [];
@@ -29,7 +31,7 @@ try {
           name,
           area,
           address: 'Cổng ' + (i ? 'A' : 'B2') + ', ' + area,
-          imageUrl,
+          imageUrl: photo(i ? 'quan-com-tam' : 'quan-bun-bo'),
           deliveryFeeEnabled: !i,
           deliveryFee: i ? 0 : 5000,
         },
@@ -52,30 +54,67 @@ try {
         });
       }
     }
-    await tx.dish.createMany({
-      skipDuplicates: true,
-      data: [
-        { id: id(3), restaurantId: id(1), name: 'Bún bò đặc biệt', price: 55000, imageUrl },
-        { id: id(4), restaurantId: id(1), name: 'Bún bò', price: 49000, imageUrl },
-        {
-          id: id(7),
-          restaurantId: id(1),
-          name: 'Bún giò',
-          price: 45000,
-          imageUrl,
-          isAvailable: false,
-        },
-        { id: id(13), restaurantId: id(11), name: 'Cơm tấm', price: 35000, imageUrl },
-        {
-          id: id(14),
-          restaurantId: id(11),
-          name: 'Cơm bì',
-          price: 30000,
-          imageUrl,
-          isAvailable: false,
-        },
-      ],
-    });
+    const placeholder = { imageUrl: { startsWith: 'https://placehold.co/' } };
+    for (const [shopId, name] of [
+      [id(1), 'quan-bun-bo'],
+      [id(11), 'quan-com-tam'],
+    ])
+      await tx.restaurant.updateMany({
+        where: { id: shopId, ...placeholder },
+        data: { imageUrl: photo(name) },
+      });
+    const dishes = [
+      {
+        id: id(3),
+        restaurantId: id(1),
+        name: 'Bún bò đặc biệt',
+        price: 55000,
+        description: 'Tô đầy đủ giò heo, chả và thịt bò, kèm rau sống.',
+        imageUrl: photo('bun-bo-dac-biet'),
+      },
+      {
+        id: id(4),
+        restaurantId: id(1),
+        name: 'Bún bò',
+        price: 49000,
+        description: 'Bún sợi to, thịt bò, nước dùng sả ớt.',
+        imageUrl: photo('bun-bo'),
+      },
+      {
+        id: id(7),
+        restaurantId: id(1),
+        name: 'Bún giò',
+        price: 45000,
+        description: 'Bún nước với khoanh giò heo và huyết.',
+        imageUrl: photo('bun-gio'),
+        isAvailable: false,
+      },
+      {
+        id: id(13),
+        restaurantId: id(11),
+        name: 'Cơm tấm',
+        price: 35000,
+        description: 'Cơm tấm sườn nướng, mỡ hành và dưa leo.',
+        imageUrl: photo('com-tam'),
+      },
+      {
+        id: id(14),
+        restaurantId: id(11),
+        name: 'Cơm bì',
+        price: 30000,
+        description: 'Cơm tấm với bì, chả trứng và đồ chua.',
+        imageUrl: photo('com-bi'),
+        isAvailable: false,
+      },
+    ];
+    await tx.dish.createMany({ skipDuplicates: true, data: dishes });
+    for (const { id, description, imageUrl } of dishes) {
+      await tx.dish.updateMany({
+        where: { id, description: '', ...placeholder },
+        data: { description },
+      });
+      await tx.dish.updateMany({ where: { id, ...placeholder }, data: { imageUrl } });
+    }
     const at = new Date('2026-12-10T04:00:00Z');
     const accepted = new Date('2026-12-10T04:01:00Z');
     await tx.order.upsert({

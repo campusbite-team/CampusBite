@@ -13,8 +13,13 @@ const PAGE_SIZE = 20;
 
 export const restaurantKeys = {
   lists: ['restaurants', 'list'] as const,
-  /** Mỗi từ khoá một danh sách riêng, nên kết quả về muộn của từ khoá cũ không đè lên từ khoá mới. */
-  list: (q: string) => ['restaurants', 'list', { limit: PAGE_SIZE, q }] as const,
+  /** Mỗi từ khoá và bộ lọc một danh sách riêng, tránh kết quả về muộn đè nhầm. */
+  list: (q: string, openOnly?: boolean) =>
+    [
+      'restaurants',
+      'list',
+      { limit: PAGE_SIZE, q, ...(openOnly ? { openOnly: true } : {}) },
+    ] as const,
   detail: (id: string) => ['restaurants', 'detail', id] as const,
   /** Khoá gồm id quán nên đổi quán không bao giờ hiện thực đơn của quán trước. */
   menu: (id: string) => ['restaurants', 'detail', id, 'dishes'] as const,
@@ -22,16 +27,18 @@ export const restaurantKeys = {
 
 type Page = ReturnType<typeof restaurantPage.parse>;
 
-/** Danh sách quán theo từ khoá (rỗng là tất cả), tải thêm trang theo nextCursor. Kéo để tải lại sẽ bắt đầu lại từ trang đầu. */
-export function useRestaurants(q: string) {
+/** Danh sách quán theo từ khoá và bộ lọc đang mở, tải thêm trang theo nextCursor. */
+export function useRestaurants(q: string, options?: { openOnly?: boolean }) {
+  const openOnly = options?.openOnly;
   return useInfiniteQuery({
-    queryKey: restaurantKeys.list(q),
+    queryKey: restaurantKeys.list(q, openOnly),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
       requireApiUrl();
       const params = {
         limit: PAGE_SIZE,
         ...(q ? { q } : {}),
+        ...(openOnly ? { openOnly: true } : {}),
         ...(pageParam ? { cursor: pageParam } : {}),
       };
       const { data } = await api.get<unknown>('/restaurants', { params, signal });

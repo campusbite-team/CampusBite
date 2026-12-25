@@ -1,41 +1,67 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, space, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 
-type Props = { title: string; onBack?: () => void };
+type Props = {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  backIcon?: 'back' | 'x';
+  right?: ReactNode;
+};
 
-/** CB/Navigation/Header: cao 64, nút quay lại 24px nằm trong vùng chạm 48dp. */
-export function ScreenHeader({ title, onBack }: Props) {
+/** CB/Navigation/Header: thanh tiêu đề chuẩn mobile (56dp), hỗ trợ nút quay lại và action góc phải. */
+export function ScreenHeader({ title, subtitle, onBack, backIcon = 'back', right }: Props) {
   return (
     <View style={s.row}>
       {onBack && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={backIcon === 'x' ? 'Đóng' : 'Quay lại'}
+          android_ripple={{ color: colors.cream, borderless: true, radius: 24 }}
           hitSlop={8}
           onPress={onBack}
-          style={s.back}
+          style={({ pressed }) => [s.back, pressed && s.pressed]}
         >
-          <Icon name="back" color={colors.brand} />
+          <Icon name={backIcon} color={colors.brand} />
         </Pressable>
       )}
-      <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={s.title}>
-        {title}
-      </AppText>
+      <View style={s.titleWrap}>
+        <AppText variant="title" accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </AppText>
+        {subtitle && (
+          <AppText variant="caption" color={colors.muted} numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        )}
+      </View>
+      {right && <View style={s.right}>{right}</View>}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen },
+  row: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space.screen,
+    paddingVertical: space.xs,
+    gap: space.xs,
+  },
   back: {
     width: touchTarget,
     height: touchTarget,
     marginLeft: -12,
-    marginRight: 8,
+    marginRight: 4,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 24,
   },
-  title: { flex: 1 },
+  titleWrap: { flex: 1 },
+  right: { marginRight: -8, flexDirection: 'row', alignItems: 'center' },
+  pressed: { opacity: 0.7 },
 });
