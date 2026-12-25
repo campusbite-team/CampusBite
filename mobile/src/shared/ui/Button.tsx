@@ -71,7 +71,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, ...(loading ? { busy: true } : {}) }}
       disabled={inactive}
       hitSlop={small ? 4 : undefined}
       android_ripple={inactive ? undefined : { color: t.ripple }}

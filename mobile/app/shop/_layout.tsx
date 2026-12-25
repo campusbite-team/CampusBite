@@ -1,4 +1,3 @@
-import { ShopOrderScope } from '../../src/features/shop-orders/components/ShopOrderAccess';
 import { RoleTabs, type TabItem } from '../../src/shared/ui/RoleTabs';
 
 const tabs: TabItem[] = [
@@ -9,9 +8,5 @@ const tabs: TabItem[] = [
 ];
 
 export default function ShopLayout() {
-  return (
-    <ShopOrderScope>
-      <RoleTabs tabs={tabs} />
-    </ShopOrderScope>
-  );
+  return <RoleTabs tabs={tabs} />;
 }
