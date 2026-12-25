@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { colors, radius, space } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
+import { Card } from '../../shared/ui/Card';
 import { FormScroll } from '../../shared/ui/form';
 import { Icon } from '../../shared/ui/Icon';
 import { Screen } from '../../shared/ui/Screen';
@@ -50,12 +51,12 @@ type RoleOptionProps = {
 
 function RoleOption({ title, description, image, href }: RoleOptionProps) {
   return (
-    <Pressable
+    <Card
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={`Mở biểu mẫu đăng ký ${title.toLowerCase()}`}
       onPress={() => router.navigate(href)}
-      style={({ pressed }) => [s.option, pressed && s.pressed]}
+      style={s.option}
     >
       <Image
         source={image}
@@ -68,26 +69,22 @@ function RoleOption({ title, description, image, href }: RoleOptionProps) {
         <AppText variant="title">{title}</AppText>
         <AppText color={colors.muted}>{description}</AppText>
       </View>
-      <Icon name="chevronRight" size={20} />
-    </Pressable>
+      <Icon name="chevronRight" size={20} color={colors.muted} />
+    </Card>
   );
 }
 
 const s = StyleSheet.create({
-  intro: { gap: space.sm, paddingTop: space.lg },
-  options: { gap: space.lg },
+  intro: { gap: space.xs, paddingTop: space.sm },
+  options: { gap: space.md },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     padding: space.md,
-    minHeight: 156,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 140,
     borderRadius: radius.card,
-    backgroundColor: colors.card,
   },
-  pressed: { borderColor: colors.brand, backgroundColor: colors.cream },
-  image: { width: 104, height: 128 },
+  image: { width: 96, height: 112 },
   copy: { flex: 1, gap: space.xs },
 });

@@ -4,6 +4,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +16,7 @@ import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
 
-/** Tấm trượt đáy chuẩn mobile: có thanh kéo, chạm vùng tối để đóng, nút × ở góc phải. */
+/** Tấm trượt đáy chuẩn mobile: kéo thanh kéo để vuốt đóng, chạm vùng tối để đóng, nút × góc phải. */
 export function DialogSheet({
   title,
   busy = false,
@@ -33,6 +34,12 @@ export function DialogSheet({
 }) {
   const { bottom } = useSafeAreaInsets();
   const slide = useRef(new Animated.Value(0)).current;
+  const dragY = useRef(new Animated.Value(0)).current;
+  const busyRef = useRef(busy);
+  const onCloseRef = useRef(onClose);
+  busyRef.current = busy;
+  onCloseRef.current = onClose;
+
   // Android báo sai chiều cao khi bàn phím đóng nên chỉ né khi đang mở, giống CheckoutScreen.
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -45,6 +52,7 @@ export function DialogSheet({
   }, []);
 
   useEffect(() => {
+    dragY.setValue(0);
     Animated.spring(slide, {
       toValue: 1,
       damping: 24,
@@ -52,9 +60,44 @@ export function DialogSheet({
       mass: 0.8,
       useNativeDriver: true,
     }).start();
-  }, [slide]);
+  }, [slide, dragY]);
 
-  const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [280, 0] });
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        !busyRef.current && gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderMove: (_, gesture) => {
+        dragY.setValue(Math.max(0, gesture.dy));
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > 90 || gesture.vy > 0.6) {
+          Animated.timing(dragY, {
+            toValue: 420,
+            duration: 180,
+            useNativeDriver: true,
+          }).start(() => onCloseRef.current());
+        } else {
+          Animated.spring(dragY, {
+            toValue: 0,
+            damping: 22,
+            stiffness: 260,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, {
+          toValue: 0,
+          damping: 22,
+          stiffness: 260,
+          useNativeDriver: true,
+        }).start();
+      },
+    }),
+  ).current;
+
+  const entranceY = slide.interpolate({ inputRange: [0, 1], outputRange: [280, 0] });
+  const translateY = Animated.add(entranceY, dragY);
 
   return (
     <Modal transparent animationType="fade" onRequestClose={() => !busy && onClose()}>
@@ -67,23 +110,25 @@ export function DialogSheet({
           style={s.scrim}
         />
         <Animated.View accessibilityViewIsModal style={[s.sheet, { transform: [{ translateY }] }]}>
-          <View style={s.handleWrap}>
-            <View style={s.handle} />
-          </View>
-          <View style={s.header}>
-            <AppText variant="title" accessibilityRole="header" style={s.title}>
-              {title}
-            </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Đóng"
-              disabled={busy}
-              hitSlop={8}
-              onPress={onClose}
-              style={({ pressed }) => [s.closeIcon, pressed && s.pressed]}
-            >
-              <Icon name="x" size={20} color={colors.muted} />
-            </Pressable>
+          <View {...panResponder.panHandlers}>
+            <View style={s.handleWrap}>
+              <View style={s.handle} />
+            </View>
+            <View style={s.header}>
+              <AppText variant="title" accessibilityRole="header" style={s.title}>
+                {title}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Đóng"
+                disabled={busy}
+                hitSlop={8}
+                onPress={onClose}
+                style={({ pressed }) => [s.closeIcon, pressed && s.pressed]}
+              >
+                <Icon name="x" size={20} color={colors.muted} />
+              </Pressable>
+            </View>
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"

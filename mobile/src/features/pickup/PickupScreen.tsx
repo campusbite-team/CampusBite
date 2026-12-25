@@ -1,6 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  FlatList,
+  PanResponder,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { screenState } from '../../shared/api/queryState';
 import { colors, radius, space, touchTarget } from '../../shared/theme';
@@ -11,7 +19,7 @@ import { StateView } from '../../shared/ui/StateView';
 import { usePickupSelection } from '../../stores/pickup';
 import { usePickupPoints } from './usePickupPoints';
 
-/** S16 · Chọn điểm nhận: dạng tấm trượt đáy giữ ngữ cảnh màn hình trước. */
+/** S16 · Chọn điểm nhận: tấm trượt đáy hỗ trợ vuốt xuống để đóng. */
 export default function PickupScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
@@ -19,8 +27,14 @@ export default function PickupScreen() {
   const { selectedId, select } = usePickupSelection();
   const state = screenState(query);
   const slide = useRef(new Animated.Value(0)).current;
+  const dragY = useRef(new Animated.Value(0)).current;
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const closeRef = useRef(close);
+  closeRef.current = close;
 
   useEffect(() => {
+    dragY.setValue(0);
     Animated.spring(slide, {
       toValue: 1,
       damping: 24,
@@ -28,10 +42,44 @@ export default function PickupScreen() {
       mass: 0.8,
       useNativeDriver: true,
     }).start();
-  }, [slide]);
+  }, [slide, dragY]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [280, 0] });
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderMove: (_, gesture) => {
+        dragY.setValue(Math.max(0, gesture.dy));
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > 90 || gesture.vy > 0.6) {
+          Animated.timing(dragY, {
+            toValue: 420,
+            duration: 180,
+            useNativeDriver: true,
+          }).start(() => closeRef.current());
+        } else {
+          Animated.spring(dragY, {
+            toValue: 0,
+            damping: 22,
+            stiffness: 260,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, {
+          toValue: 0,
+          damping: 22,
+          stiffness: 260,
+          useNativeDriver: true,
+        }).start();
+      },
+    }),
+  ).current;
+
+  const entranceY = slide.interpolate({ inputRange: [0, 1], outputRange: [280, 0] });
+  const translateY = Animated.add(entranceY, dragY);
 
   return (
     <View style={s.backdrop}>
@@ -42,27 +90,29 @@ export default function PickupScreen() {
         style={s.scrim}
       />
       <Animated.View accessibilityViewIsModal style={[s.sheet, { transform: [{ translateY }] }]}>
-        <View style={s.handleWrap}>
-          <View style={s.handle} />
-        </View>
-        <View style={s.header}>
-          <View style={s.flex}>
-            <AppText variant="title" accessibilityRole="header">
-              Chọn điểm nhận
-            </AppText>
-            <AppText variant="caption" color={colors.muted}>
-              Quán giao tới cổng hoặc sảnh gần bạn
-            </AppText>
+        <View {...panResponder.panHandlers}>
+          <View style={s.handleWrap}>
+            <View style={s.handle} />
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Đóng"
-            hitSlop={8}
-            onPress={close}
-            style={({ pressed }) => [s.closeBtn, pressed && s.pressed]}
-          >
-            <Icon name="x" size={20} color={colors.muted} />
-          </Pressable>
+          <View style={s.header}>
+            <View style={s.flex}>
+              <AppText variant="title" accessibilityRole="header">
+                Chọn điểm nhận
+              </AppText>
+              <AppText variant="caption" color={colors.muted}>
+                Quán giao tới cổng hoặc sảnh gần bạn
+              </AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đóng"
+              hitSlop={8}
+              onPress={close}
+              style={({ pressed }) => [s.closeBtn, pressed && s.pressed]}
+            >
+              <Icon name="x" size={20} color={colors.muted} />
+            </Pressable>
+          </View>
         </View>
 
         <FlatList

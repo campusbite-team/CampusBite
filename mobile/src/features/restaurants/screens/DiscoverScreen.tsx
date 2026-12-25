@@ -48,15 +48,16 @@ function useDebounced(value: string) {
 
 const promo = require('../../../../assets/images/promo-lunch.jpg');
 
-/** S01 · Khám phá. */
+/** S01 · Khám phá: ghim thanh vị trí, tìm kiếm và bộ lọc trên đầu khi cuộn danh sách quán. */
 export default function DiscoverScreen() {
   const router = useRouter();
   const client = useQueryClient();
   const pickupName = useSelectedPickupName();
   const [keyword, setKeyword] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [scrolled, setScrolled] = useState(false);
   const search = useDebounced(keyword.trim());
-  const query = useRestaurants(search);
+  const query = useRestaurants(search, { openOnly: filter === 'open' });
   const online = useIsOnline();
   const [retrying, setRetrying] = useState(false);
   const [pulling, setPulling] = useState(false);
@@ -66,7 +67,6 @@ export default function DiscoverScreen() {
     [state],
   );
   const items = useMemo(() => {
-    if (filter === 'open') return rawItems.filter((item) => item.isOpen);
     if (filter === 'freeship') return rawItems.filter((item) => item.deliveryFee === 0);
     return rawItems;
   }, [filter, rawItems]);
@@ -105,79 +105,8 @@ export default function DiscoverScreen() {
     }
   }
 
-  const header = (
-    <View style={s.header}>
-      <View style={s.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Giao đến: ${pickupName ?? 'Chọn điểm nhận món'}. Bấm để đổi`}
-          android_ripple={{ color: colors.cream }}
-          onPress={() => router.push('/pickup')}
-          style={({ pressed }) => [s.location, pressed && s.pressed]}
-        >
-          <AppText variant="caption" color={colors.muted}>
-            Giao đến
-          </AppText>
-          <View style={s.locationRow}>
-            <Icon name="pin" size={16} color={colors.brand} />
-            <AppText variant="section" color={colors.brand} numberOfLines={1} style={s.shrink}>
-              {pickupName ?? 'Chọn điểm nhận món'}
-            </AppText>
-            <Icon name="chevronDown" size={18} color={colors.brand} />
-          </View>
-        </Pressable>
-        <BellButton />
-      </View>
-
-      <View style={s.search}>
-        <Icon name="search" size={20} color={colors.muted} />
-        <TextInput
-          value={keyword}
-          onChangeText={setKeyword}
-          placeholder="Tìm món, quán quanh đây"
-          maxLength={100}
-          autoCorrect={false}
-          placeholderTextColor={colors.muted}
-          returnKeyType="search"
-          accessibilityLabel="Tìm quán"
-          style={s.input}
-        />
-        {keyword.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Xóa từ khóa tìm kiếm"
-            hitSlop={8}
-            onPress={() => setKeyword('')}
-            style={({ pressed }) => [s.clearBtn, pressed && s.pressed]}
-          >
-            <Icon name="x" size={18} color={colors.muted} />
-          </Pressable>
-        )}
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-        {filterOptions.map((opt) => {
-          const active = opt.key === filter;
-          return (
-            <Pressable
-              key={opt.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              android_ripple={{ color: 'rgba(66,91,154,0.1)' }}
-              onPress={() => setFilter(opt.key)}
-              style={({ pressed }) => [s.chip, active && s.chipActive, pressed && s.pressed]}
-            >
-              <AppText
-                variant={active ? 'captionStrong' : 'caption'}
-                color={active ? colors.onBrand : colors.ink}
-              >
-                {opt.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
+  const listHeader = (
+    <View style={s.listHeader}>
       {/* Đang tìm hoặc lọc thì ẩn banner để kết quả lên gần đầu màn hình. */}
       {!keyword && filter === 'all' && (
         <Card tone="cream" style={s.promo}>
@@ -204,12 +133,94 @@ export default function DiscoverScreen() {
 
   return (
     <Screen>
+      <View style={[s.stickyTop, scrolled && s.stickyScrolled]}>
+        <View style={s.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Giao đến: ${pickupName ?? 'Chọn điểm nhận món'}. Bấm để đổi`}
+            android_ripple={{ color: colors.cream }}
+            onPress={() => router.push('/pickup')}
+            style={({ pressed }) => [s.location, pressed && s.pressed]}
+          >
+            <AppText variant="caption" color={colors.muted}>
+              Giao đến
+            </AppText>
+            <View style={s.locationRow}>
+              <Icon name="pin" size={16} color={colors.brand} />
+              <AppText variant="section" color={colors.brand} numberOfLines={1} style={s.shrink}>
+                {pickupName ?? 'Chọn điểm nhận món'}
+              </AppText>
+              <Icon name="chevronDown" size={18} color={colors.brand} />
+            </View>
+          </Pressable>
+          <BellButton />
+        </View>
+
+        <View style={s.search}>
+          <Icon name="search" size={20} color={colors.muted} />
+          <TextInput
+            value={keyword}
+            onChangeText={setKeyword}
+            placeholder="Tìm món, quán quanh đây"
+            maxLength={100}
+            autoCorrect={false}
+            placeholderTextColor={colors.muted}
+            returnKeyType="search"
+            accessibilityLabel="Tìm quán"
+            style={s.input}
+          />
+          {keyword.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Xóa từ khóa tìm kiếm"
+              hitSlop={8}
+              onPress={() => setKeyword('')}
+              style={({ pressed }) => [s.clearBtn, pressed && s.pressed]}
+            >
+              <Icon name="x" size={18} color={colors.muted} />
+            </Pressable>
+          )}
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={s.chips}
+        >
+          {filterOptions.map((opt) => {
+            const active = opt.key === filter;
+            return (
+              <Pressable
+                key={opt.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                android_ripple={{ color: 'rgba(66,91,154,0.1)' }}
+                onPress={() => setFilter(opt.key)}
+                style={({ pressed }) => [s.chip, active && s.chipActive, pressed && s.pressed]}
+              >
+                <AppText
+                  variant={active ? 'captionStrong' : 'caption'}
+                  color={active ? colors.onBrand : colors.ink}
+                >
+                  {opt.label}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ShopCard item={item} onPress={() => router.push(shopHref(item.id))} />
         )}
+        onScroll={(e) => {
+          const next = e.nativeEvent.contentOffset.y > 4;
+          if (next !== scrolled) setScrolled(next);
+        }}
+        scrollEventThrottle={16}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
@@ -227,7 +238,7 @@ export default function DiscoverScreen() {
             </Pressable>
           ) : null
         }
-        ListHeaderComponent={header}
+        ListHeaderComponent={listHeader}
         ListEmptyComponent={
           state.kind === 'loading' ? (
             <StateView state="loading" label="Đang tải quán…" />
@@ -278,8 +289,26 @@ export default function DiscoverScreen() {
 }
 
 const s = StyleSheet.create({
-  content: { paddingHorizontal: space.screen, paddingBottom: space.xl, gap: space.md },
-  header: { gap: space.md, paddingTop: space.xs },
+  stickyTop: {
+    backgroundColor: colors.canvas,
+    paddingHorizontal: space.screen,
+    paddingTop: space.xs,
+    paddingBottom: space.sm,
+    gap: space.sm + 2,
+    zIndex: 5,
+  },
+  stickyScrolled: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    ...shadows.card,
+  },
+  content: {
+    paddingHorizontal: space.screen,
+    paddingTop: space.xs,
+    paddingBottom: space.xl,
+    gap: space.md,
+  },
+  listHeader: { gap: space.md },
   topBar: {
     minHeight: 52,
     flexDirection: 'row',

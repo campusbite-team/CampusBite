@@ -1,12 +1,15 @@
+import { setStringAsync } from 'expo-clipboard';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { formatVnd } from '../../../shared/format';
+import { colors, radius, space, touchTarget } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { DialogSheet } from '../../../shared/ui/DialogSheet';
+import { Icon } from '../../../shared/ui/Icon';
 import { TextField } from '../../../shared/ui/TextField';
-import { colors, space } from '../../../shared/theme';
+import { showToast } from '../../../shared/ui/Toast';
 import type { Reconciliation } from '../../payments/api';
 import { canReconcilePayment, paymentReason } from '../../payments/model';
 import { usePaymentAction } from '../../payments/usePaymentAction';
@@ -47,6 +50,15 @@ export function ShopOrderPayment({
       .finally(() => setDialogVersion(undefined));
   }
 
+  async function copyValue(value: string, label: string) {
+    try {
+      const ok = await setStringAsync(value);
+      showToast({ message: ok ? `Đã sao chép ${label}.` : `Chạm giữ để sao chép ${label}.` });
+    } catch {
+      showToast({ message: `Chạm giữ để sao chép ${label}.` });
+    }
+  }
+
   if (!allowed && !action.message) return null;
 
   return (
@@ -74,18 +86,52 @@ export function ShopOrderPayment({
         <DialogSheet
           title="Kiểm tra tiền"
           busy={action.busy}
+          showCloseButton={false}
           onClose={() => setDialogVersion(undefined)}
         >
-          <View style={s.summary}>
-            <AppText color={colors.muted}>Mã đối chiếu</AppText>
-            <AppText variant="section" selectable>
-              {order.code}
-            </AppText>
-            <AppText color={colors.muted}>Số tiền</AppText>
-            <AppText variant="title" color={colors.brand}>
-              {formatVnd(order.total)}
-            </AppText>
-          </View>
+          <Card style={s.infoCard}>
+            <View style={s.copyRow}>
+              <View style={s.flex}>
+                <AppText variant="caption" color={colors.muted}>
+                  Mã đối chiếu
+                </AppText>
+                <AppText variant="section" selectable>
+                  {order.code}
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Sao chép mã đối chiếu"
+                android_ripple={{ color: colors.cream, borderless: true, radius: 22 }}
+                hitSlop={6}
+                onPress={() => void copyValue(order.code, 'mã đối chiếu')}
+                style={({ pressed }) => [s.copyBtn, pressed && s.pressed]}
+              >
+                <Icon name="copy" size={18} color={colors.brand} />
+              </Pressable>
+            </View>
+            <View style={s.hairline} />
+            <View style={s.copyRow}>
+              <View style={s.flex}>
+                <AppText variant="caption" color={colors.muted}>
+                  Số tiền
+                </AppText>
+                <AppText variant="title" color={colors.brand} selectable>
+                  {formatVnd(order.total)}
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Sao chép số tiền"
+                android_ripple={{ color: colors.cream, borderless: true, radius: 22 }}
+                hitSlop={6}
+                onPress={() => void copyValue(String(order.total), 'số tiền')}
+                style={({ pressed }) => [s.copyBtn, pressed && s.pressed]}
+              >
+                <Icon name="copy" size={18} color={colors.brand} />
+              </Pressable>
+            </View>
+          </Card>
           {changed && (
             <AppText accessibilityRole="alert">Đơn vừa thay đổi. Hãy mở lại để đối chiếu.</AppText>
           )}
@@ -111,7 +157,7 @@ export function ShopOrderPayment({
             </>
           ) : (
             <>
-              <AppText color={colors.muted}>
+              <AppText variant="caption" color={colors.muted}>
                 Chỉ xác nhận khi mã và số tiền của giao dịch đều khớp.
               </AppText>
               <Button
@@ -136,5 +182,23 @@ export function ShopOrderPayment({
 
 const s = StyleSheet.create({
   card: { padding: space.lg, gap: space.md },
-  summary: { gap: space.sm, padding: space.lg, backgroundColor: colors.card },
+  flex: { flex: 1 },
+  infoCard: { overflow: 'hidden' },
+  copyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm + 2,
+  },
+  copyBtn: {
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: radius.chip,
+    backgroundColor: colors.brandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
+  pressed: { opacity: 0.7 },
 });
