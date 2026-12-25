@@ -50,7 +50,7 @@ const s = StyleSheet.create({
   pill: {
     minHeight: 38,
     paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
+    borderRadius: 20,
   },
   selected: { backgroundColor: colors.brand, borderColor: colors.brand },
   pressed: { opacity: 0.8 },

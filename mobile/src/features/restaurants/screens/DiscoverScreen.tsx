@@ -329,7 +329,7 @@ const s = StyleSheet.create({
   chip: {
     minHeight: 38,
     paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
+    borderRadius: 20,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,

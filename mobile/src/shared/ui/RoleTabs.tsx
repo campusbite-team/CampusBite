@@ -3,7 +3,7 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'ex
 import { forwardRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, shadows, touchTarget } from '../theme';
+import { colors, shadows, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
@@ -72,17 +72,19 @@ const s = StyleSheet.create({
   },
   tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 3 },
   pill: {
-    width: 56,
-    height: 30,
-    borderRadius: radius.pill,
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillActive: { backgroundColor: colors.cream },
+  pillActive: { backgroundColor: 'rgba(66, 91, 154, 0.12)' },
   dot: {
     position: 'absolute',
     top: 4,
-    right: 12,
+    right: 14,
     width: 8,
     height: 8,
     borderRadius: 4,
