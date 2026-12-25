@@ -69,33 +69,29 @@ export function Button({
     : tone[variant];
   const small = size === 'sm';
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, ...(loading ? { busy: true } : {}) }}
-      disabled={inactive}
-      hitSlop={small ? 4 : undefined}
-      android_ripple={inactive ? undefined : { color: t.ripple }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.base,
-        small ? s.sm : s.md,
-        { backgroundColor: t.bg, borderColor: t.border },
-        pressed && s.pressed,
-        style,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={t.fg} size={small ? 'small' : undefined} />
-      ) : (
-        <View style={s.content}>
-          {icon && <Icon name={icon} size={small ? 16 : 18} color={t.fg} />}
-          <AppText variant={small ? 'bodyStrong' : 'button'} color={t.fg} numberOfLines={1}>
-            {label}
-          </AppText>
-        </View>
-      )}
-    </Pressable>
+    <View style={[s.base, { backgroundColor: t.bg, borderColor: t.border }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: inactive, ...(loading ? { busy: true } : {}) }}
+        disabled={inactive}
+        hitSlop={small ? 4 : undefined}
+        android_ripple={{ color: tone[variant].ripple }}
+        onPress={onPress}
+        style={({ pressed }) => [s.press, small ? s.sm : s.md, pressed && s.pressed]}
+      >
+        {loading ? (
+          <ActivityIndicator color={t.fg} size={small ? 'small' : undefined} />
+        ) : (
+          <View style={s.content}>
+            {icon && <Icon name={icon} size={small ? 16 : 18} color={t.fg} />}
+            <AppText variant={small ? 'bodyStrong' : 'button'} color={t.fg} numberOfLines={1}>
+              {label}
+            </AppText>
+          </View>
+        )}
+      </Pressable>
+    </View>
   );
 }
 
@@ -103,9 +99,12 @@ const s = StyleSheet.create({
   base: {
     borderRadius: radius.control,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  press: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   md: {
     minHeight: Math.max(48, touchTarget),

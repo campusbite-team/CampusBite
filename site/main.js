@@ -89,26 +89,22 @@
 
   /* ── Interactive 5-status two-sided flow ─────────────────────── */
   const FLOW_NOTES = [
-    ["Chờ xác nhận", "Sinh viên vừa bấm đặt và thấy giờ dự kiến — đơn lập tức hiện ở đầu hàng đợi của cửa hàng."],
-    ["Đang chuẩn bị", "Quán xác nhận đơn và báo thời gian nấu — màn hình sinh viên cập nhật tiến độ tức thì."],
-    ["Đang giao", "Món rời bếp tới khu ký túc xá / dãy trọ — sinh viên theo dõi tuyến giao và thời gian còn lại."],
-    ["Đã tới điểm hẹn", "Cửa hàng báo đã tới cổng KTX hoặc đầu dãy trọ — sinh viên xuống nhận món ngay khi còn nóng."],
-    ["Đã giao", "Xác nhận nhận hàng thành công — cả hai phía đóng đơn và mở phần đánh giá món."],
+    ["Chờ quán nhận", "Quán thấy đơn mới. Sinh viên có thể hủy trong lúc chờ quán nhận."],
+    ["Đang chuẩn bị", "Quán nhận đơn và báo thời gian dự kiến để sinh viên sắp xếp giờ ra lấy món."],
+    ["Đang giao", "Quán bắt đầu giao. Sinh viên có thể kiểm tra lại điểm nhận trong chi tiết đơn."],
+    ["Đã tới điểm nhận", "Quán báo đã tới. Sinh viên ra điểm hẹn, nhận món và thanh toán nếu chọn tiền mặt."],
+    ["Hoàn tất", "Quán xác nhận đã giao và nhận đủ tiền. Sinh viên có thể xem lại biên lai trong Đơn hàng."],
   ];
 
   const tabs = Array.from(document.querySelectorAll("#flow-tabs .status-tab"));
   const laneItems = Array.from(document.querySelectorAll(".lane li[data-steps]"));
   const flowLive = document.getElementById("flow-live");
-  let activeStep = 0;
-  let autoTimer = 0;
-
   const setFlowStep = (index) => {
-    activeStep = index;
     const key = String(index);
     tabs.forEach((tab, i) => {
       const on = i === index;
       tab.classList.toggle("is-active", on);
-      tab.setAttribute("aria-selected", String(on));
+      tab.setAttribute("aria-pressed", String(on));
     });
     laneItems.forEach((li) => {
       const list = li.dataset.steps ? li.dataset.steps.split(",") : [];
@@ -116,40 +112,13 @@
     });
     if (flowLive && FLOW_NOTES[index]) {
       const [label, desc] = FLOW_NOTES[index];
-      flowLive.innerHTML = `<strong>${label}:</strong> ${desc}`;
+      flowLive.innerHTML = `<strong>${label}</strong> · ${desc}`;
     }
   };
 
-  if (tabs.length) {
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        clearInterval(autoTimer);
-        setFlowStep(Number(tab.dataset.step));
-      });
-    });
-
-    if (!reduce) {
-      const flowSection = document.getElementById("luong");
-      if (flowSection && "IntersectionObserver" in window) {
-        const io = new IntersectionObserver(
-          (entries) => {
-            if (entries[0].isIntersecting) {
-              if (!autoTimer) {
-                autoTimer = window.setInterval(() => {
-                  setFlowStep((activeStep + 1) % tabs.length);
-                }, 3800);
-              }
-            } else if (autoTimer) {
-              clearInterval(autoTimer);
-              autoTimer = 0;
-            }
-          },
-          { threshold: 0.35 }
-        );
-        io.observe(flowSection);
-      }
-    }
-  }
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => setFlowStep(Number(tab.dataset.step)));
+  });
 
   /* ── Lightbox zoom for app screens ───────────────────────────── */
   const lightbox = document.getElementById("lightbox");
@@ -219,7 +188,7 @@
     .from(".hero__title .ln > span", { yPercent: 108, duration: 0.85, stagger: 0.07 }, 0.05)
     .from(".hero__lede", { y: 14, opacity: 0, duration: 0.7 }, 0.28)
     .from(".hero__cta > *", { y: 12, opacity: 0, duration: 0.65, stagger: 0.06 }, 0.36)
-    .from(".hero__meta > div", { y: 10, opacity: 0, duration: 0.65, stagger: 0.05 }, 0.44)
+    .from(".hero__note", { y: 10, opacity: 0, duration: 0.65, stagger: 0.05 }, 0.44)
     .from(".tile", { opacity: 0, scale: 0.96, y: 16, duration: 0.85, stagger: 0.08 }, 0.16)
     .from(".hero__foot > *", { opacity: 0, duration: 0.65, stagger: 0.04 }, 0.52);
 
@@ -264,38 +233,6 @@
     });
   }
 
-  /* Delivery route SVG animation inside hero */
-  const routeLive = document.querySelector(".route__live");
-  const routeDot = document.querySelector(".route__dot");
-  if (routeLive && routeDot) {
-    const len = routeLive.getTotalLength();
-    const proxy = { p: 0 };
-    const place = (p) => {
-      const pt = routeLive.getPointAtLength(len * p);
-      routeDot.setAttribute("cx", pt.x);
-      routeDot.setAttribute("cy", pt.y);
-    };
-    place(0);
-    gsap.timeline({ repeat: -1, repeatDelay: 1.5 })
-      .set(proxy, { p: 0 })
-      .set(routeLive, { strokeDasharray: len, strokeDashoffset: len })
-      .set(routeDot, { attr: { r: 5.5 } })
-      .to(routeLive, { strokeDashoffset: 0, duration: 4.2, ease: "power2.inOut" }, 0)
-      .to(proxy, { p: 1, duration: 4.2, ease: "power2.inOut", onUpdate: () => place(proxy.p) }, 0)
-      .to(routeDot, { attr: { r: 8 }, duration: 0.28, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.0);
-  }
-
-  /* Hero phone gently scrolls screen content as user scrolls down */
-  gsap.fromTo(
-    ".tile--phone img",
-    { objectPosition: "50% 0%" },
-    {
-      objectPosition: "50% 100%",
-      ease: "none",
-      scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.4 },
-    }
-  );
-
   /* Marquee subtle speed boost on scroll (no distracting h2 skew) */
   if (lenis) {
     const mqTrack = document.querySelector(".marquee__track");
@@ -328,69 +265,6 @@
       scrollTrigger: { trigger: el, start: "top 88%", once: true },
     });
   });
-
-  /* Subtle drift on contextual store photo */
-  gsap.fromTo(
-    ".problem__photo img",
-    { scale: 1.07, yPercent: -2 },
-    {
-      scale: 1,
-      yPercent: 2,
-      ease: "none",
-      scrollTrigger: { trigger: ".problem__photo", start: "top bottom", end: "bottom top", scrub: true },
-    }
-  );
-
-  /* Pinned horizontal screens showcase (desktop >= 901px) */
-  const track = document.getElementById("track");
-  const bar = document.getElementById("track-progress");
-  const stepLabel = document.getElementById("track-step");
-
-  if (track) {
-    gsap.matchMedia().add("(min-width: 901px)", () => {
-      const travel = () =>
-        Math.max(0, track.scrollWidth - document.documentElement.clientWidth + 16);
-
-      const tween = gsap.to(track, {
-        x: () => -travel(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: ".screens",
-          start: "top top",
-          end: () => "+=" + Math.max(760, travel() * 1.05),
-          pin: true,
-          scrub: 0.55,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (bar) bar.style.width = `${(self.progress * 100).toFixed(2)}%`;
-            if (stepLabel) {
-              const current = Math.min(4, Math.max(1, Math.round(self.progress * 3) + 1));
-              stepLabel.textContent = `0${current} / 04`;
-            }
-          },
-        },
-      });
-
-      gsap.utils.toArray(".screen-card").forEach((card) => {
-        gsap.fromTo(
-          card.querySelector(".screen-card__phone"),
-          { y: 20 },
-          {
-            y: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: card,
-              containerAnimation: tween,
-              start: "left 96%",
-              end: "left 45%",
-              scrub: true,
-            },
-          }
-        );
-      });
-    });
-  }
 
   /* Refresh ScrollTrigger once images finish loading */
   window.addEventListener("load", () => ScrollTrigger.refresh());
