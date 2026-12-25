@@ -1,37 +1,18 @@
-import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { formatTime } from '../../shared/format';
 import { statusLabels } from '../../shared/orderTerms';
 import { colors } from '../../shared/theme';
-import { cancelOrder, isTransitionConflict } from './api';
-import type { Order } from './model';
-import { dialUrl, timeline } from './tracking';
 import { AppText } from '../../shared/ui/AppText';
-import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
-import { DialogSheet } from '../../shared/ui/DialogSheet';
+import type { Order } from './model';
+import { timeline } from './tracking';
 import { s } from './ui';
 
-type Props = { order: Order; userId: string; stale: boolean };
+type Props = { order: Order };
 
-export default function OrderTracking({ order, userId, stale }: Props) {
-  const [confirming, setConfirming] = useState(false);
-  const [dialFailed, setDialFailed] = useState(false);
-  const submitting = useRef(false);
-  const cancel = useMutation({
-    mutationFn: () => cancelOrder(userId, order.id),
-    networkMode: 'always',
-    retry: false,
-    gcTime: 0,
-    onSettled: () => {
-      submitting.current = false;
-    },
-  });
-  const pending = order.status === 'PENDING';
-  const url = dialUrl(order);
+/** Thẻ 5 mốc tiến trình đơn hàng (nút thao tác đã tách xuống thanh đáy màn hình). */
+export default function OrderTracking({ order }: Props) {
   const steps = timeline(order);
-  const conflict = isTransitionConflict(cancel.error);
 
   return (
     <Card style={s.card}>
@@ -71,72 +52,6 @@ export default function OrderTracking({ order, userId, stale }: Props) {
           </View>
         ))}
       </View>
-      {url && (
-        <Button
-          label="Gọi quán"
-          onPress={() => {
-            setDialFailed(false);
-            void Linking.openURL(url).catch(() => setDialFailed(true));
-          }}
-        />
-      )}
-      {url && dialFailed && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          Không mở được trình gọi điện. Số quán là {order.shopPhone}.
-        </AppText>
-      )}
-      {cancel.isError && order.status !== 'CANCELLED' && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          {conflict
-            ? 'Không thể hủy vì đơn đã chuyển trạng thái.'
-            : 'Chưa xác nhận được kết quả hủy. Kiểm tra lại trạng thái đơn trước khi thử lại.'}
-        </AppText>
-      )}
-      {confirming && !pending && (
-        <AppText accessibilityRole="alert" style={s.body}>
-          Đơn đã chuyển trạng thái nên không thể hủy.
-        </AppText>
-      )}
-      {pending &&
-        (cancel.isPending ? (
-          <AppText style={s.body}>Đang gửi yêu cầu hủy…</AppText>
-        ) : (
-          <Button
-            variant="danger"
-            disabled={stale}
-            label={stale ? 'Cập nhật đơn trước khi hủy' : 'Hủy đơn'}
-            onPress={() => {
-              cancel.reset();
-              setConfirming(true);
-            }}
-          />
-        ))}
-      {pending && confirming && (
-        <DialogSheet
-          title={`Hủy đơn #${order.code}?`}
-          closeLabel="Giữ đơn"
-          onClose={() => setConfirming(false)}
-        >
-          <AppText color={colors.muted}>
-            Bạn chỉ có thể hủy khi quán chưa nhận đơn. Sau khi hủy, bạn sẽ cần đặt lại nếu muốn mua
-            các món này.
-          </AppText>
-          {stale ? (
-            <AppText>Cần cập nhật lại đơn trước khi hủy.</AppText>
-          ) : (
-            <Button
-              variant="danger"
-              label="Xác nhận hủy"
-              onPress={() => {
-                if (submitting.current) return;
-                submitting.current = true;
-                setConfirming(false);
-                cancel.mutate();
-              }}
-            />
-          )}
-        </DialogSheet>
-      )}
     </Card>
   );
 }

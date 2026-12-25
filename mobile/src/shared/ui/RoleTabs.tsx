@@ -3,7 +3,7 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'ex
 import { forwardRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, touchTarget } from '../theme';
+import { colors, radius, shadows, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
@@ -39,10 +39,13 @@ const TabButton = forwardRef<View, ButtonProps>(function TabButton(
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
-      style={s.tab}
+      android_ripple={{ color: colors.cream, borderless: true, radius: 36 }}
+      style={({ pressed }) => [s.tab, pressed && s.pressed]}
     >
-      <View style={[s.pill, isFocused && s.pillActive]}>
-        <Icon name={icon} color={isFocused ? colors.brand : colors.muted} />
+      <View style={s.pillWrap}>
+        <View style={[s.pill, isFocused && s.pillActive]}>
+          <Icon name={icon} size={22} color={isFocused ? colors.brand : colors.muted} />
+        </View>
         {badge !== undefined && badge > 0 && (
           <View style={s.badge}>
             <AppText variant="captionStrong" color={colors.onBrand} style={s.badgeText}>
@@ -70,28 +73,39 @@ const s = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: 8,
+    ...shadows.bar,
   },
-  tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 4 },
-  pill: {
-    width: 56,
+  tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 3 },
+  pillWrap: {
+    width: 64,
     height: 32,
-    borderRadius: radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillActive: { backgroundColor: colors.cream },
+  pill: {
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillActive: { backgroundColor: 'rgba(66, 91, 154, 0.12)' },
   badge: {
     position: 'absolute',
-    top: -2,
+    top: -4,
     right: 6,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,
     borderRadius: radius.pill,
     backgroundColor: colors.danger,
+    borderWidth: 1.5,
+    borderColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -99,4 +113,5 @@ const s = StyleSheet.create({
     fontSize: 10,
     lineHeight: 12,
   },
+  pressed: { opacity: 0.75 },
 });

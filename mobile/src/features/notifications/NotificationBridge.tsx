@@ -41,7 +41,7 @@ const actions = delivery(
   (alert) => useAlert.setState({ alert }),
   (actor, id) => {
     if (actor.role === 'SHOP') {
-      router.navigate({ pathname: '/shop/orders/[id]', params: { id } }, { withAnchor: true });
+      router.navigate({ pathname: '/shop-order/[id]', params: { id } });
     } else {
       router.navigate({ pathname: '/orders/[id]', params: { id } });
     }

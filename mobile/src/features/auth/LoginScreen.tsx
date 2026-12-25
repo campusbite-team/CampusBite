@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, View, type TextInput } from 'react-native';
+import { Pressable, StyleSheet, View, type TextInput } from 'react-native';
 import { classifyError } from '../../shared/api/errors';
-import { colors, radius, space } from '../../shared/theme';
+import { colors, radius, space, touchTarget } from '../../shared/theme';
 import { AppText } from '../../shared/ui/AppText';
 import { Button } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
@@ -45,19 +45,19 @@ export default function LoginScreen({ registered }: { registered?: string }) {
       <FormScroll>
         <View style={s.brand}>
           <View style={s.mark}>
-            <Icon name="menu" size={28} color={colors.onBrand} />
+            <Icon name="menu" size={26} color={colors.onBrand} />
           </View>
           <AppText variant="heading" color={colors.brand}>
             CampusBite
           </AppText>
-          <AppText color={colors.muted}>Đặt món trong Làng Đại học, nhận tại điểm hẹn.</AppText>
+          <AppText color={colors.muted}>Đặt món Làng Đại học, nhận tại điểm hẹn.</AppText>
         </View>
 
         {registered && (
           <NoticeCard
             icon="user"
             title="Đã tạo tài khoản"
-            detail="Chưa đăng nhập được ngay. Nhập mật khẩu vừa đặt để vào ứng dụng."
+            detail="Nhập mật khẩu vừa đặt để vào ứng dụng."
           />
         )}
         {expired && !registered && (
@@ -105,29 +105,31 @@ export default function LoginScreen({ registered }: { registered?: string }) {
           />
           {failure && <FormError message={failure} />}
           <Button label="Đăng nhập" onPress={submit} loading={login.isPending} />
-          <Button
-            label="Tạo tài khoản"
-            variant="secondary"
-            onPress={() => router.navigate('/register')}
-            disabled={login.isPending}
-          />
         </View>
 
         <View style={s.spacer} />
-        <AppText variant="caption" color={colors.muted} style={s.footnote}>
-          Sinh viên và quán dùng chung ứng dụng. Sau khi đăng nhập, app mở đúng giao diện của tài
-          khoản.
-        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Chưa có tài khoản? Đăng ký"
+          disabled={login.isPending}
+          onPress={() => router.navigate('/register')}
+          style={({ pressed }) => [s.registerRow, pressed && s.pressed]}
+        >
+          <AppText color={colors.muted}>Chưa có tài khoản? </AppText>
+          <AppText variant="bodyStrong" color={colors.brand}>
+            Đăng ký
+          </AppText>
+        </Pressable>
       </FormScroll>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  brand: { gap: space.sm, paddingTop: space.xxl },
+  brand: { gap: space.xs, paddingTop: space.xl },
   mark: {
-    width: 56,
-    height: 56,
+    width: 52,
+    height: 52,
     borderRadius: radius.card,
     backgroundColor: colors.brand,
     alignItems: 'center',
@@ -136,5 +138,11 @@ const s = StyleSheet.create({
   },
   form: { gap: space.lg },
   spacer: { flexGrow: 1 },
-  footnote: { textAlign: 'center' },
+  registerRow: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
 });

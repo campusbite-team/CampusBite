@@ -1,12 +1,9 @@
-import {
-  ShopOrderScope,
-  useShopOrderScope,
-} from '../../src/features/shop-orders/components/ShopOrderAccess';
-import { RoleTabs, type TabItem } from '../../src/shared/ui/RoleTabs';
-import { usePendingOrderCount } from '../../src/features/shop-orders/orderQueries';
 import { useCurrentUser } from '../../src/features/auth/session';
+import { useShopOrderScope } from '../../src/features/shop-orders/components/ShopOrderAccess';
+import { usePendingOrderCount } from '../../src/features/shop-orders/orderQueries';
+import { RoleTabs, type TabItem } from '../../src/shared/ui/RoleTabs';
 
-function ShopTabs() {
+export default function ShopLayout() {
   const user = useCurrentUser();
   const scope = useShopOrderScope();
   const account = user?.shopId ? { scope, userId: user.id, shopId: user.shopId } : undefined;
@@ -22,15 +19,8 @@ function ShopTabs() {
       badge: pendingCount ?? undefined,
     },
     { name: 'menu', href: '/shop/menu', label: 'Thực đơn', icon: 'menu' },
-    { name: 'report', href: '/shop/report', label: 'Báo cáo', icon: 'report' },
+    { name: 'account', href: '/shop/account', label: 'Tài khoản', icon: 'user' },
   ];
-  return <RoleTabs tabs={tabs} />;
-}
 
-export default function ShopLayout() {
-  return (
-    <ShopOrderScope>
-      <ShopTabs />
-    </ShopOrderScope>
-  );
+  return <RoleTabs tabs={tabs} />;
 }

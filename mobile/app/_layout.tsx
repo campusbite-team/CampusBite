@@ -8,10 +8,12 @@ import { useEffect } from 'react';
 import { ActivityIndicator, AppState, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import { auth, useSession } from '../src/features/auth/session';
 import { NotificationBridge } from '../src/features/notifications/NotificationBridge';
+import { ShopOrderScope } from '../src/features/shop-orders/components/ShopOrderAccess';
 import { queryClient } from '../src/shared/api/client';
 import { startNetworkSync } from '../src/shared/api/network';
 import { colors } from '../src/shared/theme';
 import { DialogHost } from '../src/shared/ui/DialogHost';
+import { ToastHost } from '../src/shared/ui/Toast';
 
 startNetworkSync();
 void auth.restore();
@@ -30,6 +32,9 @@ export default function Layout() {
     return () => sub.remove();
   }, []);
   const status = useSession((state) => state.status);
+  const userId = useSession((state) =>
+    state.status === 'signedIn' ? state.session.user.id : null,
+  );
   const role = useSession((state) =>
     state.status === 'signedIn' ? state.session.user.role : null,
   );
@@ -51,30 +56,47 @@ export default function Layout() {
         đổi tài khoản) thì Expo Router gỡ các màn đó khỏi lịch sử, nên Back không quay lại dữ liệu
         của tài khoản trước; deep link vào khu vực khác vai sẽ bị đưa về app/index.tsx.
       */}
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
-      >
-        <Stack.Screen name="index" />
-        <Stack.Protected guard={role === null}>
-          <Stack.Screen name="login" />
-          <Stack.Screen name="register" />
-        </Stack.Protected>
-        <Stack.Protected guard={role === 'STUDENT'}>
-          <Stack.Screen name="student" />
-          <Stack.Screen name="cart" />
-          <Stack.Screen name="checkout" />
-          <Stack.Screen name="pickup" />
-          <Stack.Screen name="orders/[id]" />
-        </Stack.Protected>
-        <Stack.Protected guard={role === 'SHOP'}>
-          <Stack.Screen name="shop" />
-        </Stack.Protected>
-        <Stack.Protected guard={role !== null}>
-          <Stack.Screen name="notifications" />
-        </Stack.Protected>
-      </Stack>
+      <ShopOrderScope key={userId ?? 'guest'}>
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Protected guard={role === null}>
+            <Stack.Screen name="login" />
+            <Stack.Screen name="register" />
+          </Stack.Protected>
+          <Stack.Protected guard={role === 'STUDENT'}>
+            <Stack.Screen name="student" />
+            <Stack.Screen name="restaurants/[id]/index" />
+            <Stack.Screen
+              name="restaurants/[id]/dishes/[dishId]"
+              options={{ animation: 'slide_from_bottom' }}
+            />
+            <Stack.Screen name="cart" />
+            <Stack.Screen name="checkout" />
+            <Stack.Screen
+              name="pickup"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen name="orders/[id]" />
+          </Stack.Protected>
+          <Stack.Protected guard={role === 'SHOP'}>
+            <Stack.Screen name="shop" />
+            <Stack.Screen name="shop-order/[id]" />
+            <Stack.Screen name="shop-dish" options={{ animation: 'slide_from_bottom' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={role !== null}>
+            <Stack.Screen name="notifications" />
+          </Stack.Protected>
+        </Stack>
+      </ShopOrderScope>
       <NotificationBridge />
       <DialogHost />
+      <ToastHost />
     </QueryClientProvider>
   );
 }
