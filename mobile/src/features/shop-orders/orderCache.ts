@@ -11,6 +11,8 @@ export const shopOrderKeys = {
   detail: (account: ShopOrderAccount, id: string) =>
     [...shopOrderKeys.scope(account), 'detail', id] as const,
   overview: (account: ShopOrderAccount) => [...shopOrderKeys.scope(account), 'overview'] as const,
+  pendingCount: (account: ShopOrderAccount) =>
+    [...shopOrderKeys.scope(account), 'pending-count'] as const,
 };
 
 export function rememberOrder(client: QueryClient, account: ShopOrderAccount, incoming: ShopOrder) {

@@ -4,10 +4,33 @@ import { paymentMethodLabels, paymentStatusLabels, statusLabels } from '../../..
 import { colors, radius, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Card } from '../../../shared/ui/Card';
-import type { ShopOrder } from '../model';
+import type { ShopOrder, OrderStatus } from '../model';
+
+function getOrderStatusStyle(status: OrderStatus) {
+  switch (status) {
+    case 'PENDING':
+      return { backgroundColor: colors.cream, color: colors.warning };
+
+    case 'PREPARING':
+    case 'DELIVERING':
+    case 'ARRIVED':
+      return { backgroundColor: colors.sky, color: colors.onSky };
+
+    case 'COMPLETED':
+      return { backgroundColor: colors.success, color: colors.onBrand };
+
+    case 'REJECTED':
+    case 'CANCELLED':
+      return { backgroundColor: colors.dangerSoft, color: colors.danger };
+
+    default:
+      return { backgroundColor: colors.cream, color: colors.warning };
+  }
+}
 
 export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: () => void }) {
   const rejectedReason = order.status === 'REJECTED' ? order.history.at(-1)?.reason : undefined;
+  const statusStyles = getOrderStatusStyle(order.status);
   return (
     <Card
       style={s.content}
@@ -21,8 +44,8 @@ export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress?: 
             {formatTime(order.createdAt)}
           </AppText>
         </View>
-        <View style={s.status}>
-          <AppText variant="captionStrong" color={colors.brand}>
+        <View style={[s.status, { backgroundColor: statusStyles.backgroundColor }]}>
+          <AppText variant="captionStrong" color={statusStyles.color}>
             {statusLabels[order.status]}
           </AppText>
         </View>

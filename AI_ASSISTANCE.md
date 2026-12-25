@@ -12,7 +12,8 @@ Tài liệu này tổng hợp mức độ sử dụng AI trong dự án CampusBi
 | Ứng dụng: đăng nhập, khám phá, giỏ, đặt đơn, tìm quán, đăng ký, thực đơn (Thời) | Claude Code, **L3** | Viết phần lớn mã nguồn, kiểm thử đơn vị và kịch bản chạy trên máy ảo | Đặt yêu cầu bám Figma, chọn hướng xử lý, duyệt PR và kiểm tra luồng trên Android. |
 | Cơ sở dữ liệu (Nam) | Codex, **L3** | Lược đồ, dữ liệu mẫu, API ban đầu | Tự dựng môi trường, chạy migration, kiểm thử API bằng Swagger và PowerShell, xác minh dữ liệu sau khi khởi động lại. |
 | Phân quyền, đặt đơn, vòng đời đơn (Nam) | Codex, **L3** | Phần lớn mã nguồn và kiểm thử tích hợp | Quyết định thứ tự làm và phạm vi, chỉnh sửa theo góp ý PR, kiểm thử tích hợp cùng ứng dụng. |
-| Lịch sử, theo dõi, thông báo, đo lường, màu trạng thái (Minh) | Codex, **L3** | Phần lớn mã nguồn, kiểm thử, hướng dẫn cấu hình đo | Chọn issue, bổ sung ca thử còn thiếu, rà soát cùng nhóm trên Android. |
+| Lịch sử, theo dõi, thông báo, đo lường (Minh) | Codex, **L3** | Phần lớn mã nguồn, kiểm thử, hướng dẫn cấu hình đo | Chọn issue, bổ sung ca thử còn thiếu, rà soát cùng nhóm trên Android. |
+| Màu trạng thái và số đơn chờ của quán (Minh) | Codex, **L1** | Chỉ vị trí tệp/API, góp ý khi đọc mã và chẩn đoán lỗi hiển thị | Trực tiếp thử vai quán với người dùng, thiết kế và tự viết mã phân nhóm màu, badge số chờ và sửa lỗi giữ tab khi tải tài khoản thất bại. |
 | Thực đơn, tiếp nhận đơn, QR, giao đơn (Tính) | Codex, Antigravity, **L3** | Phần lớn mã nguồn ban đầu | Tự kiểm thử màn bật/tắt món, sửa theo góp ý ở các PR, kiểm thử luồng trên Android. |
 | Máy chủ, triển khai, phát hành, đăng ký quán (Thời) | Claude Code, **L3** | Kịch bản triển khai, quy trình phát hành APK và luồng đăng ký quán | Chọn VPS và CI trên GitHub, cấp máy chủ, tên miền, khóa ký, cấu hình Firebase và Expo; xác minh bản chạy thực tế. |
 | Cải tiến giao diện chuẩn di động và bộ nhận diện thương hiệu (Thời) | Antigravity (Gemini), **L2** | Rà soát anti-pattern giao diện, tái cấu trúc điều hướng, gộp màn Xác nhận đơn và cấu hình prebuild icon/splash | Trực tiếp kiểm tra từng màn hình trên Android, chỉ ra lỗi hiển thị thực tế (tab bar, câu chữ QR, 5 màn còn tồn đọng), cung cấp bộ brand assets và duyệt hợp nhất. |
@@ -305,6 +306,12 @@ Pull Request liên kết với Issue #16.
 - Phạm vi: `backend/src/order-code.ts`, `createOrder` trong `backend/src/store.ts`, `orderCode` trong API thông báo, `backend/prisma/seed.mjs`, `site/food/`, `mobile/src/features/orders/`, `mobile/src/features/notifications/`.
 - Ảnh món từ Wikimedia Commons, nguồn và giấy phép ở `site/food/CREDITS.md`. Hai ảnh quán do AI tạo từ Assignment 2.
 - Kiểm chứng: `pnpm check`, `pnpm test:integration` và chạy trên máy ảo Android 13, kết quả ở `docs/testing/72/README.md`.
+## Màu trạng thái và số đơn chờ của quán (#92, PR #93)
+
+- Người phụ trách: Trương Hoàng Minh (`hminh1805`). Công cụ hỗ trợ: OpenAI Codex. Mức: **L1 — AI hỗ trợ gợi ý vị trí, chẩn đoán lỗi; sinh viên tự viết mã và kiểm thử**.
+- Phạm vi: `mobile/app/shop/_layout.tsx`, `mobile/src/shared/ui/RoleTabs.tsx` và `mobile/src/features/shop-orders/` (phân bốn nhóm màu cho bảy trạng thái đơn, hiển thị badge số đơn `PENDING`, giữ thanh tab khi tải tài khoản lỗi).
+- Kiểm chứng: thử trực tiếp hai vai trên laptop và điện thoại; kiểm tra tự động qua trình duyệt với API giả lập và `pnpm check`.
+
 ## Đăng ký quán ăn và thiết lập thực đơn (#90, PR #91)
 
 - Người phụ trách: Nguyễn Hữu Thời (`thoinguyenhuu`). Công cụ: Claude Code. Mức: **L3 — phần lớn mã nguồn và kiểm thử do AI tạo**.

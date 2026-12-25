@@ -3,7 +3,7 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'ex
 import { forwardRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, shadows, touchTarget } from '../theme';
+import { colors, radius, shadows, touchTarget } from '../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
@@ -42,9 +42,17 @@ const TabButton = forwardRef<View, ButtonProps>(function TabButton(
       android_ripple={{ color: colors.cream, borderless: true, radius: 36 }}
       style={({ pressed }) => [s.tab, pressed && s.pressed]}
     >
-      <View style={[s.pill, isFocused && s.pillActive]}>
-        <Icon name={icon} size={22} color={isFocused ? colors.brand : colors.muted} />
-        {badge !== undefined && badge > 0 && <View style={s.dot} />}
+      <View style={s.pillWrap}>
+        <View style={[s.pill, isFocused && s.pillActive]}>
+          <Icon name={icon} size={22} color={isFocused ? colors.brand : colors.muted} />
+        </View>
+        {badge !== undefined && badge > 0 && (
+          <View style={s.badge}>
+            <AppText variant="captionStrong" color={colors.onBrand} style={s.badgeText}>
+              {badge}
+            </AppText>
+          </View>
+        )}
       </View>
       <AppText
         variant={isFocused ? 'captionStrong' : 'caption'}
@@ -71,6 +79,12 @@ const s = StyleSheet.create({
     ...shadows.bar,
   },
   tab: { flex: 1, minHeight: touchTarget, alignItems: 'center', gap: 3 },
+  pillWrap: {
+    width: 64,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pill: {
     width: 64,
     height: 32,
@@ -81,16 +95,23 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   pillActive: { backgroundColor: 'rgba(66, 91, 154, 0.12)' },
-  dot: {
+  badge: {
     position: 'absolute',
-    top: 4,
-    right: 14,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.pink,
+    top: -4,
+    right: 6,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.danger,
     borderWidth: 1.5,
     borderColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontSize: 10,
+    lineHeight: 12,
   },
   pressed: { opacity: 0.75 },
 });

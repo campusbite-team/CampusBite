@@ -12,6 +12,10 @@ const shopOverview = z.object({
   completedToday: z.number().int().nonnegative(),
 });
 
+const shopSummary = z.object({
+  pending: z.number().int().nonnegative(),
+});
+
 export type ShopOverview = z.infer<typeof shopOverview>;
 
 export type ShopOrderAccount = {
@@ -32,6 +36,12 @@ export async function getShopOverview(shopId: string, signal?: AbortSignal) {
   requireApiUrl();
   const { data } = await api.get<unknown>('/shops/me', { signal });
   return shopOverview.refine(({ restaurant }) => restaurant.id === shopId).parse(data);
+}
+
+export async function getPendingOrderCount(signal?: AbortSignal) {
+  requireApiUrl();
+  const { data } = await api.get<unknown>('/shops/me/summary', { signal });
+  return shopSummary.parse(data).pending;
 }
 
 export async function setShopOpen(shopId: string, isOpen: boolean) {
