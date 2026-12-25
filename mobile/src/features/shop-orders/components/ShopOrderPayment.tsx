@@ -112,7 +112,7 @@ export function ShopOrderPayment({
           ) : (
             <>
               <AppText color={colors.muted}>
-                Chỉ xác nhận khi mã và số tiền của giao dịch thử đều khớp.
+                Chỉ xác nhận khi mã và số tiền của giao dịch đều khớp.
               </AppText>
               <Button
                 label="Xác nhận đã nhận tiền"

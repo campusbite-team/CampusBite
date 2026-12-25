@@ -184,9 +184,6 @@ function QrDialog({
       showCloseButton={false}
       onClose={onClose}
     >
-      <AppText variant="caption" color={colors.warning}>
-        Mã QR thử nghiệm · Không chuyển tiền thật.
-      </AppText>
       {query.fetchStatus === 'paused' || query.isError ? (
         <StateView
           state="failure"
@@ -205,7 +202,7 @@ function QrDialog({
               style={styles.qr}
               accessible
               accessibilityRole="image"
-              accessibilityLabel="Mã QR thử nghiệm"
+              accessibilityLabel="Mã QR thanh toán"
             >
               <QRCode
                 getRef={(node: Svg | null) => {
@@ -247,7 +244,7 @@ function QrDialog({
           <Card style={styles.infoCard}>
             <View style={styles.infoRow}>
               <AppText variant="caption" color={colors.muted}>
-                Bên nhận thử
+                Người nhận
               </AppText>
               <AppText variant="bodyStrong">{order.restaurantName}</AppText>
             </View>
