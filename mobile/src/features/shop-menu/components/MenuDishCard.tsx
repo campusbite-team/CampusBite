@@ -41,7 +41,8 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Sửa món ${dish.name}`}
-          onPress={() => router.navigate({ pathname: '/shop/menu/dish', params: { id: dish.id } })}
+          android_ripple={{ color: 'rgba(66,91,154,0.08)' }}
+          onPress={() => router.navigate({ pathname: '/shop-dish', params: { id: dish.id } })}
           style={({ pressed }) => [s.edit, pressed && s.pressed]}
         >
           <View style={s.thumbnail}>
@@ -57,18 +58,19 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
             )}
           </View>
           <View style={s.details}>
-            <AppText variant="section">{dish.name}</AppText>
-            <AppText variant="caption" color={colors.muted}>
+            <AppText variant="section" numberOfLines={2}>
+              {dish.name}
+            </AppText>
+            <AppText variant="bodyStrong" color={colors.brand}>
               {formatVnd(dish.price)}
             </AppText>
             {dish.isHidden && (
-              <AppText variant="caption" color={colors.muted}>
-                Đang ẩn với sinh viên
-              </AppText>
+              <View style={s.hiddenPill}>
+                <AppText variant="captionStrong" color={colors.muted}>
+                  Đang ẩn
+                </AppText>
+              </View>
             )}
-            <AppText variant="captionStrong" color={colors.brand}>
-              Sửa món
-            </AppText>
           </View>
         </Pressable>
         <View style={s.control}>
@@ -106,6 +108,7 @@ export function MenuDishCard({ dish, queryKey }: { dish: MenuDish; queryKey: Sho
             <Button
               label="Thử lại"
               variant="secondary"
+              size="sm"
               style={s.retry}
               onPress={() => save(attemptedAvailability)}
             />
@@ -120,10 +123,10 @@ const s = StyleSheet.create({
   card: { padding: space.md, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   edit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: 0.7 },
   thumbnail: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     overflow: 'hidden',
     borderRadius: radius.chip,
     backgroundColor: colors.cream,
@@ -131,7 +134,15 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   image: { width: '100%', height: '100%' },
-  details: { flex: 1, gap: space.xs },
+  details: { flex: 1, gap: 2 },
+  hiddenPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.subtle,
+    marginTop: 2,
+  },
   control: { alignItems: 'center', minWidth: 64 },
   toggle: { minWidth: touchTarget, minHeight: touchTarget, justifyContent: 'center' },
   error: { gap: space.sm },

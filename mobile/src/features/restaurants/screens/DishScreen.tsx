@@ -3,18 +3,21 @@ import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { recheckNetwork } from '../../../shared/api/network';
 import { screenState } from '../../../shared/api/queryState';
 import { formatVnd } from '../../../shared/format';
-import { colors, fonts, space } from '../../../shared/theme';
+import { colors, fonts, radius, shadows, space, touchTarget } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Button } from '../../../shared/ui/Button';
+import { Icon } from '../../../shared/ui/Icon';
 import { QuantityStepper } from '../../../shared/ui/QuantityStepper';
 import { RemoteImage } from '../../../shared/ui/RemoteImage';
 import { Screen } from '../../../shared/ui/Screen';
@@ -22,13 +25,13 @@ import { ScreenHeader } from '../../../shared/ui/ScreenHeader';
 import { StateView } from '../../../shared/ui/StateView';
 import { MAX_NOTE, MAX_QUANTITY, useCart, type CartLine } from '../../../stores/cart';
 import { canOrder, type Dish, type Restaurant } from '../model';
+import { shopHref } from '../routes';
 import { useAddToCart } from '../useAddToCart';
 import { useMenu, useRestaurant } from '../useRestaurants';
-import { shopHref } from '../routes';
 
 const uuid = z.uuid();
 
-/** S04 · Chi tiết món: ghi chú, số lượng và thêm vào giỏ. */
+/** S04 · Chi tiết món: ảnh tràn đỉnh, nút đóng nổi, thanh mua 1 hàng ghim đáy. */
 export default function DishScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; dishId: string; from?: string }>();
@@ -50,16 +53,14 @@ export default function DishScreen() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
+    else if (params.from === 'cart') router.replace('/cart');
     else router.replace(shopId ? shopHref(shopId) : '/student');
-    // Mở từ "Sửa món" trong giỏ thì sửa xong quay lại giỏ.
-    if (params.from === 'cart') router.push('/cart');
   };
 
   const failure =
     shop.kind === 'failure' ? shop.failure : dishes.kind === 'failure' ? dishes.failure : undefined;
   let body: ReactNode;
   if (!valid || (dishes.kind === 'ready' && !dish)) {
-    // Giỏ báo "Mở món để bỏ khỏi giỏ" cho cả món bị ẩn hay xoá, nên phải bỏ được món ngay tại đây.
     body = (
       <StateView
         state="empty"
@@ -102,8 +103,8 @@ export default function DishScreen() {
 
   if (body || shop.kind !== 'ready' || !dish) {
     return (
-      <Screen>
-        <ScreenHeader title="Chi tiết món" onBack={goBack} />
+      <Screen edges={['top', 'bottom']}>
+        <ScreenHeader title="Chi tiết món" onBack={goBack} backIcon="x" />
         <View style={s.center}>{body}</View>
       </Screen>
     );
@@ -116,6 +117,7 @@ export default function DishScreen() {
 type FormProps = { shop: Restaurant; dish: Dish; line?: CartLine; onDone: () => void };
 
 function DishForm({ shop, dish, line, onDone }: FormProps) {
+  const { top, bottom } = useSafeAreaInsets();
   const addToCart = useAddToCart();
   const remove = useCart((state) => state.remove);
   const [quantity, setQuantity] = useState(line?.quantity ?? 1);
@@ -145,56 +147,74 @@ function DishForm({ shop, dish, line, onDone }: FormProps) {
     : !dish.isAvailable
       ? 'Món đã hết'
       : line
-        ? 'Cập nhật giỏ'
-        : 'Thêm vào giỏ';
+        ? `Cập nhật · ${total}`
+        : `Thêm · ${total}`;
 
   return (
-    <Screen>
-      <ScreenHeader title="Chi tiết món" onBack={onDone} />
+    <Screen edges={[]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Đóng"
+        hitSlop={8}
+        onPress={onDone}
+        style={({ pressed }) => [s.floatingClose, { top: top + space.sm }, pressed && s.pressed]}
+      >
+        <View style={s.circleBtn}>
+          <Icon name="x" size={20} color={colors.brand} />
+        </View>
+      </Pressable>
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          <RemoteImage uri={dish.imageUrl} style={s.hero} dimmed={!dish.isAvailable} />
-          <View style={s.title}>
-            <AppText variant="heading" accessibilityRole="header">
-              {dish.name}
+          <RemoteImage
+            uri={dish.imageUrl}
+            style={[s.hero, { height: 220 + top }]}
+            dimmed={!dish.isAvailable}
+          />
+          <View style={s.sheetCap}>
+            <View style={s.title}>
+              <AppText variant="heading" accessibilityRole="header">
+                {dish.name}
+              </AppText>
+              {!!dish.description && <AppText color={colors.muted}>{dish.description}</AppText>}
+              <AppText variant="caption" color={colors.muted}>
+                {shop.name}
+              </AppText>
+            </View>
+            <AppText variant="title" color={colors.brand}>
+              {formatVnd(dish.price)}
             </AppText>
-            {!!dish.description && <AppText color={colors.muted}>{dish.description}</AppText>}
-            <AppText variant="caption" color={colors.muted}>
-              {shop.name}
-            </AppText>
-          </View>
-          <AppText variant="section">{formatVnd(dish.price)} / phần</AppText>
-          {!dish.isAvailable && (
-            <AppText variant="bodyStrong" color={colors.danger}>
-              Món này đang tạm hết. Bạn chọn món khác của quán nhé.
-            </AppText>
-          )}
-          <View style={s.field}>
-            <AppText variant="bodyStrong" nativeID="note-label">
-              Ghi chú cho quán
-            </AppText>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="Không hành, thêm cay"
-              placeholderTextColor={colors.muted}
-              maxLength={MAX_NOTE}
-              multiline
-              editable={orderable}
-              accessibilityLabelledBy="note-label"
-              accessibilityLabel="Ghi chú cho quán"
-              style={[s.note, !orderable && s.noteOff]}
-            />
-            <AppText variant="caption" color={colors.muted} style={s.counter}>
-              {note.length}/{MAX_NOTE}
-            </AppText>
+            {!dish.isAvailable && (
+              <AppText variant="bodyStrong" color={colors.danger}>
+                Món này đang tạm hết. Bạn chọn món khác của quán nhé.
+              </AppText>
+            )}
+            <View style={s.field}>
+              <AppText variant="bodyStrong" nativeID="note-label">
+                Ghi chú cho quán
+              </AppText>
+              <TextInput
+                value={note}
+                onChangeText={setNote}
+                placeholder="Không hành, thêm cay"
+                placeholderTextColor={colors.muted}
+                maxLength={MAX_NOTE}
+                multiline
+                editable={orderable}
+                accessibilityLabelledBy="note-label"
+                accessibilityLabel="Ghi chú cho quán"
+                style={[s.note, !orderable && s.noteOff]}
+              />
+              <AppText variant="caption" color={colors.muted} style={s.counter}>
+                {note.length}/{MAX_NOTE}
+              </AppText>
+            </View>
           </View>
         </ScrollView>
-        <View style={s.actions}>
+        <View style={[s.actions, { paddingBottom: Math.max(bottom, space.md) }]}>
           {line && !orderable && (
             <Button
               label="Bỏ món khỏi giỏ"
@@ -205,9 +225,8 @@ function DishForm({ shop, dish, line, onDone }: FormProps) {
               }}
             />
           )}
-          {/* Số lượng và tổng tiền nằm ngay trên nút thêm để luôn thấy, không phải cuộn tìm. */}
-          {orderable && (
-            <View style={s.buy}>
+          <View style={s.actionRow}>
+            {orderable && (
               <QuantityStepper
                 value={quantity}
                 min={1}
@@ -215,15 +234,15 @@ function DishForm({ shop, dish, line, onDone }: FormProps) {
                 onChange={setQuantity}
                 label={dish.name}
               />
-              <View style={s.total} accessible accessibilityLabel={`Tạm tính ${total}`}>
-                <AppText variant="caption" color={colors.muted}>
-                  Tạm tính
-                </AppText>
-                <AppText variant="section">{total}</AppText>
-              </View>
-            </View>
-          )}
-          <Button label={label} onPress={submit} disabled={!orderable} loading={saving} />
+            )}
+            <Button
+              label={label}
+              onPress={submit}
+              disabled={!orderable}
+              loading={saving}
+              style={s.flex}
+            />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Screen>
@@ -233,14 +252,22 @@ function DishForm({ shop, dish, line, onDone }: FormProps) {
 const s = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', padding: space.screen },
-  content: { paddingHorizontal: space.screen, paddingBottom: space.xl, gap: space.lg },
-  // Ảnh tràn hết bề ngang như CB/Card/Hero dish.
-  hero: { height: 220, marginHorizontal: -space.screen, marginBottom: space.xs },
-  title: { gap: space.sm },
-  field: { gap: space.sm },
+  content: { paddingBottom: space.xl },
+  hero: { width: '100%' },
+  sheetCap: {
+    marginTop: -20,
+    paddingHorizontal: space.screen,
+    paddingTop: space.lg,
+    borderTopLeftRadius: radius.card + 4,
+    borderTopRightRadius: radius.card + 4,
+    backgroundColor: colors.canvas,
+    gap: space.md,
+  },
+  title: { gap: space.xs },
+  field: { gap: space.sm, marginTop: space.xs },
   note: {
-    minHeight: 76,
-    borderRadius: 12,
+    minHeight: 80,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
@@ -255,12 +282,33 @@ const s = StyleSheet.create({
   },
   noteOff: { backgroundColor: colors.canvas, color: colors.muted },
   counter: { alignSelf: 'flex-end' },
-  buy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  total: { alignItems: 'flex-end' },
   actions: {
     gap: space.sm,
     paddingHorizontal: space.screen,
     paddingTop: space.md,
-    paddingBottom: space.sm,
+    backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    ...shadows.bar,
   },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  floatingClose: {
+    position: 'absolute',
+    left: space.screen,
+    width: touchTarget,
+    height: touchTarget,
+    zIndex: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.card,
+  },
+  pressed: { opacity: 0.8 },
 });

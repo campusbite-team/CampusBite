@@ -7,18 +7,29 @@ type Props = {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  pill?: boolean;
 };
 
-export function OrderChoice({ label, selected, onPress, disabled }: Props) {
+export function OrderChoice({ label, selected, onPress, disabled, pill = false }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
+      android_ripple={{ color: 'rgba(66,91,154,0.1)' }}
       disabled={disabled}
+      hitSlop={pill ? 6 : undefined}
       onPress={onPress}
-      style={[s.choice, selected && s.selected]}
+      style={({ pressed }) => [
+        s.choice,
+        pill && s.pill,
+        selected && s.selected,
+        pressed && s.pressed,
+      ]}
     >
-      <AppText variant="bodyStrong" color={selected ? colors.onBrand : colors.brand}>
+      <AppText
+        variant={pill ? 'captionStrong' : 'bodyStrong'}
+        color={selected ? colors.onBrand : colors.brand}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -34,6 +45,13 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+  pill: {
+    minHeight: 38,
+    paddingHorizontal: space.lg,
+    borderRadius: 20,
   },
   selected: { backgroundColor: colors.brand, borderColor: colors.brand },
+  pressed: { opacity: 0.8 },
 });

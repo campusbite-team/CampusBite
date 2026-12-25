@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { formatVnd } from '../../../shared/format';
-import { colors, space } from '../../../shared/theme';
+import { colors, radius, space } from '../../../shared/theme';
 import { AppText } from '../../../shared/ui/AppText';
 import { Card } from '../../../shared/ui/Card';
 import { RemoteImage } from '../../../shared/ui/RemoteImage';
@@ -25,9 +25,11 @@ export function ShopCard({ item, onPress }: { item: Restaurant; onPress: () => v
           {item.address}
         </AppText>
         <View style={s.meta}>
-          <AppText variant="captionStrong" color={item.isOpen ? colors.success : colors.muted}>
-            {item.isOpen ? 'Đang nhận đơn' : 'Tạm đóng'}
-          </AppText>
+          <View style={[s.pill, item.isOpen ? s.pillOpen : s.pillClosed]}>
+            <AppText variant="captionStrong" color={item.isOpen ? colors.success : colors.muted}>
+              {item.isOpen ? 'Đang nhận đơn' : 'Tạm đóng'}
+            </AppText>
+          </View>
           <AppText variant="caption" color={colors.muted}>
             {fee}
           </AppText>
@@ -38,15 +40,22 @@ export function ShopCard({ item, onPress }: { item: Restaurant; onPress: () => v
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', padding: 11, gap: space.md, minHeight: 108 },
-  media: { width: 84, height: 84, borderRadius: 12 },
-  body: { flex: 1, gap: 2 },
-  // Hàng hẹp thì phí giao xuống dòng, không cắt mất số tiền.
+  card: { flexDirection: 'row', padding: space.md, gap: space.md, minHeight: 108 },
+  media: { width: 84, height: 84, borderRadius: radius.chip },
+  body: { flex: 1, gap: 3 },
   meta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     marginTop: 'auto',
-    columnGap: space.md,
+    columnGap: space.sm,
+    rowGap: space.xs,
   },
+  pill: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  pillOpen: { backgroundColor: colors.successSoft },
+  pillClosed: { backgroundColor: colors.subtle },
 });

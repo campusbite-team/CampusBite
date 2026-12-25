@@ -15,12 +15,14 @@ export function Status({ status }: { status: Order['status'] }) {
     <View
       style={[
         s.badge,
-        { backgroundColor: active ? colors.sky : done ? colors.subtle : colors.pink },
+        {
+          backgroundColor: active ? colors.skySoft : done ? colors.successSoft : colors.dangerSoft,
+        },
       ]}
     >
       <AppText
         variant="captionStrong"
-        color={active ? colors.onSky : done ? colors.ink : colors.onPink}
+        color={active ? colors.onSky : done ? colors.success : colors.danger}
       >
         {statusLabels[status]}
       </AppText>
@@ -53,10 +55,8 @@ export function Feedback({
 export const s = StyleSheet.create({
   content: {
     padding: space.screen,
-    gap: space.lg,
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
+    gap: space.md,
+    flexGrow: 1,
   },
   row: {
     flexDirection: 'row',
@@ -68,14 +68,19 @@ export const s = StyleSheet.create({
   flex: { flex: 1 },
   grow: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
   card: { padding: space.lg, gap: space.md },
-  line: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md, gap: space.sm },
+  line: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+    paddingTop: space.md,
+    gap: space.sm,
+  },
   title: { ...scale.title, color: colors.brand },
   name: { ...scale.section, color: colors.ink },
   body: scale.body,
   caption: { ...scale.caption, color: colors.muted },
   link: { ...scale.bodyStrong, color: colors.brand },
   badge: {
-    borderRadius: radius.chip,
+    borderRadius: radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     alignSelf: 'flex-start',
